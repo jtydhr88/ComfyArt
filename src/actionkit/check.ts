@@ -1,4 +1,4 @@
-import { classifyWidget, isLink, outputKindOf, specOf } from './catalog'
+import { classifyWidget, isLink, outputKindOf, widgetSpecOf } from './catalog'
 import { isMatched } from './rebind'
 import type { ActionDef, ObjectInfo, Problem, ProblemCode, PromptGraph, Translate } from './types'
 
@@ -77,7 +77,7 @@ export function checkAction(def: Pick<ActionDef, 'io' | 'workflow'> & Partial<Pi
       out.push(problem('linkedInput', it.label, it.node, it.input))
       continue
     }
-    const spec = specOf(objectInfo?.[node.class_type], it.input)
+    const spec = widgetSpecOf(node, objectInfo?.[node.class_type], it.input)
     const kind = spec ? classifyWidget(spec) : null
     if (kind && kind !== it.kind) out.push(problem('wrongKind', it.label, it.kind, kind))
   }

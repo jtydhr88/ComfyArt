@@ -21,6 +21,7 @@ const DATA_KIND: Record<string, OutputKind> = {
 const FRAME_ENCODERS = new Set(['SaveWEBM', 'VHS_VideoCombine'])
 const PARAM_TYPES: readonly ParamType[] = ['INT', 'FLOAT', 'BOOLEAN', 'STRING', 'COMBO']
 const AUTOGROW = 'COMFY_AUTOGROW_V3'
+const DYNAMIC_COMBO = 'COMFY_DYNAMICCOMBO_V3'
 
 export function isLink(value: unknown): value is [string | number, number] {
   return Array.isArray(value) && value.length === 2 && (typeof value[0] === 'string' || typeof value[0] === 'number') && typeof value[1] === 'number'
@@ -48,6 +49,25 @@ export function specOf(info: NodeInfo | undefined, name: string): InputSpec | un
 function optionsOf(spec: InputSpec): Record<string, unknown> {
   const opts = spec[1]
   return opts && typeof opts === 'object' && !Array.isArray(opts) ? (opts as Record<string, unknown>) : {}
+}
+
+type SpecGroup = { required?: Record<string, InputSpec>; optional?: Record<string, InputSpec> }
+
+export function widgetSpecOf(node: PromptNode, info: NodeInfo | undefined, name: string): InputSpec | undefined {
+  const own = specOf(info, name)
+  if (own) return own
+  const dot = name.indexOf('.')
+  if (dot < 0) return undefined
+  const group = name.slice(0, dot)
+  const spec = specOf(info, group)
+  if (!spec || spec[0] !== DYNAMIC_COMBO) return undefined
+  const options = optionsOf(spec).options
+  const picked = Array.isArray(options) ? options.find((o) => o && typeof o === 'object' && (o as { key?: unknown }).key === node.inputs[group]) : undefined
+  const inputs = (picked as { inputs?: SpecGroup } | undefined)?.inputs
+  const sub = name.slice(dot + 1)
+  if (inputs?.required && Object.hasOwn(inputs.required, sub)) return inputs.required[sub]
+  if (inputs?.optional && Object.hasOwn(inputs.optional, sub)) return inputs.optional[sub]
+  return undefined
 }
 
 export function paramTypeOf(spec: InputSpec): ParamType | null {
@@ -89,7 +109,7 @@ export function widgetsOf(graph: PromptGraph, objectInfo: ObjectInfo): Widget[] 
     if (!info) continue
     for (const [name, value] of Object.entries(node.inputs ?? {})) {
       if (isLink(value)) continue
-      const spec = specOf(info, name)
+      const spec = widgetSpecOf(node, info, name)
       const kind = spec ? classifyWidget(spec) : null
       const ptype = spec ? paramTypeOf(spec) : null
       if (!spec || !kind || !ptype) continue
