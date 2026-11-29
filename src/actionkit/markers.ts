@@ -1,5 +1,5 @@
 import { outputNodesOf, titleTags, widgetsOf } from './catalog'
-import { assignSlots, emptyIo, inputFromWidget, isInputExposed, toggleOutput } from './io'
+import { assignSlots, emptyIo, inputFromWidget, isInputExposed, isMediaKind, toggleOutput } from './io'
 import type { ActionInput, ActionIo, ObjectInfo, PromptGraph, Widget } from './types'
 
 const IMAGE_MARKERS = ['image', 'image2', 'base', 'front', 'left', 'back', 'right', 'last', 'mask']
@@ -63,6 +63,10 @@ export function suggestIo(graph: PromptGraph, objectInfo: ObjectInfo): ActionIo 
         used.add(marker)
       }
     }
+  }
+  const marked = Object.values(graph).some((node) => titleTags(node).some((tag) => picksFor(tag.slice(1), []).length > 0))
+  if (!marked) {
+    for (const w of widgets) if (isMediaKind(w.kind)) io = { inputs: [...io.inputs, inputFromWidget(io, w)], outputs: io.outputs }
   }
   const outputNodes = outputNodesOf(graph, objectInfo)
   const picked = saves.length ? outputNodes.filter((n) => saves.includes(n.node)) : outputNodes.length === 1 ? outputNodes : []
