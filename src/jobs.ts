@@ -1,6 +1,8 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, waitForText, type ImageRef } from './comfy'
+import type { OutputKind } from './actionkit/types'
+import { hasResults } from './actionResults'
+import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import type { Built } from './workflows'
 import { t } from './i18n'
@@ -15,7 +17,7 @@ export interface Job {
   placer?: string
   extra?: Record<string, unknown>
   partial?: string[]
-  text?: boolean
+  expect?: OutputKind
   stopping?: boolean
 }
 
@@ -160,7 +162,7 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
   active.add(job.id)
   try {
     const refs = await Promise.race([
-      job.text ? waitForText(job.id, job.node).then((): ImageRef[] => []) : waitForImages(job.id, job.node),
+      job.expect ? waitForOutput(job.id, job.node, (out): ImageRef[] | null => (hasResults(out, job.expect!) ? [] : null)) : waitForImages(job.id, job.node),
       new Promise<never>((_, reject) => dropped.set(job.id, () => reject(new Error(t('jobs.interrupted'))))),
     ])
     settled.add(job.id)
@@ -203,7 +205,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; text?: boolean },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; expect?: OutputKind },
   onError: ErrorSink,
 ) {
   try {
@@ -212,7 +214,7 @@ export async function startJob(
       id: await queuePrompt(graph, opts.runOn),
       node: result,
       ...(partial ? { partial } : {}),
-      ...(opts.text ? { text: true } : {}),
+      ...(opts.expect ? { expect: opts.expect } : {}),
       name: opts.name,
       kind: opts.kind ?? 'image',
       ...(opts.placer ? { placer: opts.placer } : {}),

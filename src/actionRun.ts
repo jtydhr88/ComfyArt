@@ -4,7 +4,9 @@ import { buildPrompt } from './actionkit/build'
 import { promptInput } from './actionkit/io'
 import type { ActionDef, ActionOutput, ActionValues } from './actionkit/types'
 import { ACTION_MODEL, objectInfo } from './customActions'
-import { mediaRefs, promptHistory, refKind, viewUrl } from './comfy'
+import { isTemp, type ResultFile } from './actionkit/results'
+import { pickResults } from './actionResults'
+import { promptHistory, uploadImage, viewUrl, type ImageRef } from './comfy'
 import { freeSpot, placeMedia, registerPlacer, rowSpots, selectResults, spawnHolder, startJob, toMedia, type ErrorSink, type GenInfo, type Media, type MediaKind } from './jobs'
 import { AUDIO, AUDIO_SIZE, MODEL } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -62,7 +64,7 @@ export function startAction(editor: Editor, holder: TLShapeId, def: ActionDef, s
     kind: jobKind(wait),
     placer: 'action',
     runOn: opts.runOn,
-    text: wait?.kind === 'text',
+    expect: wait?.kind,
     extra: extra as unknown as Record<string, unknown>,
   }, onError)
 }
@@ -100,18 +102,17 @@ export function runGenerator(editor: Editor, shape: GeneratorShape, def: ActionD
   return startAction(editor, shape.id, def, { values, sources: state.sources }, onError, { runOn })
 }
 
-async function itemsOf(outputs: ActionOutput[], hist: Record<string, any>): Promise<Item[]> {
-  const groups = await Promise.all(outputs.map(async (o): Promise<Item[]> => {
-    const out = hist[o.node]
-    if (!out) return []
-    if (o.kind === 'text') return out.text ? [{ text: [out.text].flat().join('') }] : []
-    const refs = mediaRefs(out)
-    const picked = o.kind === 'image' ? refs.slice(0, 1) : refs
-    return Promise.all(picked.map(async (r) => {
-      const kind: MediaKind = o.kind === 'audio' || o.kind === 'model' ? o.kind : refKind(viewUrl(r)) === 'video' ? 'video' : 'image'
-      return { media: await toMedia(r, kind) }
-    }))
-  }))
+async function kept(file: ResultFile): Promise<ImageRef> {
+  if (!isTemp(file)) return file
+  const res = await fetch(viewUrl(file))
+  if (!res.ok) throw new Error(`${file.filename}: ${res.status}`)
+  return uploadImage(await res.blob(), file.filename)
+}
+
+async function itemsOf(outputs: ActionOutput[], hist: Record<string, unknown>): Promise<Item[]> {
+  const groups = await Promise.all(outputs.map((o) => Promise.all(pickResults(hist[o.node], o.kind).map(async (it): Promise<Item> => (
+    'text' in it ? it : { media: await toMedia(await kept(it.file), it.kind) }
+  )))))
   return groups.flat()
 }
 

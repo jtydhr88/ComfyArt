@@ -217,6 +217,21 @@ async def test_history_reports_queue_then_downloads_outputs(bot_client, comfies,
     assert (fresh_user_dir / "output" / "comfyart" / "image_00001_Spark_Box-p1.png").read_bytes() == b"bytes:image_00001_.png"
 
 
+async def test_history_keeps_custom_output_keys_and_temp_files(bot_client, comfies, fresh_user_dir):
+    start, _ = comfies
+    addr, state = await start(COMMON)
+    inst = await add(bot_client, addr, "spark")
+    state["history"]["p2"] = {"status": {"completed": True, "status_str": "success", "messages": []}, "outputs": {
+        "5": {"spektrafilm_result": [{"filename": "preview_00001_.png", "subfolder": "", "type": "temp", "metadata": {"kind": "image"}}]},
+        "6": {"spektrafilm_live": [":3"]},
+    }}
+    body = (await (await bot_client.get(f"/comfyart/remote/history/{inst['id']}/p2")).json())[f"srv:{inst['id']}:p2"]
+    assert body["outputs"]["5"]["spektrafilm_result"] == [
+        {"filename": "preview_00001_spark-p2.png", "subfolder": "", "type": "temp", "metadata": {"kind": "image"}}]
+    assert body["outputs"]["6"] == {"spektrafilm_live": [":3"]}
+    assert (fresh_user_dir / "temp" / "preview_00001_spark-p2.png").read_bytes() == b"bytes:preview_00001_.png"
+
+
 async def test_cancel_deletes_pending_and_interrupts_running(bot_client, comfies):
     start, _ = comfies
     addr, state = await start(COMMON)

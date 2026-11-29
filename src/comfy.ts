@@ -239,7 +239,7 @@ export async function promptHistory(promptId: string): Promise<any> {
   return body[promptId]
 }
 
-async function waitForOutput<T>(promptId: string, node: string, pick: (out: Record<string, any>) => T | null): Promise<T> {
+export async function waitForOutput<T>(promptId: string, node: string, pick: (out: Record<string, any>) => T | null): Promise<T> {
   let misses = 0
   for (;;) {
     const hist = await promptHistory(promptId)
