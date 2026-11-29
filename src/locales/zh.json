@@ -142,7 +142,7 @@
   "botSettings.available": "可用",
   "botSettings.availableAgents": "可用的 Agent",
   "botSettings.availableAgentsOnThisMachine": "启用并保存后显示本机可用的 Agent",
-  "botSettings.claudeCodeCodexQwenCode": "Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes 用本机已登录的命令行工具，ComfyArt 不保存任何密钥。Local LLM 需要 API key 时，在启动 ComfyUI 前设置环境变量 COMFYART_LOCAL_LLM_API_KEY。",
+  "botSettings.claudeCodeCodexQwenCode": "Claude Code、Codex、Qwen Code、DeepSeek Harness、Hermes、CodeBuddy 用本机已登录的命令行工具，ComfyArt 不保存任何密钥。Local LLM 需要 API key 时，在启动 ComfyUI 前设置环境变量 COMFYART_LOCAL_LLM_API_KEY。",
   "botSettings.comfyMcpCommand": "comfy-mcp 命令",
   "botSettings.enableAgentUseCommandLine": "启用 Agent：用本机已登录的 Claude Code、Codex 等命令行工具（需要先启用 MCP）",
   "botSettings.enableMcpLetTheAgent": "启用 MCP：允许 Agent 和本机其他 MCP 客户端操作打开的画布",
