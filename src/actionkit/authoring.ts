@@ -6,7 +6,7 @@ import { createAction, rebind, withIo } from './rebind'
 import type { ActionDef, ActionIo, InputKind, InputProps, ObjectInfo, OutputKind, ParamType, Problem, PromptGraph } from './types'
 
 export const AUTHORING_RULES = [
-  'A custom action wraps an API-format ComfyUI workflow (in ComfyUI: Workflow > Export (API)) with a name, inputs, params and outputs.',
+  'A custom action wraps an API-format ComfyUI workflow (in ComfyUI: File > Export (API)) with a name, inputs, params and outputs.',
   'inspect {workflow} lists the widgets that can be exposed (node, input, kind image|video|audio|model|text|param, type, value, range or choices)',
   'and the output nodes, plus a suggested io read from @markers in node titles (@image, @image2, @mask, @video, @audio, @prompt, @save).',
   'save {workflow, name, description, io} stores a new action; io is {inputs: [{node, input, label?, required?, prompt? (the main prompt, text only),',

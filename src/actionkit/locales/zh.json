@@ -24,7 +24,7 @@
   "actionkit.expose.noOutputs": "这个工作流里没有输出节点。",
   "actionkit.expose.needsOutput": "在下面至少勾一个输出。",
   "actionkit.problem.notJson": "这个文件不是 JSON。",
-  "actionkit.problem.uiFormat": "这是界面格式的工作流。请在 ComfyUI 里用「工作流 > 导出 (API)」，再导入导出的文件。",
+  "actionkit.problem.uiFormat": "这是界面格式的工作流。请在 ComfyUI 里用「文件 > 导出 (API)」，再导入导出的文件。",
   "actionkit.problem.notApiFormat": "这不是 API 格式的工作流：需要一个「节点 id → { class_type, inputs }」的对象。",
   "actionkit.problem.noOutputs": "至少选一个输出。",
   "actionkit.problem.missingNode": "「{0}」对应的节点 {1} 在工作流里找不到了，请重新勾选。",

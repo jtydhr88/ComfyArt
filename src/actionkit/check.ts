@@ -4,7 +4,7 @@ import type { ActionDef, ObjectInfo, Problem, ProblemCode, PromptGraph, Translat
 
 export const PROBLEM_TEXT: Record<ProblemCode, string> = {
   notJson: 'This file is not JSON.',
-  uiFormat: 'This is a UI-format workflow. In ComfyUI, use Workflow > Export (API) and import that file.',
+  uiFormat: 'This is a UI-format workflow. In ComfyUI, use File > Export (API) and import that file.',
   notApiFormat: 'This is not an API-format workflow: it needs an object of node id -> { class_type, inputs }.',
   noOutputs: 'Pick at least one output.',
   missingNode: '"{0}" points at node {1}, which is not in this workflow. Tick it again.',

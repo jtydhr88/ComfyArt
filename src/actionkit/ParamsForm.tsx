@@ -75,7 +75,7 @@ export interface ParamsFormProps {
 
 export const isFormInput = (it: ActionInput): boolean => !isMediaKind(it.kind) && !(it.kind === 'text' && it.prompt)
 
-const SLIDER_SPAN = 1000
+const SLIDER_STEPS = 200
 
 function asNumber(value: unknown): number | null {
   const n = typeof value === 'number' ? value : value === '' || value == null ? NaN : Number(value)
@@ -99,7 +99,7 @@ function NumberControl({ input, values, set, ui }: ControlProps) {
     <ui.NumberField label={input.label} value={value} min={min} max={max} step={step} integer={integer}
       onChange={(v) => set(input.key, v === null ? undefined : v)} />
   )
-  if (min === undefined || max === undefined || max - min > SLIDER_SPAN) return field
+  if (min === undefined || max === undefined || !(step > 0) || (max - min) / step > SLIDER_STEPS) return field
   return (
     <>
       <ui.Slider label={input.label} value={value ?? min} min={min} max={max} step={step} onChange={(v) => set(input.key, v)} />

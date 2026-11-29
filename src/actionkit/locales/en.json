@@ -24,7 +24,7 @@
   "actionkit.expose.noOutputs": "This workflow has no output nodes.",
   "actionkit.expose.needsOutput": "Tick at least one output below.",
   "actionkit.problem.notJson": "This file is not JSON.",
-  "actionkit.problem.uiFormat": "This is a UI-format workflow. In ComfyUI, use Workflow > Export (API) and import that file.",
+  "actionkit.problem.uiFormat": "This is a UI-format workflow. In ComfyUI, use File > Export (API) and import that file.",
   "actionkit.problem.notApiFormat": "This is not an API-format workflow: it needs an object of node id -> { class_type, inputs }.",
   "actionkit.problem.noOutputs": "Pick at least one output.",
   "actionkit.problem.missingNode": "\"{0}\" points at node {1}, which is not in this workflow. Tick it again.",
