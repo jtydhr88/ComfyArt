@@ -64,7 +64,7 @@ export function jobOf(shape: TLShape): Job | null {
 export async function toMedia(ref: ImageRef, kind: MediaKind): Promise<Media> {
   const src = viewUrl(ref)
   if (kind === 'audio' || kind === 'model') return { ref, src, w: 0, h: 0, kind }
-  const { w, h } = ref.metadata?.width && ref.metadata?.height && kind === 'image'
+  const { w, h } = ref.metadata?.width && ref.metadata?.height
     ? { w: ref.metadata.width, h: ref.metadata.height }
     : await mediaMeta(src, kind)
   return { ref, src, w, h, kind }

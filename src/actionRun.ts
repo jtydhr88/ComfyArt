@@ -103,10 +103,11 @@ export function runGenerator(editor: Editor, shape: GeneratorShape, def: ActionD
 }
 
 async function kept(file: ResultFile): Promise<ImageRef> {
-  if (!isTemp(file)) return file
+  const size = file.width && file.height ? { metadata: { width: file.width, height: file.height } } : {}
+  if (!isTemp(file)) return { filename: file.filename, subfolder: file.subfolder, type: file.type, ...size }
   const res = await fetch(viewUrl(file))
   if (!res.ok) throw new Error(`${file.filename}: ${res.status}`)
-  return uploadImage(await res.blob(), file.filename)
+  return { ...(await uploadImage(await res.blob(), file.filename)), ...size }
 }
 
 async function itemsOf(outputs: ActionOutput[], hist: Record<string, unknown>): Promise<Item[]> {
