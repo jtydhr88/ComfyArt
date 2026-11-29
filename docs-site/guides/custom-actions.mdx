@@ -7,17 +7,69 @@ A custom action is one of your ComfyUI workflows packaged as a ComfyArt tool, wi
 
 [Custom workflows](/guides/custom-workflows) swap the workflow behind a built-in feature. Custom actions add new features.
 
+## Example: a film look for your photos
+
+This example turns the film simulation of the [Spektrafilm](https://github.com/jtydhr88/ComfyUI-Spektrafilm) node pack into a toolbar button: select a photo, pick a film stock and a print paper, and get the photo back as a film print. Install the node pack in ComfyUI first.
+
+### 1. Export the workflow from ComfyUI
+
+Open `example_workflows/photo_film_look.json` from the node pack in ComfyUI (**File → Open**). It loads a picture, simulates the film and shows the print in a preview node. Choose **File → Export (API)** in the ComfyUI menu and save the file.
+
+<Frame>
+  <img src="/images/custom-actions-export-api.webp" alt="The film look workflow in ComfyUI with the menu open at File, Export (API)" />
+</Frame>
+
+### 2. Create the action
+
+In ComfyArt open the project menu (top-left icon) → **Custom actions** → **New action** and pick the exported file. ComfyArt has already ticked the Load Image as a required input and the preview node as the output, and the line under the description says where the action will show up: **Toolbar of selected images**.
+
+1. Name it **Film look** and add a description.
+2. Rename the image input to **Photo**.
+3. Under **Spektrafilm Film Simulation**, tick `film_stock`, `print_paper` and `exposure_compensation_ev`, and rename them to **Film stock**, **Print paper** and **Exposure**.
+
+<Frame>
+  <img src="/images/custom-actions-inputs.webp" alt="New action dialog: name, description, the Photo input marked Required and the three settings" style={{ maxWidth: '680px' }} />
+</Frame>
+
+4. Scroll down to check the output and give it a name, here **Film print**. Then click **Save**.
+
+<Frame>
+  <img src="/images/custom-actions-outputs.webp" alt="The ticked film settings and the Spektrafilm Preview output named Film print" style={{ maxWidth: '680px' }} />
+</Frame>
+
+### 3. Put it on the toolbar
+
+Select a photo on the canvas. **Film look** is in the **Custom actions** menu under **More** (…) in the image toolbar. To keep it one click away, open **More → Customize Toolbar** and click **Film look**.
+
+<Frame>
+  <img src="/images/custom-actions-toolbar.webp" alt="Image toolbar of the selected photo with the Film look button" />
+</Frame>
+
+### 4. Run it
+
+Click **Film look**. The panel shows the description and the three settings. Pick a film stock and a print paper, set the exposure and click **Generate**.
+
+<Frame>
+  <img src="/images/custom-actions-run.webp" alt="The Film look panel with kodak_vision3_250d, kodak_2383 and exposure 0.5 next to the photo" />
+</Frame>
+
+The film print appears next to the photo, named after the photo and the action.
+
+<Frame>
+  <img src="/images/custom-actions-result.webp" alt="The original photo and the film print side by side on the canvas" />
+</Frame>
+
 ## Make an action
 
-1. In ComfyUI open the workflow and choose **Workflow → Export (API)**.
+1. In ComfyUI open the workflow and choose **File → Export (API)**.
 2. In ComfyArt open the project menu (top-left icon) → **Custom actions** → **New action** and pick the exported file.
 3. Name the action and add a one-sentence description.
 4. Tick what the user fills in and what comes out:
-   - **Inputs**: every widget of the workflow is listed by node. Tick a Load Image, Load Video, Load Audio or 3D file widget to make it a media input, a text widget to make it a text box, a number, switch or list to make it a setting. Rename each one, reorder them with the arrows, and set its flags: **Required** for media, **Mask** for an image painted over the source image, **Main prompt** for the prompt box, **Random each run** for a seed.
-   - **Outputs**: tick the output nodes whose results go on the canvas. Image, video, audio, text and 3D results are supported, one of each; **Whole batch** places every image of an image output.
+   - **Inputs**: every widget of the workflow is listed by node. Tick a Load Image, Load Video, Load Audio or 3D file widget to make it a media input, a text widget to make it a text box, a number, switch or list to make it a setting. Settings that belong to one choice of a node are listed too: in **Resize Image/Mask** set to "scale by multiplier", the multiplier shows up as `resize_type.multiplier`. Rename each one, reorder them with the arrows, and set its flags: **Required** for media, **Mask** for an image painted over the source image, **Main prompt** for the prompt box, **Random each run** for a seed.
+   - **Outputs**: tick the output nodes whose results go on the canvas. Any output node works: Save Image and the other save nodes, Preview Image, and the preview or output nodes of custom node packs. Image, video, audio, text and 3D results are supported, one of each; **Whole batch** places every image of an image output.
 5. Problems show under the panel. Fix them and **Save**.
 
-Titles with the [custom workflow markers](/guides/custom-workflows#1-title-the-nodes) (`@image`, `@prompt`, `@size`, `@save`...) are ticked for you when you open the file, so a workflow already prepared for custom workflows needs only a name.
+When you open the file, ComfyArt ticks the media loaders (Load Image, Load Video, Load Audio) as required inputs, and a workflow with a single output node gets that output ticked too. Titles with the [custom workflow markers](/guides/custom-workflows#1-title-the-nodes) (`@image`, `@prompt`, `@size`, `@save`...) decide instead: the marked widgets and outputs are ticked, so a workflow already prepared for custom workflows needs only a name.
 
 ## Where it shows up
 
@@ -39,7 +91,7 @@ Select an image (or video, audio, 3D model) and click the action. An action with
 - a brush for a mask input: paint the area on the image;
 - the settings form.
 
-Results are placed next to the source, all outputs of one run side by side. The panel remembers the last values for each action. Results keep their generation info, so **Regenerate** and **Remix** work for actions with a prompt.
+Results are placed next to the source, all outputs of one run side by side, and they stay in the project like any other result, also when they come from a preview node. The panel remembers the last values for each action. Results keep their generation info, so **Regenerate** and **Remix** work for actions with a prompt.
 
 Model actions appear in the generator's model list. Pick one and the generator shows its prompt, media slots and settings.
 
