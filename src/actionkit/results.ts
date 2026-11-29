@@ -7,6 +7,8 @@ export interface ResultFile {
   subfolder: string
   type: string
   kind: FileKind | null
+  width?: number
+  height?: number
 }
 
 export interface Results {
@@ -49,7 +51,9 @@ export function readResults(output: unknown, expected: OutputKind): Results {
     for (const item of value) {
       if (isFileItem(item)) {
         const subfolder = typeof item.subfolder === 'string' ? item.subfolder : ''
-        files.push({ filename: item.filename, subfolder, type: typeof item.type === 'string' ? item.type : 'output', kind: kindOf(item, key) })
+        const meta = isRecord(item.metadata) ? item.metadata : {}
+        const size = typeof meta.width === 'number' && typeof meta.height === 'number' ? { width: meta.width, height: meta.height } : {}
+        files.push({ filename: item.filename, subfolder, type: typeof item.type === 'string' ? item.type : 'output', kind: kindOf(item, key), ...size })
       } else if (typeof item === 'string' && want === 'text') (key === 'text' ? named : other).push(item)
     }
   }
