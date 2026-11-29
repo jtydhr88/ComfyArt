@@ -1,5 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useEditor, type TLVideoShape } from 'tldraw'
+import { useEditor, useValue, type TLVideoShape } from 'tldraw'
+
+import { ActionTools } from './ActionTools'
+import { actionDraftAtom } from './actionState'
 
 import * as actions from '../actions'
 import { genInfoOf, remix } from '../generate'
@@ -76,6 +79,7 @@ export function VideoToolbar({ onError }: { onError: Err }) {
   const [width, setWidth] = useState(0)
   const [mode, setMode] = useState<Mode | null>(null)
   const [upscale, setUpscale] = useState(false)
+  const draft = useValue(actionDraftAtom)
 
   useLayoutEffect(() => {
     if (bar.current) setWidth(bar.current.offsetWidth)
@@ -85,7 +89,7 @@ export function VideoToolbar({ onError }: { onError: Err }) {
 
   useEscape(!!mode, () => setMode(null))
 
-  if (!shape || !rect) return null
+  if (!shape || !rect || draft) return null
   const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null
   if (asset?.type !== 'video' || !asset.props.src) return null
   const { src, name } = asset.props
@@ -133,6 +137,7 @@ export function VideoToolbar({ onError }: { onError: Err }) {
           <span className="ca-icon">{Icons.genVideo}</span><span>{t('imageToolbar.remix')}</span>
         </button>
       )}
+      <ActionTools editor={editor} shape={shape} kind="video" onError={onError} />
       <div className="ca-bar__sep" />
       <a className="ca-bar__btn" href={src} download={name} title={t('common.download')}>
         <span className="ca-icon">{Icons.download}</span>

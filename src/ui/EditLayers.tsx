@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useEditor, useValue, type TLAssetId } from 'tldraw'
 
 import { drawStrokes, type Pads } from '../actions'
+import { draftMaskKey } from './actionState'
 import { boxesAtom, brushAtom, modeAtom, padsAtom, strokesAtom } from './mode'
 import { useSelectedImage, useSelectionRect, type ScreenRect } from './selection'
 import { t } from '../i18n'
@@ -195,8 +196,9 @@ export function EditLayers() {
   const mode = useValue(modeAtom)
   const shape = useSelectedImage()
   const rect = useSelectionRect()
+  const actionMask = useValue('action mask', () => !!draftMaskKey(editor), [editor])
   if (!shape || !rect) return null
-  if (mode === 'erase') return <EraseLayer rect={rect} />
+  if (mode === 'erase' || actionMask) return <EraseLayer rect={rect} />
   if (mode === 'expand') return <ExpandLayer rect={rect} imageW={imageSize(editor, shape.props.assetId)[0]} />
   if (mode === 'layers') return <BoxLayer rect={rect} />
   if (mode === 'separate') return <SingleBoxLayer rect={rect} />

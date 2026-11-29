@@ -10,6 +10,7 @@ import { historyAtom } from './HistoryDialog'
 import { Icons } from './icons'
 import { memoryOpenAtom } from './MemoryDialog'
 import { workflowsOpenAtom } from './WorkflowsDialog'
+import { actionsOpenAtom } from './ActionsDialog'
 import { Popover } from './Popover'
 import { t } from '../i18n'
 import { isEnter } from './keys'
@@ -66,6 +67,7 @@ export function ProjectHeader({ editor, projectId, children }: { editor: Editor;
           <div className="ca-menu__sep" />
           <Item close={close} icon={Icons.memory} label={t('common.memory')} run={() => memoryOpenAtom.set(true)} />
           <Item close={close} icon={Icons.grid} label={t('customWorkflows.title')} run={() => workflowsOpenAtom.set(true)} />
+          <Item close={close} icon={Icons.bolt} label={t('customActions.title')} run={() => actionsOpenAtom.set(true)} />
           {kits.length > 0 && (
             <>
               <div className="ca-menu__sep" />

@@ -1,6 +1,8 @@
 import { atom } from 'tldraw'
 
 import { api, cloudMode, defaultTarget, lanMode, loadModelPaths, readUserJson, writeUserJson } from './comfy'
+import type { ActionDef } from './actionkit/types'
+import { actionModelId, actionOfModel, modelActions, outputKindOf } from './customActions'
 import { CUSTOM_GENERATE, workflowConfigAtom } from './customWorkflows'
 import { t } from './i18n'
 import { lanHas } from './instances'
@@ -66,13 +68,25 @@ export const VIDEO_MODELS: ModelDef[] = [
   { id: 't2v-minimax-h3.api.json', label: 'MiniMax H3', desc: t('models.syncedAudioAndVideoSupports'), files: ['minimax_h3_fl2va_pruned_int8_convrot.safetensors'], video: true },
 ]
 
-export const isVideo = (workflow: string) => VIDEO_MODELS.some((m) => m.id === workflow)
+export function isVideo(workflow: string) {
+  const def = actionOfModel(workflow)
+  return def ? outputKindOf(def) === 'video' : VIDEO_MODELS.some((m) => m.id === workflow)
+}
 function customModels(): ModelDef[] {
   const file = workflowConfigAtom.get().generate
   return file ? [{ id: CUSTOM_GENERATE, label: file.replace(/\.json$/, ''), desc: t('customWorkflows.customModelDesc'), files: [], lora: null, refs: 'custom' }] : []
 }
 
-export const modelOf = (workflow: string) => [...IMAGE_MODELS, ...VIDEO_MODELS, ...customModels()].find((m) => m.id === workflow)
+const asModel = (def: ActionDef): ModelDef => ({ id: actionModelId(def), label: def.name, desc: def.description || t('customActions.modelDesc'), files: [], lora: null, video: outputKindOf(def) === 'video' })
+
+const actionModels = (kind: 'image' | 'video') => modelActions(kind).map(asModel)
+
+export function modelOf(workflow: string): ModelDef | undefined {
+  const def = actionOfModel(workflow)
+  return def ? asModel(def) : [...IMAGE_MODELS, ...VIDEO_MODELS, ...customModels()].find((m) => m.id === workflow)
+}
+
+export const generatorModels = (video: boolean) => [...installedModels(video), ...actionModels(video ? 'video' : 'image')]
 
 export interface ModelPrefs { auto: boolean; enabled: string[] }
 

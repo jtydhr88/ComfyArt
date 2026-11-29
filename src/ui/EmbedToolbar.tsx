@@ -5,6 +5,8 @@ import { uploadImage } from '../comfy'
 import { errorText, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
+import { ActionTools } from './ActionTools'
+import { actionDraftAtom, shapeKind } from './actionState'
 import { ColorPicker } from './ColorPicker'
 import { Icons } from './icons'
 import { useSelectionRect } from './selection'
@@ -37,10 +39,12 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
   const rect = useSelectionRect()
   const bar = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(0)
+  const draft = useValue(actionDraftAtom)
   useLayoutEffect(() => {
     if (bar.current && bar.current.offsetWidth !== width) setWidth(bar.current.offsetWidth)
   })
-  if (!shape || !rect) return null
+  if (!shape || !rect || draft) return null
+  const kind = shapeKind(shape)
   const host = editor.getContainer().getBoundingClientRect()
   const left = Math.min(Math.max((rect.l + rect.r) / 2 - width / 2, EDGE), host.width - width - EDGE)
   let top = rect.t - GAP - 44
@@ -77,6 +81,7 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
           <span className="ca-icon">{Icons.hand}</span><span>{editing ? t('embedToolbar.exitInteraction') : t('embedToolbar.interact')}</span>
         </button>
       )}
+      {kind && <ActionTools editor={editor} shape={shape} kind={kind} onError={onError} />}
       <div className="ca-bar__sep" />
       <button
         type="button"

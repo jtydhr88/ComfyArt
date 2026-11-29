@@ -1,0 +1,58 @@
+---
+title: "Custom actions"
+description: "Turn any ComfyUI workflow into your own ComfyArt tool or model."
+---
+
+A custom action is one of your ComfyUI workflows packaged as a ComfyArt tool, with its own name, inputs, settings and results. ComfyArt puts it where it fits: in the toolbar of the selected image, video, audio or 3D model, or as a model in the image, video or audio generator. The agent can list, run and create actions too.
+
+[Custom workflows](/guides/custom-workflows) swap the workflow behind a built-in feature. Custom actions add new features.
+
+## Make an action
+
+1. In ComfyUI open the workflow and choose **Workflow → Export (API)**.
+2. In ComfyArt open the project menu (top-left icon) → **Custom actions** → **New action** and pick the exported file.
+3. Name the action and add a one-sentence description.
+4. Tick what the user fills in and what comes out:
+   - **Inputs**: every widget of the workflow is listed by node. Tick a Load Image, Load Video, Load Audio or 3D file widget to make it a media input, a text widget to make it a text box, a number, switch or list to make it a setting. Rename each one, reorder them with the arrows, and set its flags: **Required** for media, **Mask** for an image painted over the source image, **Main prompt** for the prompt box, **Random each run** for a seed.
+   - **Outputs**: tick the output nodes whose results go on the canvas. Image, video, audio, text and 3D results are supported, one of each; **Whole batch** places every image of an image output.
+5. Problems show under the panel. Fix them and **Save**.
+
+Titles with the [custom workflow markers](/guides/custom-workflows#1-title-the-nodes) (`@image`, `@prompt`, `@size`, `@save`...) are ticked for you when you open the file, so a workflow already prepared for custom workflows needs only a name.
+
+## Where it shows up
+
+The required media inputs decide it:
+
+| Required media inputs | Where |
+|---|---|
+| none | a model in the generator of its first output: image or video generator, or **Audio generation** |
+| one or more | the toolbar of the first required input's kind; the other inputs are picked in the action's panel |
+
+In the image toolbar each action can be pinned under **More → Customize Toolbar**; the others are in the **Custom actions** menu. Video, audio and 3D toolbars have a **Custom actions** menu where the pin button puts an action on the bar.
+
+## Run an action
+
+Select an image (or video, audio, 3D model) and click the action. An action with nothing else to fill runs at once. Otherwise a panel opens with:
+
+- the prompt box, when the action has a main prompt;
+- one slot per extra media input: upload a file, **Choose from Assets** or **Pick on canvas** and click a shape;
+- a brush for a mask input: paint the area on the image;
+- the settings form.
+
+Results are placed next to the source, all outputs of one run side by side. The panel remembers the last values for each action. Results keep their generation info, so **Regenerate** and **Remix** work for actions with a prompt.
+
+Model actions appear in the generator's model list. Pick one and the generator shows its prompt, media slots and settings.
+
+## Manage actions
+
+**Custom actions** in the project menu lists every action with where it shows up:
+
+- **Edit** opens the same panel. **Replace workflow** loads a new export of the workflow and keeps the bindings it can match by node type and title; inputs it cannot match are listed so you can tick them again.
+- **Export** downloads the action as one JSON file. **Import** adds such a file.
+- **Delete** removes the action. Results it made stay on the canvas.
+
+Actions are saved in `comfyart/actions/` in your ComfyUI user folder, one JSON file per action.
+
+## Let an agent do it
+
+Give the [ComfyArt agent](/guides/agent), or any agent connected over [MCP](/guides/mcp), the API-format workflow and say what the action should do. It reads the rules with the `custom_action` tool, inspects the workflow, picks the inputs and outputs and saves the action. `list_actions` and `run_action` run actions on canvas shapes. The rules are also a built-in skill, **Make a custom action**.

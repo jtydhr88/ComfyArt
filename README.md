@@ -28,6 +28,7 @@ Documentation with screenshots for every feature: **[comfyart.org](https://comfy
 - **Edit Elements**: turn a flat poster back into an editable artboard (OCR text layers, cut-out product and logo, clean background), edit it, then re-render.
 - **Mockups**: print a design onto a product photo; it follows folds and shading in real time, then bake it or blend it with AI.
 - **Audio and 3D**: music, voiceovers (with voice cloning) and sound effects as playable cards; image to textured 3D model.
+- **Custom actions**: turn any ComfyUI workflow into your own tool on the toolbars or a model in the generators, with its own inputs and settings form; the Agent can run and build them too ([guide](https://comfyart.org/guides/custom-actions)).
 - **Assets**: My Assets, a full-page brand kit editor, characters, products and a reference board.
 - **Agent**: a tool-using design agent (below) that can use every feature above through MCP.
 

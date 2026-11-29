@@ -77,7 +77,8 @@
                   "guides/assets",
                   "guides/agent",
                   "guides/mcp",
-                  "guides/custom-workflows"
+                  "guides/custom-workflows",
+                  "guides/custom-actions"
                 ]
               }
             ]
@@ -118,7 +119,8 @@
                   "zh/guides/assets",
                   "zh/guides/agent",
                   "zh/guides/mcp",
-                  "zh/guides/custom-workflows"
+                  "zh/guides/custom-workflows",
+                  "zh/guides/custom-actions"
                 ]
               }
             ]

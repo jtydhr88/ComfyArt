@@ -1,0 +1,7 @@
+{
+  "1": { "class_type": "LoadVideo", "inputs": { "file": "example.mp4" }, "_meta": { "title": "Load Video @video" } },
+  "2": { "class_type": "GetVideoComponents", "inputs": { "video": ["1", 0] }, "_meta": { "title": "Get Video Components" } },
+  "3": { "class_type": "ImageInvert", "inputs": { "image": ["2", 0] }, "_meta": { "title": "Invert Image" } },
+  "4": { "class_type": "CreateVideo", "inputs": { "images": ["3", 0], "fps": ["2", 2] }, "_meta": { "title": "Create Video" } },
+  "5": { "class_type": "SaveVideo", "inputs": { "video": ["4", 0], "filename_prefix": "comfyart/actions/video-invert", "format": "auto", "codec": "auto" }, "_meta": { "title": "Save Video" } }
+}

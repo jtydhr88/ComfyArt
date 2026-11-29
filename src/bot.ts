@@ -86,6 +86,9 @@ export const TOOL_LABELS: Record<string, string> = {
   memory: t('common.memory'),
   skill: t('bot.skill'),
   custom_workflow: t('customWorkflows.title'),
+  list_actions: t('customActions.listTool'),
+  run_action: t('customActions.runTool'),
+  custom_action: t('customActions.title'),
   ask_user: t('bot.askYou'),
   update_plan: t('bot.plan'),
 }

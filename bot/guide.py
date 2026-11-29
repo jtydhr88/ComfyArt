@@ -40,6 +40,11 @@ AGENT_GUIDE = (
     "- custom_workflow connects the user's own ComfyUI workflow to a ComfyArt "
     "feature (for example their own edit or upscale model); read "
     "action='rules' first.\n"
+    "- Custom actions are the user's own workflows as extra tools and models. "
+    "list_actions shows them; run_action runs one on canvas shapes (then "
+    "wait_generation) when the user asks for it or no built-in tool fits. "
+    "custom_action turns a new workflow into an action; read action='rules' "
+    "first.\n"
     "- ask_user when a decision genuinely belongs to the user; give short "
     "options.\n"
     "- Copy ids exactly as tools return them. Never say something was "
@@ -92,6 +97,9 @@ CORE_MCP_TOOLS = [
     "memory",
     "skill",
     "custom_workflow",
+    "list_actions",
+    "run_action",
+    "custom_action",
     "ask_user",
     "update_plan",
 ]

@@ -1,0 +1,6 @@
+{
+  "1": { "class_type": "LoadImage", "inputs": { "image": "example.png" }, "_meta": { "title": "Load Image @image" } },
+  "2": { "class_type": "RepeatImageBatch", "inputs": { "image": ["1", 0], "amount": 12 }, "_meta": { "title": "Repeat Image Batch" } },
+  "3": { "class_type": "CreateVideo", "inputs": { "images": ["2", 0], "fps": 12 }, "_meta": { "title": "Create Video" } },
+  "4": { "class_type": "SaveVideo", "inputs": { "video": ["3", 0], "filename_prefix": "comfyart/actions/video", "format": "auto", "codec": "auto" }, "_meta": { "title": "Save Video" } }
+}

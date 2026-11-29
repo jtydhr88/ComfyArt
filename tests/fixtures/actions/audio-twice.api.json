@@ -1,0 +1,5 @@
+{
+  "1": { "class_type": "LoadAudio", "inputs": { "audio": "example.wav" }, "_meta": { "title": "Load Audio @audio" } },
+  "2": { "class_type": "AudioConcat", "inputs": { "audio1": ["1", 0], "audio2": ["1", 0], "direction": "after" }, "_meta": { "title": "Audio Concat" } },
+  "3": { "class_type": "SaveAudio", "inputs": { "audio": ["2", 0], "filename_prefix": "comfyart/actions/audio" }, "_meta": { "title": "Save Audio" } }
+}

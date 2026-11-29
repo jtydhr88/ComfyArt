@@ -12,6 +12,7 @@ import { loadMemory } from './memory'
 import { loadInstances } from './instances'
 import { loadModels } from './models'
 import { loadWorkflowConfig } from './customWorkflows'
+import { loadActions } from './customActions'
 import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
 import { takeHandoff } from './home/handoff'
@@ -28,6 +29,9 @@ import { ArtboardShapeUtil } from './shapes/ArtboardShape'
 import { GeneratorShapeUtil } from './shapes/GeneratorShape'
 import { MockupShapeUtil } from './shapes/MockupShape'
 import { HoverVideoShapeUtil } from './shapes/VideoShape'
+import { ActionPanel } from './ui/ActionPanel'
+import { ActionPick } from './ui/ActionPick'
+import { ActionsDialog } from './ui/ActionsDialog'
 import { AdjustPanel } from './ui/AdjustPanel'
 import { AgentPanel, chatViewAtom, type ChatView } from './ui/AgentPanel'
 import { dockAtom } from './ui/chatDock'
@@ -145,7 +149,7 @@ export function App({ id }: { id: string }) {
   }, [editor, dark])
 
   useEffect(() => {
-    void Promise.all([loadMemory(), loadWorkflowConfig(), loadModels(), loadNotices(), loadInstances()]).catch((e) => setError(String(e)))
+    void Promise.all([loadMemory(), loadWorkflowConfig(), loadActions(), loadModels(), loadNotices(), loadInstances()]).catch((e) => setError(String(e)))
   }, [])
 
   const onMount = useCallback((ed: Editor) => {
@@ -271,6 +275,8 @@ export function App({ id }: { id: string }) {
               <InpaintPanel onError={setError} />
               <SmudgePanel onError={setError} />
               <StylePanel onError={setError} />
+              <ActionPanel onError={setError} />
+              <ActionPick onError={setError} />
               <Effects />
               <VideoToolbar onError={setError} />
               <GenPanel onError={setError} />
@@ -291,6 +297,7 @@ export function App({ id }: { id: string }) {
       </div>
       <Shortcuts />
       <KitEditor onError={setError} />
+      <ActionsDialog onError={setError} />
       <Confirm />
       {editor && <BatchRename editor={editor} />}
       {editor && <Lightbox editor={editor} />}

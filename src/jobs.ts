@@ -1,6 +1,6 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, waitForText, type ImageRef } from './comfy'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import type { Built } from './workflows'
 import { t } from './i18n'
@@ -15,13 +15,15 @@ export interface Job {
   placer?: string
   extra?: Record<string, unknown>
   partial?: string[]
+  text?: boolean
   stopping?: boolean
 }
 
 export interface Media { ref: ImageRef; src: string; w: number; h: number; kind: MediaKind }
 export type ErrorSink = (msg: string) => void
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
-export type Placer = (editor: Editor, holder: TLShape, media: Media[], job: Job, onError: ErrorSink) => Promise<void>
+export interface Placed { srcs: string[]; shapes: TLShapeId[] }
+export type Placer = (editor: Editor, holder: TLShape, media: Media[], job: Job, onError: ErrorSink) => Promise<void | Placed>
 
 export const GAP = 40
 const active = new Set<string>()
@@ -29,7 +31,7 @@ const settled = new Set<string>()
 const dropped = new Map<string, () => void>()
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string }
+export interface JobResult { srcs: string[]; shapes?: TLShapeId[]; error?: string }
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 
 function report(holderId: TLShapeId, result: JobResult) {
@@ -158,15 +160,15 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
   active.add(job.id)
   try {
     const refs = await Promise.race([
-      waitForImages(job.id, job.node),
+      job.text ? waitForText(job.id, job.node).then((): ImageRef[] => []) : waitForImages(job.id, job.node),
       new Promise<never>((_, reject) => dropped.set(job.id, () => reject(new Error(t('jobs.interrupted'))))),
     ])
     settled.add(job.id)
     const media = await Promise.all(refs.map((r) => toMedia(r, refKind(viewUrl(r)) === 'video' ? 'video' : job.kind)))
     const holder = editor.getShape(holderId)
     if (!holder) return
-    await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
-    report(holderId, { srcs: media.map((m) => m.src) })
+    const placed = await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
+    report(holderId, placed ?? { srcs: media.map((m) => m.src) })
   } catch (e) {
     const holder = editor.getShape(holderId)
     const stopped = !!(holder && jobOf(holder)?.stopping)
@@ -201,7 +203,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; text?: boolean },
   onError: ErrorSink,
 ) {
   try {
@@ -210,6 +212,7 @@ export async function startJob(
       id: await queuePrompt(graph, opts.runOn),
       node: result,
       ...(partial ? { partial } : {}),
+      ...(opts.text ? { text: true } : {}),
       name: opts.name,
       kind: opts.kind ?? 'image',
       ...(opts.placer ? { placer: opts.placer } : {}),
