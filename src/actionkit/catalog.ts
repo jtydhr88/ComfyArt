@@ -1,6 +1,5 @@
-import { normalizeIo } from './io'
 import type {
-  ActionIo, InputKind, InputProps, InputSpec, MediaKind, NodeInfo, ObjectInfo, OutputKind, OutputNode, ParamType, PromptGraph, PromptNode, Widget,
+  InputKind, InputProps, InputSpec, MediaKind, NodeInfo, ObjectInfo, OutputKind, OutputNode, ParamType, PromptGraph, PromptNode, Widget,
 } from './types'
 
 const UPLOAD_KIND: Array<[string, MediaKind]> = [
@@ -135,19 +134,6 @@ export function outputNodesOf(graph: PromptGraph, objectInfo: ObjectInfo): Outpu
     if (kind) out.push({ node: id, classType: node.class_type, title: titleOf(node, info), customTitle: customTitleOf(node, info), kind })
   }
   return out
-}
-
-export function completeIo(raw: unknown, graph: PromptGraph, objectInfo: ObjectInfo): ActionIo {
-  const data = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
-  const widgets = widgetsOf(graph, objectInfo)
-  const inputs = (Array.isArray(data.inputs) ? data.inputs : []).map((it) => {
-    if (!it || typeof it !== 'object') return it
-    const entry = it as Record<string, unknown>
-    const w = widgets.find((x) => x.node === String(entry.node) && x.input === String(entry.input))
-    if (!w || w.kind !== entry.kind) return it
-    return { ...entry, ptype: w.ptype, props: w.props, default: entry.default !== undefined ? entry.default : w.value }
-  })
-  return normalizeIo({ ...data, inputs })
 }
 
 export function isRequiredInput(info: NodeInfo | undefined, name: string): boolean {

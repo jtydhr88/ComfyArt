@@ -43,7 +43,7 @@ AGENT_GUIDE = (
     "- Custom actions are the user's own workflows as extra tools and models. "
     "list_actions shows them; run_action runs one on canvas shapes (then "
     "wait_generation) when the user asks for it or no built-in tool fits. "
-    "custom_action turns a new workflow into an action; read action='rules' "
+    "custom_action turns a new workflow into an action; read op='rules' "
     "first.\n"
     "- ask_user when a decision genuinely belongs to the user; give short "
     "options.\n"

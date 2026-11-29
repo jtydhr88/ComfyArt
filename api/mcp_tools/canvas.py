@@ -299,14 +299,15 @@ SPECS: dict[str, dict] = {
         ["action"], approval="运行自定义动作"),
     "custom_action": _tool(
         "Create and manage custom actions: wrap any ComfyUI workflow as a new ComfyArt tool or model with "
-        "its own inputs, settings and outputs. action rules: how, read it first. inspect: list the "
+        "its own inputs, settings and outputs. op rules: how, read it first. inspect: list the "
         "exposable widgets and output nodes of workflow (API-format JSON) plus a suggested io. save: "
-        "store name, description, workflow and io as an action (id updates one; refused while there "
-        "are errors). delete: remove the action with id.",
-        {"action": {"type": "string", "enum": ["rules", "inspect", "save", "delete"]},
-         "id": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"},
+        "store name, description, workflow and io as a new action, or update the one named by action "
+        "(refused while there are problems). delete: remove the action. action is an action id or "
+        "name, as in run_action.",
+        {"op": {"type": "string", "enum": ["rules", "inspect", "save", "delete"]},
+         "action": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"},
          "workflow": {"type": "object"}, "io": {"type": "object"}},
-        ["action"], timeout=SLOW_S),
+        ["op"], timeout=SLOW_S),
 }
 
 TOOLS: dict[str, dict] = {

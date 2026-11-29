@@ -1,9 +1,11 @@
-const PLACES = 'imageTool / videoTool / audioTool / modelTool (that toolbar when such a shape is selected), imageModel / videoModel / audioModel (a model in that generator), agent (only through run_action)'
+import { AUTHORING_RULES } from './actionkit/authoring'
 
-export function actionRulesText(): string {
-  return [
-    'A custom action turns any ComfyUI workflow into a ComfyArt tool with its own name, inputs, settings and outputs. Use it when the user wants their own workflow as a new tool or model; use custom_workflow instead when they want to swap the workflow behind an existing ComfyArt feature.',
-    'Steps:\n1. The workflow must be API format (Workflow > Export (API) in ComfyUI): an object of node id -> {class_type, inputs, _meta}. A UI-format file (with "nodes" and "links") cannot be used; ask the user to export it as API.\n2. Call custom_action with action inspect and the workflow. It returns every widget that can be exposed (node, input, kind, type, value, range or choices), every output node with its kind, and a suggested io read from @markers in node titles (the same markers custom_workflow uses).\n3. Build io = {inputs: [...], outputs: [...]}. An input is {node, input, kind, label} plus optional required, role, prompt, random. kind: image, video, audio or model for file loaders; text for STRING widgets; param for numbers, booleans and choices. Expose what the user would change and give each a short label in the user\'s language. Media inputs are required unless required is false. role "mask" on an image input lets the user paint that mask over the source image. prompt true marks the one main prompt text. random true on an INT param draws a new value each run. An output is {node, kind, label}; kinds are image, images (the whole batch), video, audio, text and model, each used at most once.\n4. Call custom_action with action save, name, a one-sentence description, the workflow and io (id too to change an existing action). It refuses while there are errors and lists them; fix them and save again.\n5. Tell the user where it shows up (place in the result): ' + PLACES + '. Required media inputs decide it: none puts the action in the generator of its first output kind; otherwise it sits in the toolbar of the first required input kind and the user picks the other inputs on the canvas.',
-    'Running: list_actions shows every action with its inputs, params and outputs. run_action takes action (id or name), inputs mapping input labels or keys to canvas shape ids, params mapping param labels or keys to values ("random" keeps a random param random) and prompt for the main prompt; it returns ids for wait_generation. custom_action delete with id removes an action.',
-  ].join('\n\n')
-}
+export const ACTION_RULES = [
+  AUTHORING_RULES,
+  'Use a custom action when the user wants their own workflow as a new tool or model; use custom_workflow to swap the workflow behind an existing ComfyArt feature.',
+  'Where it shows: with no required media input it is a model in the image or video generator, or in Audio generation, after its first output;',
+  'with one or more it is in the toolbar of selected shapes of the first required input kind (image, video, audio or 3D model), and the user picks the other inputs on the canvas.',
+  'A mask input is painted over the source image. list_actions shows every action with its place.',
+  'run_action {action, inputs, params, prompt} runs one: inputs maps input labels or keys to canvas shape ids of the right kind, params maps param labels or keys to values ("random" keeps a random param random),',
+  'prompt fills the main prompt; it returns ids for wait_generation, and results land next to the first input.',
+].join(' ')

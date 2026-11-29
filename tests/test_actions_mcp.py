@@ -57,10 +57,12 @@ def test_run_action_schema_needs_an_action_and_asks_for_approval():
     assert spec["relay"]["approval"]
 
 
-def test_custom_action_schema_lists_its_actions():
+def test_custom_action_schema_uses_op_and_action():
     schema = canvas.SPECS["custom_action"]["inputSchema"]
-    assert schema["properties"]["action"]["enum"] == ["rules", "inspect", "save", "delete"]
-    assert schema["required"] == ["action"]
+    assert schema["properties"]["op"]["enum"] == ["rules", "inspect", "save", "delete"]
+    assert schema["properties"]["action"] == {"type": "string"}
+    assert "id" not in schema["properties"]
+    assert schema["required"] == ["op"]
     assert schema["properties"]["workflow"]["type"] == "object"
     assert canvas.SPECS["custom_action"]["relay"]["timeout"] == canvas.SLOW_S
     assert not canvas.SPECS["custom_action"]["relay"].get("approval")
@@ -82,16 +84,16 @@ def test_fixtures_are_api_format(path):
 async def test_custom_action_save_relays_the_workflow_to_the_page(bot_client):
     await _open(bot_client)
     workflow = json.loads((FIXTURES / "scale.api.json").read_text(encoding="utf-8"))
-    io = {"inputs": [{"node": "1", "input": "image", "kind": "image", "label": "Image"},
-                     {"node": "2", "input": "scale_by", "kind": "param", "label": "Scale", "ptype": "FLOAT"}],
-          "outputs": [{"node": "3", "kind": "image", "label": "Result"}]}
+    io = {"inputs": [{"node": "1", "input": "image", "label": "Image"},
+                     {"node": "2", "input": "scale_by", "label": "Scale"}],
+          "outputs": [{"node": "3", "label": "Result"}]}
     call = asyncio.create_task(bot_client.post("/comfyart/mcp", json=_rpc(
-        "custom_action", {"action": "save", "name": "Half size", "workflow": workflow, "io": io})))
-    commands = await _answer(bot_client, {"saved": True, "id": "abc", "place": "imageTool"})
+        "custom_action", {"op": "save", "name": "Half size", "workflow": workflow, "io": io})))
+    commands = await _answer(bot_client, {"saved": True, "action": {"id": "abc", "name": "Half size"}, "warnings": []})
     assert commands[0]["action"] == "custom_action"
-    assert commands[0]["args"]["workflow"] == workflow and commands[0]["args"]["io"] == io
+    assert commands[0]["args"] == {"op": "save", "name": "Half size", "workflow": workflow, "io": io}
     result = (await (await call).json())["result"]
-    assert result["isError"] is False and '"place": "imageTool"' in result["content"][0]["text"]
+    assert result["isError"] is False and '"saved": true' in result["content"][0]["text"]
 
 
 async def test_run_action_asks_first_in_ask_mode_and_names_the_action(bot_client):
