@@ -1046,6 +1046,8 @@
   "selectionLabel.imageGenerator": "图像生成器",
   "selectionLabel.videoGenerator": "视频生成器",
   "selectionLabel.ranFor": "运行 {0}s",
+  "video.sourceMissing": "源文件缺失",
+  "video.sourceMissingHint": "视频文件已被移动或删除，请重新生成",
   "settings.backend": "生成位置",
   "settings.backendCloud": "Comfy Cloud",
   "settings.backendLocal": "本机",

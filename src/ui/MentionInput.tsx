@@ -37,7 +37,17 @@ function chipNode(doc: Document, m: Mention, token = m.token): HTMLElement {
   const thumb = doc.createElement('span')
   thumb.className = 'ca-ment__chipimg'
   if (m.kind === 'audio') thumb.dataset.glyph = '\u266a'
-  else thumb.style.backgroundImage = `url("${thumbUrl(m.src, 128)}")`
+  else {
+    const src = thumbUrl(m.src, 128)
+    thumb.title = t('video.sourceMissing')
+    thumb.style.backgroundImage = `url("${src}")`
+    const probe = new Image()
+    probe.onerror = () => {
+      thumb.dataset.missing = '1'
+      thumb.style.backgroundImage = ''
+    }
+    probe.src = src
+  }
   const label = doc.createElement('span')
   label.className = 'ca-ment__chiplabel'
   label.textContent = token
@@ -117,9 +127,11 @@ function setCaret(root: HTMLElement, offset: number) {
 }
 
 function Thumb({ mention }: { mention: Mention }) {
+  const [broken, setBroken] = useState(false)
   // The server renders a poster frame for videos too, so one path covers both.
   if (mention.kind === 'audio') return <span className="ca-icon">{Icons.music}</span>
-  return <img src={thumbUrl(mention.src, 128)} alt="" />
+  if (broken) return <span className="ca-ment__thumb-missing" title={t('video.sourceMissing')}>!</span>
+  return <img src={thumbUrl(mention.src, 128)} alt="" onError={() => setBroken(true)} />
 }
 
 export function MentionTextarea({ value, onChange, mentions, className, placeholder, inputRef, onEnter, height }: {

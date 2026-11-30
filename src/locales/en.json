@@ -1046,6 +1046,8 @@
   "selectionLabel.imageGenerator": "Image Generator",
   "selectionLabel.videoGenerator": "Video Generator",
   "selectionLabel.ranFor": "Ran {0}s",
+  "video.sourceMissing": "Source file missing",
+  "video.sourceMissingHint": "The video was moved or deleted — regenerate it",
   "settings.backend": "Generate on",
   "settings.backendCloud": "Comfy Cloud",
   "settings.backendLocal": "This computer",
