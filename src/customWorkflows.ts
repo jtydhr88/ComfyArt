@@ -94,7 +94,10 @@ export async function customGraph(action: CustomAction, raw: CustomValues, adapt
   const { required } = spec
   for (const marker of ['video', 'audio', 'front', 'left', 'back', 'right'] as const) {
     if (values[marker] && !markers[marker]) throw new Error(t('customWorkflows.unusedInput', file, `@${marker}`))
-    if (markers[marker] && !values[marker] && required.includes(marker)) throw new Error(t('customWorkflows.needsInput', file, `@${marker}`))
+    // views requires the selected image count to match the markers, so a present
+    // @left/@back/@right with no image must fail. refVideo is the exception: its
+    // references are optional and unfilled slots are pruned from the graph.
+    if (markers[marker] && !values[marker] && (required.includes(marker) || (!spec.refsOptional && spec.optional.includes(marker)))) throw new Error(t('customWorkflows.needsInput', file, `@${marker}`))
   }
   if (values.lyrics && !markers.lyrics) throw new Error(t('customWorkflows.unusedLyrics', file))
   fillWorkflow(graph, markers, spec.refsOptional || !(markers.image2 && !values.image2) ? values : { ...values, image2: values.image })
@@ -120,7 +123,9 @@ export async function customStoryboard(scenes: { prompt: string; duration: numbe
   const concat: Record<string, unknown> = { codec: 'auto' }
   scenes.forEach((scene, i) => {
     const copy = JSON.parse(JSON.stringify(source)) as PromptGraph
-    fillWorkflow(copy, markers, { prompt: scene.prompt, width, height, seconds: scene.duration, image: i === 0 ? firstFrame ?? undefined : undefined })
+    // Later scenes have no @image value on purpose; keep that loader so the
+    // rewire to last${i} below still finds the consumer input to redirect.
+    fillWorkflow(copy, markers, { prompt: scene.prompt, width, height, seconds: scene.duration, image: i === 0 ? firstFrame ?? undefined : undefined }, i > 0 && markers.image ? ['image'] : [])
     const clip: Link = [local(i, String(output[0])), Number(output[1])]
     for (const [id, node] of Object.entries(copy)) {
       if (id === result || (i > 0 && id === markers.image)) continue

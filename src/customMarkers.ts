@@ -225,10 +225,14 @@ function wireRefs(graph: PromptGraph, markers: Markers, values: CustomValues) {
   }
 }
 
-function dropUnfilledRefs(graph: PromptGraph, markers: Markers, values: CustomValues) {
+function dropUnfilledRefs(graph: PromptGraph, markers: Markers, values: CustomValues, keepMarkers: readonly Marker[] = []) {
   const dropped = new Set<string>()
   for (const kind of ['image', 'video', 'audio'] as const) {
     for (const m of REF_MARKERS[kind]) {
+      // Storyboard scenes after the first leave @image empty on purpose: their
+      // consumer is rewired to the previous scene's last frame afterwards. Keep
+      // that loader (and its incoming links) so the rewire has something to reach.
+      if (keepMarkers.includes(m)) continue
       const id = markers[m]
       if (id && graph[id] && !(values as Record<string, unknown>)[m]) dropped.add(id)
     }
@@ -263,7 +267,7 @@ function dropUnfilledRefs(graph: PromptGraph, markers: Markers, values: CustomVa
   for (const id of Object.keys(graph)) if (!keep.has(id)) delete graph[id]
 }
 
-export function fillWorkflow(graph: PromptGraph, markers: Markers, values: CustomValues) {
+export function fillWorkflow(graph: PromptGraph, markers: Markers, values: CustomValues, keepRefs: readonly Marker[] = []) {
   for (const [marker, id] of Object.entries(markers) as [Marker, string][]) {
     const value = marker === 'size' || marker === 'save' || marker === 'unet' ? undefined : values[marker]
     if (value === undefined) continue
@@ -282,7 +286,7 @@ export function fillWorkflow(graph: PromptGraph, markers: Markers, values: Custo
     if (values.count && typeof size.batch_size === 'number' && !markers.count) size.batch_size = values.count
   }
   wireRefs(graph, markers, values)
-  dropUnfilledRefs(graph, markers, values)
+  dropUnfilledRefs(graph, markers, values, keepRefs)
   for (const node of Object.values(graph)) {
     for (const k of ['seed', 'noise_seed']) if (typeof node.inputs[k] === 'number') node.inputs[k] = Math.floor(Math.random() * 2 ** 31)
   }

@@ -149,6 +149,9 @@ export function MentionTextarea({ value, onChange, mentions, className, placehol
   const popEl = useRef<HTMLDivElement>(null)
   const [pop, setPop] = useState<{ start: number; query: string } | null>(null)
   const [cursor, setCursor] = useState(0)
+  // Bumped when an IME composition ends so the paint effect re-checks the DOM
+  // once it is safe to replace nodes.
+  const [compositionTick, setCompositionTick] = useState(0)
   const latest = useRef(value)
   const painted = useRef('')
   const composing = useRef(false)
@@ -164,14 +167,16 @@ export function MentionTextarea({ value, onChange, mentions, className, placehol
   // produced that value, otherwise the caret (and any IME composition) would die.
   useLayoutEffect(() => {
     const root = el.current
-    if (!root) return
+    // Never replace descendants while an IME composition is in progress: doing
+    // so kills the active passage. compositionend re-runs this effect.
+    if (!root || composing.current) return
     const sig = sigOf(value, mentions)
     if (serialize(root) === value && sig === painted.current) return
     const caret = root.contains(document.activeElement) || document.activeElement === root ? caretOffset(root) : null
     paint(root, value, mentions)
     painted.current = sig
     if (caret != null) setCaret(root, Math.min(caret, value.length))
-  }, [value, mentions])
+  }, [value, mentions, compositionTick])
 
   // Reads the DOM back into the prompt string. Chips contribute their token text.
   const emit = () => {
@@ -184,6 +189,9 @@ export function MentionTextarea({ value, onChange, mentions, className, placehol
     root.toggleAttribute('data-empty', text === '')
     if (text !== latest.current) {
       latest.current = text
+      // The DOM already shows exactly this text. Mark it as painted so the
+      // parent echoing our own onChange does not rebuild every child node.
+      painted.current = sigOf(text, mentions)
       onChange(text)
     }
     return text
@@ -345,7 +353,7 @@ export function MentionTextarea({ value, onChange, mentions, className, placehol
         onPaste={paste}
         onBlur={() => setPop(null)}
         onCompositionStart={() => { composing.current = true }}
-        onCompositionEnd={() => { composing.current = false; refresh() }}
+        onCompositionEnd={() => { composing.current = false; setCompositionTick((n) => n + 1); refresh() }}
       />
       {pop && createPortal(
         <div ref={popEl} className="ca-pop ca-ment__pop" style={{ left: -9999, top: -9999 }} onPointerDown={(e) => e.preventDefault()}>

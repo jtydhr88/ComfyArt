@@ -140,11 +140,14 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   if (isVideo(workflow)) {
     const area = VIDEO_AREAS[shape.props.resolution] ?? VIDEO_AREAS['768p']
     const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
-    const vrefs = capRefs(refs, workflow)
+    const mode = videoModeOf(shape)
+    // A custom refVideo workflow declares its own slots; cap the references only
+    // in reference mode. Frames/storyboard/motion/lipsync must keep the user's
+    // first frame even when the assigned workflow has no @image marker.
+    const vrefs = mode === 'refs' ? capRefs(refs, workflow) : refs
     if (scenes.length) {
       return storyboardGraph(scenes.map((sc) => ({ ...sc, prompt: [stripMentions(sc.prompt), suffix].filter(Boolean).join(', ') })), ratioOf(ratio), vrefs[0] ? annotated(vrefs[0]) : null, area)
     }
-    const mode = videoModeOf(shape)
     if (mode === 'refs') {
       if (!vrefs.length) throw new Error(t('customWorkflows.needsAnyRef'))
       return r2vGraph(vrefs.map((src) => ({ file: annotated(src), kind: refKind(src) })), prompt, ratioOf(ratio), duration, area, workflow)
