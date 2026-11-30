@@ -5,6 +5,8 @@ import subprocess
 import sys
 from typing import Any, Awaitable, Callable, Optional
 
+from ._cli_common import decode_console
+
 _log = logging.getLogger(__name__)
 
 STREAM_LIMIT = 10 * 1024 * 1024
@@ -13,6 +15,7 @@ DEFAULT_REQUEST_TIMEOUT_S = 60.0
 _POLL_S = 1.0
 
 CODE_LOCAL_TIMEOUT = -32001
+CODE_AGENT_REPORTED = -32002
 CODE_PROTOCOL = -32603
 CODE_METHOD_NOT_FOUND = -32601
 
@@ -48,6 +51,7 @@ class AcpTransport:
         self._write_lock = asyncio.Lock()
         self._tasks: list[asyncio.Task] = []
         self._stderr = bytearray()
+        self.on_stderr: Optional[Callable[[bytes], None]] = None
         self.last_activity = 0.0
         self.closed_reason = ""
 
@@ -81,6 +85,8 @@ class AcpTransport:
     async def _drain_stderr(self) -> None:
         while chunk := await self.proc.stderr.read(65536):
             self._note_stderr(chunk)
+            if self.on_stderr is not None:
+                self.on_stderr(chunk)
 
     async def _read_loop(self) -> None:
         loop = asyncio.get_running_loop()
@@ -192,11 +198,14 @@ class AcpTransport:
     async def notify(self, method: str, params: dict) -> None:
         await self._send({"jsonrpc": "2.0", "method": method, "params": params})
 
-    def _fail_pending(self, reason: str) -> None:
+    def fail(self, error: Exception) -> None:
         for fut in self._pending.values():
             if not fut.done():
-                fut.set_exception(AcpProcessError(reason))
+                fut.set_exception(error)
         self._pending.clear()
+
+    def _fail_pending(self, reason: str) -> None:
+        self.fail(AcpProcessError(reason))
 
     async def wait_exit(self, timeout: float) -> bool:
         if self.proc is None or self.proc.returncode is not None:
@@ -221,5 +230,5 @@ class AcpTransport:
         self._fail_pending(self.closed_reason or "ACP transport disposed")
 
     def error_detail(self) -> str:
-        stderr = self._stderr.decode("utf-8", "replace").strip()
+        stderr = decode_console(bytes(self._stderr)).strip()
         return " | ".join(p for p in (self.closed_reason, stderr[-800:]) if p)

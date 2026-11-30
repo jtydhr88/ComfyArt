@@ -22,7 +22,7 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
 def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
     async def handler(args: dict) -> dict:
         if approval:
-            label = str(args.get("prompt") or args.get("to") or "")[:80]
+            label = str(args.get("prompt") or args.get("to") or args.get("action") or "")[:80]
             blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
             if blocked is not None:
                 return blocked
@@ -285,6 +285,29 @@ SPECS: dict[str, dict] = {
          "feature": {"type": "string"}, "workflow": {"type": "object"}, "file": {"type": "string"},
          "name": {"type": "string"}},
         ["action"]),
+    "list_actions": _tool(
+        "The user's custom actions (their own ComfyUI workflows wrapped as ComfyArt tools): id, name, "
+        "description, where each shows up, its media inputs (kind, required), main prompt, params (type, "
+        "range, choices, default) and outputs.", {}),
+    "run_action": _tool(
+        "Run a custom action from list_actions. action: its id or name. inputs: input label or key -> "
+        "canvas shape id of the right kind (image, video, audio or 3D model shape). params: param label or "
+        "key -> value (\"random\" keeps a random param random). prompt: the main prompt text. Results land "
+        "next to the first input, or in this chat's frame. Returns ids for wait_generation.",
+        {"action": {"type": "string"}, "inputs": {"type": "object"}, "params": {"type": "object"},
+         "prompt": {"type": "string"}},
+        ["action"], approval="运行自定义动作"),
+    "custom_action": _tool(
+        "Create and manage custom actions: wrap any ComfyUI workflow as a new ComfyArt tool or model with "
+        "its own inputs, settings and outputs. op rules: how, read it first. inspect: list the "
+        "exposable widgets and output nodes of workflow (API-format JSON) plus a suggested io. save: "
+        "store name, description, workflow and io as a new action, or update the one named by action "
+        "(refused while there are problems). delete: remove the action. action is an action id or "
+        "name, as in run_action.",
+        {"op": {"type": "string", "enum": ["rules", "inspect", "save", "delete"]},
+         "action": {"type": "string"}, "name": {"type": "string"}, "description": {"type": "string"},
+         "workflow": {"type": "object"}, "io": {"type": "object"}},
+        ["op"], timeout=SLOW_S),
 }
 
 TOOLS: dict[str, dict] = {

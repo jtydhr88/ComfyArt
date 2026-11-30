@@ -1,0 +1,6 @@
+{
+  "1": { "class_type": "LoadImage", "inputs": { "image": "example.png" }, "_meta": { "title": "Base @image" } },
+  "2": { "class_type": "LoadImage", "inputs": { "image": "example.png" }, "_meta": { "title": "Overlay @image2" } },
+  "3": { "class_type": "ImageBlend", "inputs": { "image1": ["1", 0], "image2": ["2", 0], "blend_factor": 0.5, "blend_mode": "normal" }, "_meta": { "title": "Image Blend" } },
+  "4": { "class_type": "SaveImage", "inputs": { "images": ["3", 0], "filename_prefix": "comfyart/actions/blend" }, "_meta": { "title": "Save Image" } }
+}

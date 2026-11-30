@@ -1,12 +1,13 @@
 {
   "name": "comfyart",
   "private": true,
-  "version": "1.3.2",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/comfyGestures.test.ts"
   },
   "dependencies": {
     "@tiptap/core": "^3.32.0",

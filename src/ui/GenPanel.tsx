@@ -15,6 +15,10 @@ import type { GeneratorShape } from '../shapes/GeneratorShape'
 import { installedModels, isVideo, modelOf, VIDEO_MODELS } from '../models'
 import { effectiveRefWorkflow, refVideoFileOf, refVideoFilesAtom } from '../customWorkflows'
 import { readLocal, writeLocal } from '../localPrefs'
+import { actionStateOf } from '../actionRun'
+import { actionOfModel, lastValues, rememberValues } from '../customActions'
+import { ActionGenFields, actionReady } from './ActionGenFields'
+import { actionPickAtom } from './actionState'
 import { instancesAtom } from '../instances'
 import { AssetGrid } from './AssetPicker'
 import { ColorPicker } from './ColorPicker'
@@ -77,8 +81,10 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
     const refs = video && !Array.isArray(shape.meta.scenes) && videoModeOf(shape) === 'refs'
     return installedModels(video, refs)
   }, [shape?.props.workflow, shape?.meta.videoMode, shape?.meta.scenes])
+  const action = useValue('gen action', () => (shape ? actionOfModel(shape.props.workflow) : null), [shape?.props.workflow])
   const running = useValue('gen running', () => !!(shape && jobOf(editor.getShape(shape.id) ?? shape)), [editor, shape])
   const canvasPick = useValue(canvasPickAtom)
+  const actionPick = useValue(actionPickAtom)
   const lan = useValue('gen lan', () => !cloudMode() && instancesAtom.get().some((i) => i.enabled), [])
   const library = useValue('library images', () => libraryAtom.get().filter((x) => itemImages(x).length), [])
   const slots = useValue('ref slots', () => refSlotsFor(shape?.props.workflow), [shape?.props.workflow])
@@ -98,7 +104,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   // Page bounds ignore the camera, so they tell a shape that was moved apart from a canvas
   // that was panned or zoomed.
   const bounds = shape ? editor.getShapePageBounds(shape.id) : undefined
-  const visible = !!(shape && rect && bounds && !running && !canvasPick)
+  const visible = !!(shape && rect && bounds && !running && !canvasPick && !actionPick)
   const anchor = shape && bounds
     ? `${shape.id}|${Math.round(bounds.x)}|${Math.round(bounds.y)}|${Math.round(bounds.w)}|${Math.round(bounds.h)}`
     : ''
@@ -246,7 +252,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
 
   const story = video && Array.isArray(shape.meta.scenes)
   const scenes = scenesOf(shape)
-  const ready = story ? scenes.some((sc) => sc.prompt.trim())
+  const ready = action ? actionReady(shape, action) : story ? scenes.some((sc) => sc.prompt.trim())
     : vmode === 'motion' ? !!(refs[0] && motion)
       : vmode === 'lipsync' ? !!(refs[0] && speech)
         : !!p.prompt.trim()
@@ -264,6 +270,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   }
   const submit = () => {
     if (!ready) return
+    if (action) rememberValues(action.id, actionStateOf(shape).values)
     generate(editor, shape, onError).catch((e) => onError(errorText(e)))
   }
   // The panel is glued to its generator and scales with it, so everything here works in
@@ -366,6 +373,11 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
     })
     update({ prompt: savedPrompts[to] ?? '', workflow })
   }
+  const pickModel = (id: string) => {
+    const def = actionOfModel(id)
+    if (def && def.id !== action?.id) setMeta({ action: { values: lastValues(def), sources: {} } })
+    update({ workflow: id })
+  }
 
   // Glued to the generator: it is centred under the shape and hangs GAP * scale below it,
   // recomputed every frame, so every camera move carries the panel along. A user-dragged
@@ -400,6 +412,25 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       const label = t(TAGS.image, i + 1)
       return { token: `@${label}`, label, caption: modeOf(modeFor(src)).label, kind: 'image', src }
     })
+  const send = (
+    <button type="button" className="ca-gen__send" disabled={!ready} title={t('common.generate')} onClick={submit}>
+      <span className="ca-icon">{Icons.send}</span>
+    </button>
+  )
+
+  if (action) {
+    return (
+      <div ref={panel} className="ca-gen" data-lan={lan || undefined} style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+        <ActionGenFields shape={shape} def={action} onSubmit={submit} onError={onError} />
+        <div className="ca-gen__foot">
+          <div className="ca-gen__spacer" />
+          {lan && <RunOnPill runOn={validTarget(shape.meta.runOn)} onPick={(runOn) => setMeta({ runOn })} />}
+          <ModelPill models={models} model={model} runOn={runOnOf(shape)} onPick={pickModel} />
+          {send}
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div
@@ -508,7 +539,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
         <AdvancedPill shape={shape} model={model} setMeta={setMeta} />
         <div className="ca-gen__spacer" />
         {lan && <RunOnPill runOn={validTarget(shape.meta.runOn)} onPick={(runOn) => setMeta({ runOn })} />}
-        <ModelPill models={models} model={model} runOn={runOnOf(shape)} onPick={(id) => { if (media) setRefs(capRefs(refs, id)); update({ workflow: id }) }} />
+        <ModelPill models={models} model={model} runOn={runOnOf(shape)} onPick={(id) => { const def = actionOfModel(id); if (def) setMeta({ action: { values: lastValues(def), sources: {} } }); if (media) setRefs(capRefs(refs, id)); update({ workflow: id }) }} />
         <button type="button" className="ca-gen__send" disabled={!ready} title={t('common.generate')} onClick={submit}>
           <span className="ca-icon">{Icons.send}</span>
         </button>

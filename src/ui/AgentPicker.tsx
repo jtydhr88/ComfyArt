@@ -34,6 +34,7 @@ export function AgentPicker({ onError }: { onError: (msg: string) => void }) {
       open={open}
       onOpenChange={(o) => { setOpen(o); if (o) void loadProviders().catch(fail) }}
       side="top"
+      contentKey={`${providerId}:${options.length}`}
       trigger={({ open: o, toggle }) => (
         <button type="button" className="ca-bar__btn ca-composer__mode" title={t('agentPicker.selectAgent')} data-open={o || undefined} onClick={toggle}>
           <span className="ca-menu__grow">{provider?.label ?? t('agentPicker.selectAgent')}</span><span className="ca-icon">{Icons.chevron}</span>
@@ -54,10 +55,17 @@ export function AgentPicker({ onError }: { onError: (msg: string) => void }) {
           <>
             <div className="ca-menu__sep" />
             <div className="ca-gen__title">{t('agentPicker.model')}</div>
-            <select className="ca-panel__input" value={model} onChange={(e) => void saveSettings({ [modelKey]: e.target.value }).catch(fail)}>
-              <option value="">{t('common.default')}</option>
-              {options.map((o) => <option key={o.value} value={o.value}>{o.group ? `${o.group} · ` : ''}{o.label}</option>)}
-            </select>
+            <div className="ca-agentpick__models">
+              {[{ value: '', label: t('common.default'), group: '' }, ...options].map((o) => {
+                const name = `${o.group ? `${o.group} · ` : ''}${o.label}`
+                return (
+                  <button key={o.value} type="button" className="ca-menu__item" title={name} onClick={() => void saveSettings({ [modelKey]: o.value }).catch(fail)}>
+                    <span className="ca-menu__grow">{name}</span>
+                    {o.value === model && <span className="ca-icon">{Icons.check}</span>}
+                  </button>
+                )
+              })}
+            </div>
           </>
         )}
         <div className="ca-menu__sep" />

@@ -1,0 +1,5 @@
+{
+  "1": { "class_type": "LoadImage", "inputs": { "image": "example.png" }, "_meta": { "title": "Load Image @image" } },
+  "2": { "class_type": "ImageInvert", "inputs": { "image": ["1", 0] }, "_meta": { "title": "Invert Image" } },
+  "3": { "class_type": "SaveImage", "inputs": { "images": ["2", 0], "filename_prefix": "comfyart/actions/invert" }, "_meta": { "title": "Save Image" } }
+}

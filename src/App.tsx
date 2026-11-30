@@ -13,10 +13,13 @@ import { loadInstances } from './instances'
 import { loadModels } from './models'
 import { loadWorkflowConfig } from './customWorkflows'
 import { loadVideoRefSlots } from './refSlots'
+import { loadActions } from './customActions'
 import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
 import { takeHandoff } from './home/handoff'
 import { markDark, themeAtom } from './theme'
+import { registerGestures } from './gestures'
+import { GestureSelectTool } from './gestureSelect'
 import { overrides } from './overrides'
 import { CommentShapeUtil, CommentTool } from './shapes/CommentShape'
 import { AudioShapeUtil, HtmlShapeUtil, LottieShapeUtil, ModelShapeUtil } from './shapes/EmbedShapes'
@@ -29,6 +32,9 @@ import { ArtboardShapeUtil } from './shapes/ArtboardShape'
 import { GeneratorShapeUtil } from './shapes/GeneratorShape'
 import { MockupShapeUtil } from './shapes/MockupShape'
 import { HoverVideoShapeUtil } from './shapes/VideoShape'
+import { ActionPanel } from './ui/ActionPanel'
+import { ActionPick } from './ui/ActionPick'
+import { ActionsDialog } from './ui/ActionsDialog'
 import { AdjustPanel } from './ui/AdjustPanel'
 import { AgentPanel, chatViewAtom, type ChatView } from './ui/AgentPanel'
 import { dockAtom } from './ui/chatDock'
@@ -93,7 +99,7 @@ const CHANNEL = 'comfyart-projects'
 const TAB = uuid()
 const assetUrls = getAssetUrlsByImport()
 const shapeUtils = [ArtboardShapeUtil, GeneratorShapeUtil, CommentShapeUtil, DoodleShapeUtil, TextShapeUtil, VectorShapeUtil, LottieShapeUtil, ModelShapeUtil, HtmlShapeUtil, AudioShapeUtil, MockupShapeUtil, GenBlockShapeUtil, QrShapeUtil, HoverVideoShapeUtil]
-const tools = [CommentTool, DoodleTool, TextTool, VectorTool, PenTool]
+const tools = [GestureSelectTool, CommentTool, DoodleTool, TextTool, VectorTool, PenTool]
 const getShapeVisibility = (shape: TLShape) => (shape.meta.hidden ? 'hidden' as const : 'inherit' as const)
 
 const components: TLComponents = {
@@ -146,7 +152,7 @@ export function App({ id }: { id: string }) {
   }, [editor, dark])
 
   useEffect(() => {
-    void Promise.all([loadMemory(), loadWorkflowConfig().then(loadVideoRefSlots), loadModels(), loadNotices(), loadInstances()]).catch((e) => setError(String(e)))
+    void Promise.all([loadMemory(), loadWorkflowConfig().then(loadVideoRefSlots), loadActions(), loadModels(), loadNotices(), loadInstances()]).catch((e) => setError(String(e)))
   }, [])
 
   const onMount = useCallback((ed: Editor) => {
@@ -154,7 +160,8 @@ export function App({ id }: { id: string }) {
     setEditor(ed)
     const stopFrames = registerFrameRules(ed)
     const stopCrop = registerCropRule(ed)
-    return () => { stopFrames(); stopCrop() }
+    const stopGestures = registerGestures(ed)
+    return () => { stopFrames(); stopCrop(); stopGestures() }
   }, [])
 
   useEffect(() => {
@@ -273,6 +280,8 @@ export function App({ id }: { id: string }) {
               <InpaintPanel onError={setError} />
               <SmudgePanel onError={setError} />
               <StylePanel onError={setError} />
+              <ActionPanel onError={setError} />
+              <ActionPick onError={setError} />
               <Effects />
               <VideoToolbar onError={setError} />
               <GenPanel onError={setError} />
@@ -293,6 +302,7 @@ export function App({ id }: { id: string }) {
       </div>
       <Shortcuts />
       <KitEditor onError={setError} />
+      <ActionsDialog onError={setError} />
       <Confirm />
       {editor && <BatchRename editor={editor} />}
       {editor && <Lightbox editor={editor} />}

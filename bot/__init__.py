@@ -11,8 +11,10 @@ from .providers import (
     register_provider,
 )
 from .claude_code import ClaudeCodeProvider
+from .codebuddy import CodeBuddyProvider
 from .codex import CodexCodeProvider
 from .deepseek_harness import DeepSeekHarnessProvider
 from .hermes import HermesProvider
 from .local_llm import LocalLlmProvider
+from .opencode import OpenCodeProvider
 from .qwen_code import QwenCodeProvider

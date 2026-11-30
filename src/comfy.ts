@@ -247,7 +247,7 @@ export async function promptHistory(promptId: string): Promise<any> {
   return body[promptId]
 }
 
-async function waitForOutput<T>(promptId: string, node: string, pick: (out: Record<string, any>) => T | null): Promise<T> {
+export async function waitForOutput<T>(promptId: string, node: string, pick: (out: Record<string, any>) => T | null): Promise<T> {
   let misses = 0
   for (;;) {
     const hist = await promptHistory(promptId)
@@ -268,10 +268,12 @@ async function waitForOutput<T>(promptId: string, node: string, pick: (out: Reco
   }
 }
 
+export const mediaRefs = (out: Record<string, any>): ImageRef[] => [...(out.images ?? []), ...(out.videos ?? []), ...(out.gifs ?? []), ...(out.audio ?? []), ...(out['3d'] ?? [])]
+
 export function waitForImages(promptId: string, node: string): Promise<ImageRef[]> {
   return waitForOutput(promptId, node, (out) => {
-    const items = [...(out.images ?? []), ...(out.videos ?? []), ...(out.gifs ?? []), ...(out.audio ?? []), ...(out['3d'] ?? [])]
-    return items.length ? items as ImageRef[] : null
+    const items = mediaRefs(out)
+    return items.length ? items : null
   })
 }
 

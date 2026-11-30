@@ -1,6 +1,7 @@
 import { react, type Editor, type TLImageShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import * as actions from './actions'
+import { ACTION_HANDLERS } from './actionAgent'
 import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './assetGen'
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
@@ -160,7 +161,7 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
     return ids.map((id) => {
       const r = results[id]
       if (!r) return { id, status: unknown.has(id) ? 'unknown id' : 'running' }
-      return r.error ? { id, status: 'error', error: r.error } : { id, status: 'done', urls: r.srcs, shapes: shapesWithSrc(editor, r.srcs) }
+      return r.error ? { id, status: 'error', error: r.error } : { id, status: 'done', urls: r.srcs, shapes: r.shapes ?? shapesWithSrc(editor, r.srcs) }
     })
   }
   return new Promise<object>((resolve) => {
@@ -183,6 +184,7 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
 
 const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
+  ...ACTION_HANDLERS,
   list_models: () => {
     const slots = videoRefSlots()
     return {

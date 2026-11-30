@@ -1,0 +1,4 @@
+{
+  "1": { "class_type": "StringConcatenate", "inputs": { "string_a": "Hello", "string_b": "from a custom action", "delimiter": ", " }, "_meta": { "title": "Greeting @prompt" } },
+  "2": { "class_type": "PreviewAny", "inputs": { "source": ["1", 0] }, "_meta": { "title": "Preview Any" } }
+}

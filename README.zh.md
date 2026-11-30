@@ -28,6 +28,7 @@
 - **编辑元素**：把一张成品海报还原成可编辑的画板（OCR 文字图层、抠出的产品和 logo、干净的背景），改完再重新渲染。
 - **样机**：把设计印到产品照片上，实时贴合褶皱和光影，然后烘焙成图片或用 AI 融合。
 - **音频和 3D**：配乐、配音（支持声音克隆）和音效，以可播放的卡片放在画布上；图片转带贴图的 3D 模型。
+- **自定义动作**：把任意 ComfyUI 工作流做成工具栏里你自己的工具，或生成器里的一个模型，带着自己的输入和参数表单；Agent 也能运行和新建它们（[说明](https://comfyart.org/zh/guides/custom-actions)）。
 - **资产**：我的资产、整页的品牌套件编辑器、角色、产品和参考图板。
 - **Agent**：会调用工具的设计 Agent（见下文），通过 MCP 可以使用以上所有功能。
 
@@ -52,6 +53,8 @@ Agent 面板在后端运行一个真正会调用工具的 Agent，移植自 [Com
 | Qwen Code | PATH 里有 `qwen`，并在 `~/.qwen/settings.json` 配好模型 |
 | DeepSeek Harness | PATH 里有 `dsh`，并在 DeepSeek Harness 应用里登录 |
 | Hermes | 本机或可 SSH 登录的另一台机器上装好 [Hermes Agent](https://github.com/NousResearch/hermes-agent) 并配好模型（见 [Agent 文档](https://comfyart.org/zh/guides/agent)） |
+| CodeBuddy | 装好 CodeBuddy Code（`codebuddy`，WorkBuddy 的引擎）并用 `/login` 登录 |
+| OpenCode | PATH 里有 `opencode`；用 `opencode auth login` 登录，或在 OpenCode 里接入一个模型服务商 |
 | Local LLM | 任意支持工具调用的 OpenAI 兼容端点（Agent 设置 → Local LLM 地址）；需要 key 时在启动 ComfyUI 前设置 `COMFYART_LOCAL_LLM_API_KEY` |
 
 智能分镜、OCR、品牌和记忆提取、参考图说明、Ideogram 的结构化描述，都是对默认 Agent 的单次调用（`POST /comfyart/bot/complete`，不带工具）。ComfyArt 从不保存任何凭据。Agent 通过 `POST /comfyart/mcp` 上的 ComfyArt MCP 服务器干活（查看画布、生成和编辑图片、视频、音频和 3D 模型、编辑元素和样机、放置文字、形状、画板、网页和幻灯片、记忆、技能、向用户提问）。画布工具由该项目打开着的 ComfyArt 标签页执行，所以 Agent 工作时请保持页面打开。对话保存在 SQLite 数据库 `user/__comfyart/data.db` 里，关掉面板也会继续运行。

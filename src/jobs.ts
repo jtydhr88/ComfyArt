@@ -1,6 +1,8 @@
 import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
-import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, type ImageRef } from './comfy'
+import type { OutputKind } from './actionkit/types'
+import { hasResults } from './actionResults'
+import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import type { Built } from './workflows'
 import { t } from './i18n'
@@ -15,6 +17,7 @@ export interface Job {
   placer?: string
   extra?: Record<string, unknown>
   partial?: string[]
+  expect?: OutputKind
   stopping?: boolean
   /** When the job was queued, so the result shapes can show how long it ran. */
   startedAt?: number
@@ -23,7 +26,8 @@ export interface Job {
 export interface Media { ref: ImageRef; src: string; w: number; h: number; kind: MediaKind }
 export type ErrorSink = (msg: string) => void
 export const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e))
-export type Placer = (editor: Editor, holder: TLShape, media: Media[], job: Job, onError: ErrorSink) => Promise<void>
+export interface Placed { srcs: string[]; shapes: TLShapeId[] }
+export type Placer = (editor: Editor, holder: TLShape, media: Media[], job: Job, onError: ErrorSink) => Promise<void | Placed>
 
 export const GAP = 40
 const active = new Set<string>()
@@ -31,7 +35,7 @@ const settled = new Set<string>()
 const dropped = new Map<string, () => void>()
 const placers: Record<string, Placer> = {}
 
-export interface JobResult { srcs: string[]; error?: string }
+export interface JobResult { srcs: string[]; shapes?: TLShapeId[]; error?: string }
 export const resultsAtom = atom<Record<string, JobResult>>('job results', {})
 
 function report(holderId: TLShapeId, result: JobResult) {
@@ -62,7 +66,7 @@ export function jobOf(shape: TLShape): Job | null {
 export async function toMedia(ref: ImageRef, kind: MediaKind): Promise<Media> {
   const src = viewUrl(ref)
   if (kind === 'audio' || kind === 'model') return { ref, src, w: 0, h: 0, kind }
-  const { w, h } = ref.metadata?.width && ref.metadata?.height && kind === 'image'
+  const { w, h } = ref.metadata?.width && ref.metadata?.height
     ? { w: ref.metadata.width, h: ref.metadata.height }
     : await mediaMeta(src, kind)
   return { ref, src, w, h, kind }
@@ -161,15 +165,15 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
   active.add(job.id)
   try {
     const refs = await Promise.race([
-      waitForImages(job.id, job.node),
+      job.expect ? waitForOutput(job.id, job.node, (out): ImageRef[] | null => (hasResults(out, job.expect!) ? [] : null)) : waitForImages(job.id, job.node),
       new Promise<never>((_, reject) => dropped.set(job.id, () => reject(new Error(t('jobs.interrupted'))))),
     ])
     settled.add(job.id)
     const media = await Promise.all(refs.map((r) => toMedia(r, refKind(viewUrl(r)) === 'video' ? 'video' : job.kind)))
     const holder = editor.getShape(holderId)
     if (!holder) return
-    await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
-    report(holderId, { srcs: media.map((m) => m.src) })
+    const placed = await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
+    report(holderId, placed ?? { srcs: media.map((m) => m.src) })
   } catch (e) {
     const holder = editor.getShape(holderId)
     const stopped = !!(holder && jobOf(holder)?.stopping)
@@ -204,7 +208,7 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; expect?: OutputKind },
   onError: ErrorSink,
 ) {
   try {
@@ -214,6 +218,7 @@ export async function startJob(
       node: result,
       startedAt: Date.now(),
       ...(partial ? { partial } : {}),
+      ...(opts.expect ? { expect: opts.expect } : {}),
       name: opts.name,
       kind: opts.kind ?? 'image',
       ...(opts.placer ? { placer: opts.placer } : {}),

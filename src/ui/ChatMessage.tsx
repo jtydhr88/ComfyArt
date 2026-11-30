@@ -3,6 +3,7 @@ import type { Editor } from 'tldraw'
 
 import { answerAsk, outputsOf, toolLabel, toolName, type BotBlock, type BotMessage } from '../bot'
 import { draftAtom } from '../agent'
+import { actionsAtom } from '../customActions'
 import { errorText } from '../jobs'
 import { schedulesOpenAtom } from '../schedules'
 import { Icons } from './icons'
@@ -11,15 +12,31 @@ import { Thumb } from './TaskDetails'
 import { CopyButton } from './CopyButton'
 import { t } from '../i18n'
 
-const GEN_TOOLS = new Set(['generate_image', 'generate_video', 'edit_image', 'animate_image', 'upscale_image', 'remove_background', 'expand_image', 'split_layers', 'change_angle', 'replace_text', 'edit_region', 'erase_region', 'move_object', 'style_transfer', 'extend_video', 'upscale_video', 'remove_video_background', 'generate_music', 'generate_sound_effect', 'text_to_speech', 'image_to_3d', 'edit_elements', 'create_mockup', 'create_slides'])
+const GEN_TOOLS = new Set(['generate_image', 'generate_video', 'edit_image', 'animate_image', 'upscale_image', 'remove_background', 'expand_image', 'split_layers', 'change_angle', 'replace_text', 'edit_region', 'erase_region', 'move_object', 'style_transfer', 'extend_video', 'upscale_video', 'remove_video_background', 'generate_music', 'generate_sound_effect', 'text_to_speech', 'image_to_3d', 'edit_elements', 'create_mockup', 'create_slides', 'run_action'])
 
 export function textOf(m: BotMessage): string {
   return m.blocks.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('').trim()
 }
 
-function summary(b: BotBlock): string {
+function resultName(result: BotBlock | undefined): string {
+  try {
+    const data = JSON.parse(result?.text ?? '')
+    return String(data?.name ?? data?.action?.name ?? '')
+  } catch {
+    return ''
+  }
+}
+
+function actionName(ref: unknown, result: BotBlock | undefined): string {
+  const key = String(ref ?? '').trim().toLowerCase()
+  return actionsAtom.get().find((d) => d.id === key || d.name.toLowerCase() === key)?.name ?? resultName(result)
+}
+
+function summary(b: BotBlock, result?: BotBlock): string {
   const input = b.input ?? {}
   const name = toolName(b.name)
+  if (name === 'run_action') return [actionName(input.action, result), input.prompt].filter(Boolean).join(' · ').slice(0, 80)
+  if (name === 'custom_action') return String(input.name ?? actionName(input.action, result)).slice(0, 80)
   if (name === 'memory') return [input.action, input.text ?? input.new].filter(Boolean).join(t('chatMessage.colon'))
   if (name === 'skill') return [input.action, input.name].filter(Boolean).join(' ')
   return String(input.prompt ?? input.text ?? input.name ?? input.title ?? '').slice(0, 80)
@@ -34,7 +51,7 @@ function Step({ editor, use, result, thumbs = true }: { editor: Editor; use: Bot
       <button type="button" className="ca-chat__step" onClick={() => setOpen(!open)}>
         <span className="ca-icon">{GEN_TOOLS.has(toolName(use.name)) ? Icons.genImage : result?.status === 'error' ? Icons.close : result ? Icons.check : Icons.agent}</span>
         <span>{toolLabel(use.name)}</span>
-        <span className="ca-chat__arg">{summary(use)}</span>
+        <span className="ca-chat__arg">{summary(use, result)}</span>
         <span className="ca-chat__status">{state}</span>
       </button>
       {open && (

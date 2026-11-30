@@ -7,6 +7,8 @@ import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from '.
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { agentModels, isVideo, modelOf } from './models'
 import { CUSTOM_GENERATE, customGraph, withAlpha } from './customWorkflows'
+import { ACTION_MODEL, actionOfModel } from './customActions'
+import { runGenerator } from './actionRun'
 import { t } from './i18n'
 import { applyRefs, PALETTE_MODE, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
 import { paletteImage, palettePrompt } from './palette'
@@ -219,6 +221,11 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
 }
 
 export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSink) {
+  if (shape.props.workflow.startsWith(ACTION_MODEL)) {
+    const def = actionOfModel(shape.props.workflow)
+    if (!def) return Promise.reject(new Error(t('customActions.gone')))
+    return runGenerator(editor, shape, def, runOnOf(shape), onError)
+  }
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
   const name = stripMentions(shape.props.prompt || scenesOf(shape)[0]?.prompt || '')
   const seed = seedOf(shape) ?? randomSeed()

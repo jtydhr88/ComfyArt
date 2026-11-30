@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import pytest
+from ComfyArt.bot import get_provider
+from ComfyArt.bot.guide import HOST
 from ComfyArt.bot.providers import BotEvent
 from conftest import wait_bot_done as _wait_done
 
@@ -8,6 +10,13 @@ from conftest import wait_bot_done as _wait_done
 @pytest.fixture()
 def client(bot_client):
     return bot_client
+
+
+def test_every_provider_is_registered_with_the_comfyart_host(client):
+    for provider_id in ("claude-code", "codex", "qwen-code", "deepseek-harness", "hermes", "codebuddy", "opencode",
+                        "local-llm"):
+        provider = get_provider(provider_id)
+        assert provider is not None and provider._host is HOST
 
 
 class TestModelOverride:

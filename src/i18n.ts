@@ -1,10 +1,12 @@
+import kitEn from './actionkit/locales/en.json'
+import kitZh from './actionkit/locales/zh.json'
 import en from './locales/en.json'
 import zh from './locales/zh.json'
 import { readLocal, writeLocal } from './localPrefs'
 
 export type Lang = 'zh' | 'en'
 
-const MESSAGES: Record<Lang, Record<string, string>> = { zh, en }
+const MESSAGES: Record<Lang, Record<string, string>> = { zh: { ...kitZh, ...zh }, en: { ...kitEn, ...en } }
 
 const KEY = 'comfyart.lang'
 

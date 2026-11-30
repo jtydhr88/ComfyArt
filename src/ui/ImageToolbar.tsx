@@ -13,6 +13,9 @@ import { originalOf, restoreOriginal } from '../imageOps'
 import { errorText } from '../jobs'
 import { TEXT, type TextShape } from '../shapes/TextShape'
 import { vectorize } from '../vectorize'
+import { toolActions } from '../customActions'
+import { ActionMenu } from './ActionTools'
+import { actionDraftAtom, openAction } from './actionState'
 import { exportAtom } from './ExportDialog'
 import { Icons } from './icons'
 import { infoAtom } from './InfoDialog'
@@ -31,7 +34,9 @@ const EDGE = 8
 const AUTO_LAYERS = 4
 const BAR_KEY = 'comfyart.toolbar'
 const DEFAULT_PINNED = ['chat', 'quick', 'upscale', 'cutout', 'erase']
-const ALL_TOOLS = ['chat', 'quick', 'upscale', 'cutout', 'erase', 'layers', 'text', 'angles', 'animate', 'move', 'expand', 'adjust', 'crop', 'vectorize', 'elements', 'mockup', 'to3d', 'transform', 'inpaint', 'style', 'ocr', 'effects', 'smudge', 'regenerate', 'remix', 'copyPrompt', 'info', 'preview', 'export']
+const ALL_TOOLS = ['chat', 'quick', 'upscale', 'cutout', 'erase', 'layers', 'text', 'angles', 'animate', 'move', 'expand', 'adjust', 'crop', 'vectorize', 'elements', 'mockup', 'to3d', 'transform', 'inpaint', 'style', 'ocr', 'effects', 'smudge', 'actions', 'regenerate', 'remix', 'copyPrompt', 'info', 'preview', 'export']
+const ACTION_TOOL = 'action:'
+const order = (id: string) => (id.startsWith(ACTION_TOOL) ? ALL_TOOLS.indexOf('actions') + 0.5 : ALL_TOOLS.indexOf(id))
 
 interface BarPrefs { pinned: string[]; names: boolean; seen: string[] }
 
@@ -121,6 +126,8 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   const [inMore, setInMore] = useState<string | null>(null)
   const [customize, setCustomize] = useState(false)
   const prefs = useValue(prefsAtom)
+  const imageActions = useValue('image actions', () => toolActions('image'), [])
+  const draft = useValue(actionDraftAtom)
 
   useLayoutEffect(() => {
     if (bar.current) setWidth(bar.current.offsetWidth)
@@ -128,7 +135,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Tab' || !shape || modeAtom.get()) return
+      if (e.key !== 'Tab' || !shape || modeAtom.get() || actionDraftAtom.get()) return
       if (e.target instanceof Element && e.target.closest('input, textarea, [contenteditable="true"]')) return
       e.preventDefault()
       e.stopPropagation()
@@ -138,7 +145,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
     return () => document.removeEventListener('keydown', onKey, true)
   }, [shape])
 
-  if (!shape || !rect || mode) return null
+  if (!shape || !rect || mode || draft) return null
   const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null
   if (asset?.type !== 'image' || !asset.props.src) return null
   const { src, name, w: iw, h: ih } = asset.props
@@ -212,6 +219,8 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
       ),
     },
     { id: 'transform', icon: Icons.rotate, label: t('imageToolbar.flipAndRotate'), menu: <TransformMenu editor={editor} shape={shape} /> },
+    { id: 'actions', icon: Icons.bolt, label: t('customActions.title'), menu: <ActionMenu editor={editor} shape={shape} kind="image" onDone={() => setMenu(null)} onError={onError} /> },
+    ...imageActions.map((def): Tool => ({ id: `${ACTION_TOOL}${def.id}`, icon: Icons.bolt, label: def.name, run: () => openAction(editor, def, shape, onError) })),
     { id: 'regenerate', icon: Icons.replace, label: t('common.regenerate'), run: () => void regenerate(editor, shape, onError), when: !!genInfo?.prompt },
     { id: 'remix', icon: Icons.genImage, label: t('imageToolbar.remix'), run: () => remix(editor, shape), when: !!genInfo?.prompt },
     { id: 'copyPrompt', icon: Icons.skill, label: t('imageToolbar.copyPrompt'), run: () => void copyText(genInfo!.prompt!), when: !!genInfo?.prompt },
@@ -219,9 +228,9 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
     { id: 'preview', icon: Icons.preview, label: t('canvasMenu.viewLarger'), run: () => lightboxAtom.set(shape.id) },
     { id: 'export', icon: Icons.export, label: t('canvasMenu.export'), run: () => exportAtom.set([shape.id]) },
   ]
-  const usable = tools.filter((t) => t.when !== false).sort((a, b) => ALL_TOOLS.indexOf(a.id) - ALL_TOOLS.indexOf(b.id))
+  const usable = tools.filter((t) => t.when !== false).sort((a, b) => order(a.id) - order(b.id))
   const pinned = usable.filter((t) => prefs.pinned.includes(t.id))
-  const unpinned = usable.filter((t) => !prefs.pinned.includes(t.id))
+  const unpinned = usable.filter((t) => !prefs.pinned.includes(t.id) && !t.id.startsWith(ACTION_TOOL))
   const barTool = (t: Tool) => (t.menu
     ? <Popover key={t.id} open={menu === t.id} onOpenChange={toggle(t.id)} trigger={({ open, toggle: tg }) => <Btn icon={t.icon} label={t.label} open={open} onClick={tg} />}>{t.menu}</Popover>
     : <Btn key={t.id} icon={t.icon} label={t.label} hint={t.hint} onClick={t.run!} />)

@@ -3,6 +3,7 @@ import { useValue, type Editor } from 'tldraw'
 
 import { saveSettings, settingsAtom } from '../bot'
 import { freeMemory } from '../comfy'
+import { gesturesOnAtom, setGesturesOn } from '../gestures'
 import { lang, setLang, t, type Lang } from '../i18n'
 import { errorText } from '../jobs'
 import { instancesAtom, instanceStatusAtom, loadInstances, targetOptions } from '../instances'
@@ -31,6 +32,7 @@ export function SettingsMenu({ editor, trigger }: { editor?: Editor; trigger: (p
   const [push, setPushOn] = useState(pushEnabled)
   const theme = useValue(themeAtom)
   const dock = useValue(dockAtom)
+  const gestures = useValue(gesturesOnAtom)
   const [manage, setManage] = useState(false)
   const settings = useValue(settingsAtom)
   const instances = useValue(instancesAtom)
@@ -73,6 +75,10 @@ export function SettingsMenu({ editor, trigger }: { editor?: Editor; trigger: (p
               <button type="button" className="ca-menu__item" onClick={() => { setOpen(false); shortcutsAtom.set(true) }}>
                 <span className="ca-icon">{Icons.keyboard}</span><span className="ca-menu__grow">{t('shortcuts.keyboardShortcuts')}</span><span className="ca-menu__key">?</span>
               </button>
+              <label className="ca-menu__item">
+                <span className="ca-icon">{Icons.hand}</span><span className="ca-menu__grow">{t('settings.comfyGestures')}</span>
+                <input type="checkbox" checked={gestures} onChange={(e) => setGesturesOn(e.target.checked)} />
+              </label>
               <label className="ca-menu__item">
                 <span className="ca-icon">{Icons.bell}</span><span className="ca-menu__grow">{t('settings.systemNotifications')}</span>
                 <input type="checkbox" checked={push} onChange={(e) => void setPush(e.target.checked).then(setPushOn)} />
