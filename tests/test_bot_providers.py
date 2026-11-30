@@ -13,7 +13,7 @@ def client(bot_client):
 
 
 def test_every_provider_is_registered_with_the_comfyart_host(client):
-    for provider_id in ("claude-code", "codex", "qwen-code", "deepseek-harness", "hermes", "codebuddy",
+    for provider_id in ("claude-code", "codex", "qwen-code", "deepseek-harness", "hermes", "codebuddy", "opencode",
                         "local-llm"):
         provider = get_provider(provider_id)
         assert provider is not None and provider._host is HOST

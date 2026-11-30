@@ -5,6 +5,7 @@ from ..bot import (
     DeepSeekHarnessProvider,
     HermesProvider,
     LocalLlmProvider,
+    OpenCodeProvider,
     QwenCodeProvider,
     register_provider,
 )
@@ -20,4 +21,5 @@ register_provider(HermesProvider(host=HOST, home_dir=app_path("bot-home-hermes")
                                  ssh_host=lambda: str(get_setting("bot-hermes-ssh-host")),
                                  profile=lambda: str(get_setting("bot-hermes-profile"))))
 register_provider(CodeBuddyProvider(host=HOST, home_dir=app_path("bot-home-codebuddy")))
+register_provider(OpenCodeProvider(host=HOST, home_dir=app_path("bot-home-opencode")))
 register_provider(LocalLlmProvider(host=HOST, base_url=lambda: str(get_setting("bot-local-llm-url"))))
