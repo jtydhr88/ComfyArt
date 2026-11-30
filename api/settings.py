@@ -17,6 +17,7 @@ SETTINGS_SPEC: dict[str, object] = {
     "bot-model-hermes": "",
     "bot-model-codebuddy": "",
     "bot-model-opencode": "",
+    "bot-model-antigravity": "",
     "bot-local-llm-url": "",
     "bot-model-local-llm": "",
     "bot-enable-comfy-mcp": False,

@@ -10,6 +10,7 @@ from .providers import (
     list_providers,
     register_provider,
 )
+from .antigravity import AntigravityProvider
 from .claude_code import ClaudeCodeProvider
 from .codebuddy import CodeBuddyProvider
 from .codex import CodexCodeProvider

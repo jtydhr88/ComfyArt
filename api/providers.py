@@ -1,4 +1,5 @@
 from ..bot import (
+    AntigravityProvider,
     ClaudeCodeProvider,
     CodeBuddyProvider,
     CodexCodeProvider,
@@ -22,4 +23,5 @@ register_provider(HermesProvider(host=HOST, home_dir=app_path("bot-home-hermes")
                                  profile=lambda: str(get_setting("bot-hermes-profile"))))
 register_provider(CodeBuddyProvider(host=HOST, home_dir=app_path("bot-home-codebuddy")))
 register_provider(OpenCodeProvider(host=HOST, home_dir=app_path("bot-home-opencode")))
+register_provider(AntigravityProvider(host=HOST, home_dir=app_path("bot-home-antigravity")))
 register_provider(LocalLlmProvider(host=HOST, base_url=lambda: str(get_setting("bot-local-llm-url"))))
