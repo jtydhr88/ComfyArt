@@ -1,6 +1,8 @@
 import { atom, useValue } from 'tldraw'
 
 import { Modal } from './Modal'
+import type { Gestures } from '../comfyGestures'
+import { activeGestures } from '../gestures'
 import { t } from '../i18n'
 
 export const shortcutsAtom = atom('shortcuts open', false)
@@ -13,13 +15,31 @@ const SECTIONS: [string, [string, string][]][] = [
   [t('common.image'), [[t('canvasChat.chatSelection'), 'Shift Enter'], [t('common.quickEdit'), 'Tab']]],
 ]
 
+function navigation({ leftDrag, wheel }: Gestures): [string, [string, string][]] {
+  const pans = leftDrag === 'pan'
+  const drag = pans ? t('shortcuts.modDragEmpty', 'Ctrl') : t('shortcuts.dragEmpty')
+  const withMod = (mod: string) => t('shortcuts.modDragEmpty', pans ? `Ctrl ${mod}` : mod)
+  const rows: [string, string][] = [
+    [t('shortcuts.panCanvas'), pans ? t('shortcuts.dragEmpty') : t('shortcuts.spaceOrMiddleDrag')],
+    [t('shortcuts.boxSelect'), drag],
+    [t('shortcuts.addToSelection'), withMod('Shift')],
+    [t('shortcuts.removeFromSelection'), withMod('Alt')],
+    [t('shortcuts.zoomCanvas'), wheel === 'zoom' ? t('shortcuts.wheel') : t('shortcuts.modWheel', 'Ctrl')],
+  ]
+  if (wheel === 'pan') rows.push([t('shortcuts.scrollCanvas'), t('shortcuts.wheelScroll')])
+  rows.push([t('shortcuts.fitView'), '.'], [`${t('common.zoomIn')} / ${t('common.zoomOut')}`, 'Alt = / Alt -'])
+  return [t('shortcuts.navigation'), rows]
+}
+
 export function Shortcuts() {
   const open = useValue(shortcutsAtom)
+  const gestures = useValue('gestures', activeGestures, [])
   if (!open) return null
+  const sections = gestures ? [...SECTIONS, navigation(gestures)] : SECTIONS
   return (
     <Modal title={t('shortcuts.keyboardShortcuts')} className="" onClose={() => shortcutsAtom.set(false)}>
       <div className="ca-keys">
-        {SECTIONS.map(([title, rows]) => (
+        {sections.map(([title, rows]) => (
           <section key={title}>
             <div className="ca-gen__label">{title}</div>
             {rows.map(([label, key]) => (

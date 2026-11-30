@@ -16,6 +16,23 @@ The canvas is an infinite board built on [tldraw](https://tldraw.dev). Everythin
 - **Bottom**: tools (Select, Comment, Draw, Insert) and the generate button, whose arrow switches between image, video and audio generation.
 - **Bottom right**: background color, Layers, Generated Files, minimap and zoom.
 
+## Navigation
+
+By default the wheel scrolls the canvas, **Ctrl** + wheel zooms, and dragging on an empty area draws a selection box. Hold **Space** or the middle mouse button and drag to pan.
+
+Turn on **Use ComfyUI gestures** in the settings menu to move around the canvas the way you do in ComfyUI. ComfyArt follows the **Navigation Mode** you chose in ComfyUI's settings (Lite Graph → Canvas Navigation):
+
+| ComfyUI setting | On the ComfyArt canvas |
+|---|---|
+| Left Mouse Click Behavior: **Panning** | Drag an empty area to pan. **Ctrl** + drag draws a selection box. |
+| Left Mouse Click Behavior: **Select** | Drag an empty area to draw a selection box. |
+| Mouse Wheel Scroll: **Zoom in/out** | The wheel zooms. |
+| Mouse Wheel Scroll: **Panning** | The wheel scrolls, **Shift** + wheel scrolls sideways, **Ctrl** + wheel zooms. |
+
+With the option on, **Shift** adds to the selection while you draw a selection box and **Alt** removes from it, **.** fits the view to the selection (or to everything when nothing is selected), and **Alt** + **=** / **Alt** + **-** zoom in and out. **Space** + drag and middle-button drag pan in every mode, and right-click opens the menu. A change made in ComfyUI's settings applies when you come back to the ComfyArt tab.
+
+Press **?** to see the shortcuts for your current setup.
+
 ## Working with shapes
 
 - **Text and shapes**: rich text, any font, gradient and image fills, the pen tool and boolean operations. See [Text, shapes and paths](/guides/design).

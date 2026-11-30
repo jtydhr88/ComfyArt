@@ -17,6 +17,8 @@ import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
 import { takeHandoff } from './home/handoff'
 import { markDark, themeAtom } from './theme'
+import { registerGestures } from './gestures'
+import { GestureSelectTool } from './gestureSelect'
 import { overrides } from './overrides'
 import { CommentShapeUtil, CommentTool } from './shapes/CommentShape'
 import { AudioShapeUtil, HtmlShapeUtil, LottieShapeUtil, ModelShapeUtil } from './shapes/EmbedShapes'
@@ -96,7 +98,7 @@ const CHANNEL = 'comfyart-projects'
 const TAB = uuid()
 const assetUrls = getAssetUrlsByImport()
 const shapeUtils = [ArtboardShapeUtil, GeneratorShapeUtil, CommentShapeUtil, DoodleShapeUtil, TextShapeUtil, VectorShapeUtil, LottieShapeUtil, ModelShapeUtil, HtmlShapeUtil, AudioShapeUtil, MockupShapeUtil, GenBlockShapeUtil, QrShapeUtil, HoverVideoShapeUtil]
-const tools = [CommentTool, DoodleTool, TextTool, VectorTool, PenTool]
+const tools = [GestureSelectTool, CommentTool, DoodleTool, TextTool, VectorTool, PenTool]
 const getShapeVisibility = (shape: TLShape) => (shape.meta.hidden ? 'hidden' as const : 'inherit' as const)
 
 const components: TLComponents = {
@@ -157,7 +159,8 @@ export function App({ id }: { id: string }) {
     setEditor(ed)
     const stopFrames = registerFrameRules(ed)
     const stopCrop = registerCropRule(ed)
-    return () => { stopFrames(); stopCrop() }
+    const stopGestures = registerGestures(ed)
+    return () => { stopFrames(); stopCrop(); stopGestures() }
   }, [])
 
   useEffect(() => {

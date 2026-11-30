@@ -3,6 +3,7 @@ import { Box, createShapeId, type Editor, type TLUiOverrides } from 'tldraw'
 import { imageUnder } from './actions'
 import { openCanvasChat } from './canvasChat'
 import { createGenerator } from './generate'
+import { gestureKeys } from './gestures'
 import { COMMENT, COMMENT_SIZE } from './shapes/CommentShape'
 import { DOODLE } from './shapes/DoodleShape'
 import { PEN } from './shapes/PenTool'
@@ -53,7 +54,7 @@ export const overrides: TLUiOverrides = {
   actions(editor, actions) {
     for (const [id, kbd] of Object.entries(KBD)) actions[id] = { ...actions[id], kbd }
     actions['select-geo-tool'] = { ...actions['select-geo-tool'], kbd: undefined }
-    for (const [id, [kbd, onSelect]] of Object.entries(keys(editor))) actions[id] = { id, kbd, onSelect }
+    for (const [id, [kbd, onSelect]] of Object.entries({ ...keys(editor), ...gestureKeys(editor) })) actions[id] = { id, kbd, onSelect }
     actions['ca-tidy'] = {
       id: 'ca-tidy',
       kbd: 'shift+a',
