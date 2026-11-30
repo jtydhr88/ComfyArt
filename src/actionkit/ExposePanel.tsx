@@ -127,7 +127,7 @@ export function ExposePanel({ graph, objectInfo, io, nodes, onChange, t, ui }: E
               </div>
             ))}
           </div>
-        )) : <div className="ak-expose-empty">{t('actionkit.expose.noInputs')}</div>}
+        )) : widgets.length ? null : <div className="ak-expose-empty">{t('actionkit.expose.noInputs')}</div>}
       </section>
       <section className="ak-expose-section" data-section="outputs">
         <div className="ak-expose-title">{t('actionkit.expose.outputs')} <span className="ak-count">{io.outputs.length}</span></div>
@@ -155,7 +155,7 @@ export function ExposePanel({ graph, objectInfo, io, nodes, onChange, t, ui }: E
             <ui.Checkbox label={`${n.title} #${n.node}`} checked={isOutputExposed(io, n)} onChange={() => tickOutput(n)} />
             <Kind kind={n.kind} t={t} />
           </div>
-        )) : <div className="ak-expose-empty">{t('actionkit.expose.noOutputs')}</div>}
+        )) : outputNodes.length ? null : <div className="ak-expose-empty">{t('actionkit.expose.noOutputs')}</div>}
       </section>
     </div>
   )
