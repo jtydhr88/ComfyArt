@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { atom, useValue, type Editor, type TLShapeId } from 'tldraw'
 
 import { imageUrl } from '../comfy'
@@ -9,13 +9,14 @@ import { t } from '../i18n'
 
 export const lightboxAtom = atom<TLShapeId | null>('lightbox', null)
 
-interface Item { id: TLShapeId; src: string; name: string; video: boolean }
+interface Item { id: TLShapeId; src: string; name: string; video: boolean; seconds?: number }
 
 function mediaItems(editor: Editor): Item[] {
   return editor.getCurrentPageShapesSorted().flatMap((s) => {
     const asset = mediaAsset(editor, s)
     if (!asset) return []
-    return [{ id: s.id, src: asset.props.src, name: asset.props.name, video: asset.type === 'video' }]
+    const seconds = s.meta.genSeconds as number | undefined
+    return [{ id: s.id, src: asset.props.src, name: asset.props.name, video: asset.type === 'video', seconds }]
   })
 }
 
@@ -25,11 +26,26 @@ export function Lightbox({ editor }: { editor: Editor }) {
   const [zoom, setZoom] = useState(1)
   const [muted, setMuted] = useState(false)
   const [turn, setTurn] = useState(0)
+  const vid = useRef<HTMLVideoElement>(null)
   const index = items.findIndex((i) => i.id === id)
   useEscape(!!id, () => lightboxAtom.set(null))
   const item = items[index]
 
   useEffect(() => { setZoom(1); setTurn(0) }, [id])
+
+  // Preview with sound by default. If the browser still refuses to start an unmuted
+  // autoplay, keep the clip running muted instead of showing a frozen frame — the bar
+  // button (or the player's own controls) turns the sound back on.
+  useEffect(() => {
+    const v = vid.current
+    if (!v) return
+    v.muted = muted
+    v.play().catch(() => {
+      v.muted = true
+      if (!muted) setMuted(true)
+      v.play().catch(() => {})
+    })
+  }, [item?.src, muted])
 
   useEffect(() => {
     if (!id) return
@@ -51,7 +67,7 @@ export function Lightbox({ editor }: { editor: Editor }) {
 
   return (
     <div className="ca-lightbox" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) lightboxAtom.set(null) }} onWheel={(e) => setZoom((z) => Math.min(8, Math.max(0.2, z * (e.deltaY < 0 ? 1.1 : 0.9))))}>
-      {item.video ? <video src={item.src} controls autoPlay muted={muted} style={style} /> : <img src={imageUrl(item.src)} alt="" style={style} draggable={false} />}
+      {item.video ? <video ref={vid} src={item.src} controls muted={muted} style={style} /> : <img src={imageUrl(item.src)} alt="" style={style} draggable={false} />}
       <button type="button" className="ca-lightbox__nav" data-side="left" title={t('lightbox.previous')} onClick={() => go(-1)}><span className="ca-icon">{Icons.next}</span></button>
       <button type="button" className="ca-lightbox__nav" data-side="right" title={t('lightbox.next')} onClick={() => go(1)}><span className="ca-icon">{Icons.next}</span></button>
       <div className="ca-bar ca-lightbox__bar">
@@ -66,6 +82,7 @@ export function Lightbox({ editor }: { editor: Editor }) {
         <button type="button" className="ca-bar__btn ca-bar__btn--icon" title={t('common.close')} onClick={() => lightboxAtom.set(null)}><span className="ca-icon">{Icons.close}</span></button>
       </div>
       <div className="ca-lightbox__count">{index + 1} / {items.length}</div>
+      {typeof item.seconds === 'number' && <div className="ca-lightbox__time">{t('selectionLabel.ranFor', item.seconds)}</div>}
     </div>
   )
 }

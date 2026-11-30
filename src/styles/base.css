@@ -140,4 +140,6 @@ body { font-family: var(--ca-font); color: var(--ca-text); }
 .ca-label__icon svg { width: 100%; height: 100%; }
 .ca-label__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ca-label__size { margin-left: auto; padding-left: 8px; flex: none; }
+/* The run duration sits right after the resolution in the same transparent label row. */
+.ca-label__secs { margin-left: 8px; flex: none; opacity: .75; }
 

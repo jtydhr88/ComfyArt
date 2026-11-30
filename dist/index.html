@@ -4,11 +4,50 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ComfyArt</title>
-    <script type="module" crossorigin src="/comfyart/assets/index-Ei5OZh12.js"></script>
+    <script>
+      // A tab left open across an update keeps asking for chunks from the old build;
+      // those 404 and the app dies at its first dynamic import ("Something went
+      // wrong"). Reload once instead — the fresh page load picks up the new build.
+      // Rate-limited to one auto-reload per 5 minutes so a truly broken state can
+      // still reach the error screen instead of looping forever.
+      (function () {
+        var reloadOnce = function () {
+          var last = 0
+          try { last = Number(sessionStorage.getItem('ca-chunk-reload') || 0) } catch (e) { }
+          if (Date.now() - last < 5 * 60 * 1000) return
+          try { sessionStorage.setItem('ca-chunk-reload', String(Date.now())) } catch (e) { }
+          location.reload()
+        }
+        window.addEventListener('unhandledrejection', function (e) {
+          var m = e && e.reason && e.reason.message ? String(e.reason.message) : String(e && e.reason)
+          if (/dynamically imported|module script|failed to fetch/i.test(m)) reloadOnce()
+        })
+        window.addEventListener('error', function (e) {
+          var t = e && e.target
+          if (t && (t.tagName === 'SCRIPT' || t.tagName === 'LINK') && (t.src || t.href)) reloadOnce()
+        }, true)
+        // Even without a 404, a tab opened before an update keeps running the old
+        // JS in memory. Detect a changed build entry silently and refresh once.
+        var entry = document.querySelector('script[type="module"]')
+        var current = entry && entry.src
+        if (current) {
+          setInterval(function () {
+            fetch(location.pathname + '?ca-ver=' + Date.now(), { cache: 'no-store' })
+              .then(function (r) { return r.text() })
+              .then(function (html) {
+                var m = html.match(/<script[^>]+type="module"[^>]+src="([^"]+)"/)
+                if (m && new URL(m[1], location.href).href !== current) reloadOnce()
+              })
+              .catch(function () { })
+          }, 60000)
+        }
+      })()
+    </script>
+    <script type="module" crossorigin src="/comfyart/assets/index-C1cooFf4.js"></script>
     <link rel="modulepreload" crossorigin href="/comfyart/assets/rolldown-runtime-pP25SEvz.js">
     <link rel="modulepreload" crossorigin href="/comfyart/assets/preload-helper-Q51xa8B4.js">
-    <link rel="modulepreload" crossorigin href="/comfyart/assets/i18n-BvUE4BO8.js">
-    <link rel="stylesheet" crossorigin href="/comfyart/assets/index-BDsBC414.css">
+    <link rel="modulepreload" crossorigin href="/comfyart/assets/i18n-jfL6kqY_.js">
+    <link rel="stylesheet" crossorigin href="/comfyart/assets/index-BMWuywwv.css">
   </head>
   <body>
     <div id="root"></div>
