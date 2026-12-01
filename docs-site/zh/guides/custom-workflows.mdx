@@ -23,12 +23,15 @@ ComfyArt 靠**节点标题**找到要填的节点：给接收图片、提示词�
 |---|---|---|
 | `@image` | Load Image | 选中的图片 |
 | `@image2` | Load Image | 第二张图（风格迁移的参考图） |
+| `@image3` … `@image9` | Load Image | 参考生视频的第 3 到第 9 张参考图 |
 | `@base` | Load Image | 图生图的底图 |
 | `@front`、`@left`、`@back`、`@right` | Load Image | 同一物体的各个视角 |
 | `@mask` | Load Image (as Mask) 或 Load Image | 要修改的区域，白色 = 修改 |
 | `@last` | Load Image | 视频的尾帧 |
 | `@video` | Load Video | 选中的视频 |
+| `@video2`、`@video3` | Load Video | 参考生视频的第 2、3 段参考视频 |
 | `@audio` | Load Audio | 选中的录音 |
+| `@audio2`、`@audio3` | Load Audio | 参考生视频的第 2、3 段参考音频 |
 | `@prompt` | 文本直接写在节点上的节点：CLIP Text Encode、TextEncodeQwenImageEdit、String (Multiline) 等 | 提示词 |
 | `@lyrics` | 歌词直接写在节点上的节点：YuE2 Generate Music、MiniMax Music 3 Text Encode、String (Multiline) 等 | 歌词 |
 | `@size` | 带 `width` 和 `height` 的节点，比如 Empty Latent Image | 宽和高（没有 `@count` 时还会填 `batch_size`） |
@@ -71,7 +74,7 @@ ComfyArt 自带的工作流（`custom_nodes/ComfyArt/workflows/`）也是这样�
 | 多角度 | `@image`、`@prompt` | | 提示词是视角描述，比如 `<qma> front-right quarter view eye-level shot medium shot`。 |
 | 图层拆分 | `@image` | `@prompt`、`@count` | `@count` 是层数。 |
 | 视频生成 | `@prompt`、`@size` | `@image`、`@last`、`@seconds` | 用于首尾帧模式和分镜。分镜时每个镜头运行一次工作流，再把片段拼接起来，所以结果节点需要有 `video` 输入。带 `@image` 时，每个镜头从上一个镜头的最后一帧开始，第一个镜头需要首帧；不带时各镜头相互独立。 |
-| 参考生视频 | `@prompt` | `@image`、`@image2`、`@video`、`@audio`、`@size`、`@seconds` | 最多两张图、一段视频、一段音频。有标记没素材，或有素材没标记，都会报错。只有一张图时，`@image2` 也收到这一张。 |
+| 参考生视频 | `@prompt` | `@image` … `@image9`、`@video` … `@video3`、`@audio` … `@audio3`、`@size`、`@seconds` | 最多九张图、三段视频、三段音频，按添加顺序依次填入。工作流里标了几个，就能添加几个参考。没填素材的标记，连同它的连线和只依赖它的节点会从图里去掉，所以把所有加载节点都接好。有素材没标记会报错。 |
 | 动作控制 | `@image`、`@video`、`@prompt` | `@size`、`@seconds` | `@image` 接收角色，`@video` 接收动作视频。 |
 | 对口型 | `@image`、`@audio`、`@prompt` | `@size`、`@seconds` | `@image` 接收人像，`@audio` 接收语音，`@seconds` 接收音频时长。 |
 | 动态图片 | `@image`、`@prompt` | `@size`、`@seconds`、`@last` | 开启循环时，`@last` 会再收到一次原图。 |

@@ -13,7 +13,7 @@ import { t } from './i18n'
 import { applyRefs, PALETTE_MODE, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
 import { paletteImage, palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
-import { imageToVideoGraph, lipSyncGraph, MAX_VIDEO_REF_KINDS, motionGraph, r2vGraph, storyboardGraph, t2vGraph, VIDEO_AREAS, videoSize, type Scene } from './videoGraphs'
+import { imageToVideoGraph, lipSyncGraph, motionGraph, r2vGraph, storyboardGraph, t2vGraph, VIDEO_AREAS, videoRefSlots, videoSize, type Scene } from './videoGraphs'
 import { SHOTS, STYLES, VIDEO_RATIOS } from './genOptions'
 
 export function scenesOf(shape: GeneratorShape): Scene[] {
@@ -21,8 +21,9 @@ export function scenesOf(shape: GeneratorShape): Scene[] {
 }
 
 export function capRefs(srcs: string[]): string[] {
+  const slots = videoRefSlots()
   const count: Record<RefKind, number> = { image: 0, video: 0, audio: 0 }
-  return srcs.filter((src) => count[refKind(src)]++ < MAX_VIDEO_REF_KINDS[refKind(src)])
+  return srcs.filter((src) => count[refKind(src)]++ < slots[refKind(src)])
 }
 
 const H3_MAX_SECONDS = 3600 / 24

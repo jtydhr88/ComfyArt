@@ -5,7 +5,7 @@ import { capRefs, nearestRatio, refsOf, targetSize, videoModeOf } from './genera
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { agentModels, isVideo, modelOf } from './models'
 import { refLimit } from './refModes'
-import { MAX_VIDEO_REF_KINDS } from './videoGraphs'
+import { videoRefSlots } from './videoGraphs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 
 export type Target = 'ref' | 'base' | 'last' | 'motion' | 'speech'
@@ -15,14 +15,15 @@ export const canvasPickAtom = atom<{ id: TLShapeId; to: Target } | null>('canvas
 export const isMediaRefs = (shape: GeneratorShape) => isVideo(shape.props.workflow) && !Array.isArray(shape.meta.scenes) && videoModeOf(shape) === 'refs'
 
 export function maxRefsOf(shape: GeneratorShape) {
-  if (isMediaRefs(shape)) return Object.values(MAX_VIDEO_REF_KINDS).reduce((a, b) => a + b)
+  if (isMediaRefs(shape)) return Object.values(videoRefSlots()).reduce((a, b) => a + b)
   return isVideo(shape.props.workflow) ? 1 : refLimit(modelOf(shape.props.workflow) ?? agentModels(false)[0])
 }
 
 export function acceptsKind(shape: GeneratorShape, to: Target, kind: RefKind) {
   if (to === 'motion') return kind === 'video'
   if (to === 'speech') return kind === 'audio'
-  return kind === 'image' || (to === 'ref' && isMediaRefs(shape))
+  if (to === 'ref' && isMediaRefs(shape)) return videoRefSlots()[kind] > 0
+  return kind === 'image'
 }
 
 export async function fillTarget(editor: Editor, id: TLShapeId, to: Target, srcs: string[]) {

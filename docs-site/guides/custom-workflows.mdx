@@ -23,12 +23,15 @@ In ComfyUI right-click a node → **Title** and add a marker:
 |---|---|---|
 | `@image` | Load Image | the selected image |
 | `@image2` | Load Image | a second image (style reference) |
+| `@image3` … `@image9` | Load Image | reference images 3 to 9 for reference to video |
 | `@base` | Load Image | the base image of an image-to-image run |
 | `@front`, `@left`, `@back`, `@right` | Load Image | the views of one object |
 | `@mask` | Load Image (as Mask) or Load Image | the area to change, white = change |
 | `@last` | Load Image | the last frame of a video |
 | `@video` | Load Video | the selected video |
+| `@video2`, `@video3` | Load Video | reference videos 2 and 3 for reference to video |
 | `@audio` | Load Audio | the selected recording |
+| `@audio2`, `@audio3` | Load Audio | reference audios 2 and 3 for reference to video |
 | `@prompt` | a node with the text as a widget: CLIP Text Encode, TextEncodeQwenImageEdit, String (Multiline)... | the prompt |
 | `@lyrics` | a node with the lyrics as a widget: YuE2 Generate Music, MiniMax Music 3 Text Encode, String (Multiline)... | the lyrics |
 | `@size` | a node with `width` and `height`, e.g. Empty Latent Image | width and height (and `batch_size` when there is no `@count`) |
@@ -71,7 +74,7 @@ Open the project menu (top-left icon) → **Custom workflows**. Features are gro
 | Multi-angle | `@image`, `@prompt` | | The prompt is a camera description such as `<qma> front-right quarter view eye-level shot medium shot`. |
 | Split layers | `@image` | `@prompt`, `@count` | `@count` is the number of layers. |
 | Video generation | `@prompt`, `@size` | `@image`, `@last`, `@seconds` | Used by the first/last frame mode and the storyboard. In a storyboard each scene runs the workflow once and the clips are joined, so the result node needs a `video` input. With `@image`, each scene starts from the last frame of the one before and the first scene needs a first frame; without it the scenes are independent. |
-| Reference to video | `@prompt` | `@image`, `@image2`, `@video`, `@audio`, `@size`, `@seconds` | Takes up to two images, one video and one audio. A marked input with no reference, or a reference with no marker, is an error. `@image2` gets the first image when only one is given. |
+| Reference to video | `@prompt` | `@image` … `@image9`, `@video` … `@video3`, `@audio` … `@audio3`, `@size`, `@seconds` | Takes up to nine images, three videos and three audios, filled in the order they were added. The workflow's markers set how many references can be added. A marker left without a reference is removed from the graph together with its links and the nodes that only depend on it, so connect every loader. A reference with no marker is an error. |
 | Motion control | `@image`, `@video`, `@prompt` | `@size`, `@seconds` | `@image` gets the character, `@video` the motion video. |
 | Lip sync | `@image`, `@audio`, `@prompt` | `@size`, `@seconds` | `@image` gets the portrait, `@audio` the speech, `@seconds` the length of the audio. |
 | Animate image | `@image`, `@prompt` | `@size`, `@seconds`, `@last` | With loop on, `@last` gets the source image again. |

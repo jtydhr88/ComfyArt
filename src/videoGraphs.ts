@@ -1,5 +1,6 @@
 import { loadNamed, type PromptGraph, type RefKind } from './comfy'
-import { customGraph, customStoryboard, resizeVideoTo } from './customWorkflows'
+import { SLOT_MARKERS, type CustomValues } from './customMarkers'
+import { customGraph, customStoryboard, refVideoSlotsAtom, resizeVideoTo } from './customWorkflows'
 import { t } from './i18n'
 import { randomSeed, type Built } from './workflows'
 
@@ -88,7 +89,8 @@ export async function imageToVideoGraph(image: string | null, prompt: string, as
 
 export interface MediaRef { file: string; kind: RefKind }
 
-export const MAX_VIDEO_REF_KINDS: Record<RefKind, number> = { image: 9, video: 3, audio: 3 }
+const MAX_VIDEO_REF_KINDS: Record<RefKind, number> = { image: 9, video: 3, audio: 3 }
+export const videoRefSlots = () => refVideoSlotsAtom.get() ?? MAX_VIDEO_REF_KINDS
 const H3_TAGS: Record<RefKind, string> = { image: 'Picture', video: 'Video', audio: 'Audio' }
 
 function refLead(refs: MediaRef[]): string {
@@ -128,14 +130,14 @@ async function r2v(refs: MediaRef[], prompt: string, aspect: number, duration: n
 }
 
 export async function r2vGraph(refs: MediaRef[], prompt: string, aspect: number, duration: number, area: number): Promise<Built> {
-  const files = (kind: RefKind) => refs.filter((r) => r.kind === kind).map((r) => r.file)
-  const [image, image2, ...moreImages] = files('image')
-  const [video, ...moreVideos] = files('video')
-  const [audio, ...moreAudios] = files('audio')
   const [width, height] = videoSize(aspect, area)
-  const custom = await customGraph('refVideo', { image, image2, video, audio, prompt, width, height, seconds: duration }, () => {
-    if (moreImages.length || moreVideos.length || moreAudios.length) throw new Error(t('customWorkflows.tooManyRefs'))
-  })
+  const values: CustomValues = { prompt, width, height, seconds: duration }
+  for (const kind of ['image', 'video', 'audio'] as const) {
+    const files = refs.filter((r) => r.kind === kind).map((r) => r.file)
+    if (files.length > SLOT_MARKERS[kind].length) throw new Error(t('customWorkflows.tooManyRefs'))
+    files.forEach((file, i) => { values[SLOT_MARKERS[kind][i]] = file })
+  }
+  const custom = await customGraph('refVideo', values)
   if (custom) return custom
   const { g, id } = await r2v(refs, prompt, aspect, duration, area)
   return { graph: g, result: id.save }

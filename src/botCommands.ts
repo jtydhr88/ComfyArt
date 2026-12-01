@@ -11,7 +11,7 @@ import { placeInChatFrame } from './chatFrame'
 import { capRefs, createGenerator, generate } from './generate'
 import { CUSTOM_MODEL3D, customWorkflowCommand } from './customWorkflows'
 import { DURATIONS, RATIOS, VIDEO_RATIOS } from './genOptions'
-import { MAX_VIDEO_REF_KINDS, VIDEO_TARGETS } from './videoGraphs'
+import { VIDEO_TARGETS, videoRefSlots } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, resultsAtom } from './jobs'
 import { agentModels } from './models'
 import { modesFor } from './refModes'
@@ -184,11 +184,14 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
 const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   ...ACTION_HANDLERS,
-  list_models: () => ({
-    image: agentModels(false).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_refs: !!m.refs, ratios: RATIOS })),
-    video: agentModels(true).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_first_frame: true, max_reference_images: MAX_VIDEO_REF_KINDS.image, max_reference_videos: MAX_VIDEO_REF_KINDS.video, max_reference_audios: MAX_VIDEO_REF_KINDS.audio, motion_control: true, lip_sync: true, ratios: VIDEO_RATIOS, durations: DURATIONS })),
-    music: musicModels(),
-  }),
+  list_models: () => {
+    const slots = videoRefSlots()
+    return {
+      image: agentModels(false).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_refs: !!m.refs, ratios: RATIOS })),
+      video: agentModels(true).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_first_frame: true, max_reference_images: slots.image, max_reference_videos: slots.video, max_reference_audios: slots.audio, motion_control: true, lip_sync: true, ratios: VIDEO_RATIOS, durations: DURATIONS })),
+      music: musicModels(),
+    }
+  },
   generate_image: (editor, args, onError, chat) => startGenerator(editor, false, args, onError, chat),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),
   edit_video: (editor, args, onError) => {
