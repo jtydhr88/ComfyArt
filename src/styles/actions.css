@@ -1,5 +1,4 @@
 .ca-action { width: 320px; max-height: calc(100% - 16px); overflow-y: auto; }
-.ca-action .ca-gen__refs { flex-wrap: wrap; }
 .ca-gen__refadd[data-missing] { box-shadow: inset 0 0 0 1px var(--ca-border); }
 .ca-gen__refadd > span:last-child { max-width: 52px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ca-gen__ref[title] .ca-gen__refmode { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: default; }
