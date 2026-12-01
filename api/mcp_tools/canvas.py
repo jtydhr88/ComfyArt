@@ -144,7 +144,7 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "style": {"type": "string"}, "ref": {"type": "string"}}, ["id"], approval="风格迁移"),
     "vectorize_image": _tool(
         "Turn an image shape into an SVG vector image placed next to it. mode trace (default) traces "
-        "color areas in the browser (best for logos, icons, flat art) and returns the new shape id at "
+        "color areas with VTracer (best for logos, icons, flat art) and returns the new shape id at "
         "once. mode ai redraws it with a model as a structured SVG with real text, paths and shapes "
         "(takes minutes) and returns ids for wait_generation.",
         {"id": _ID, "mode": {"type": "string", "enum": ["trace", "ai"]}}, ["id"], timeout=SLOW_S),

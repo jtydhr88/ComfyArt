@@ -21,7 +21,6 @@
     "@tldraw/assets": "^5.5.2",
     "ag-psd": "^31.0.3",
     "fflate": "^0.8.3",
-    "imagetracerjs": "^1.2.6",
     "lottie-web": "^5.13.0",
     "paper": "^0.12.18",
     "pptxgenjs": "^4.0.1",
