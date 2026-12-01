@@ -31,6 +31,12 @@ export function api(path: string, init?: RequestInit) {
   return fetch(`/api${path}`, user ? { ...init, headers: { ...init?.headers, 'Comfy-User': user } } : init)
 }
 
+let maxUpload: number | undefined
+export const maxUploadSize = () => maxUpload
+export async function loadMaxUploadSize() {
+  maxUpload = (await (await api('/features')).json()).max_upload_size
+}
+
 const userFile = (path: string) => `/userdata/${encodeURIComponent(path)}`
 
 export async function readUserText(path: string): Promise<string | null> {
