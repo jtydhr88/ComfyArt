@@ -81,7 +81,9 @@ Each reference has a mode:
   - **Fit**: crop the control map to the output's aspect ratio, or stretch it.
   - **Preview control map**: runs only the preprocessor and shows the result, so you can check the line art or pose before generating. The preview dims when a setting changes; click **Extract again**.
 
-References are numbered ("image 1", "image 2") in the order they are used. If the selected model does not accept references, or not that mode, the chip is greyed out with the reason and generation still runs without it.
+References are numbered ("Image 1", "Image 2") in the order they are sent to the model; drag a thumbnail onto another to change the order. If the selected model does not accept references, or not that mode, the chip is greyed out with the reason and generation still runs without it.
+
+Type **@** in the prompt to pick a reference: it shows up as a colored chip with the same number as its thumbnail. Pasted text such as `@Image 2` or `@图片2` turns into a chip too. When you remove or reorder references, the chips follow their image; a chip whose image was removed is deleted. On generate, Qwen Image 2.1, MiniMax H3 Image and FLUX.3 Klein receive the tag their model was trained on, and other models receive "Image 1".
 
 ## Chat on the canvas
 

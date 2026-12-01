@@ -94,7 +94,8 @@ export const videoRefSlots = () => refVideoSlotsAtom.get() ?? MAX_VIDEO_REF_KIND
 const H3_TAGS: Record<RefKind, string> = { image: 'Picture', video: 'Video', audio: 'Audio' }
 
 function refLead(refs: MediaRef[]): string {
-  const tags = (kind: RefKind) => refs.filter((r) => r.kind === kind).map((_, i) => `<${H3_TAGS[kind]} ${i + 1}>`)
+  const videos = refs.filter((r) => r.kind === 'video').length
+  const tags = (kind: RefKind) => refs.filter((r) => r.kind === kind).map((_, i) => `<${H3_TAGS[kind]} ${i + 1 + (kind === 'audio' ? videos : 0)}>`)
   const images = tags('image')
   const others = [...tags('video'), ...tags('audio')]
   return [

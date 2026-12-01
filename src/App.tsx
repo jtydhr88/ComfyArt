@@ -6,6 +6,7 @@ import 'tldraw/tldraw.css'
 import { isViewUrl, maxUploadSize, thumbSize, thumbUrl, uploadImage, viewUrl } from './comfy'
 import { svgRaster } from './vectorize'
 import { errorText, resumeJobs } from './jobs'
+import { trackMentions } from './generate'
 import './layers'
 import { defaultKitId, loadLibrary } from './library'
 import { loadMemory } from './memory'
@@ -172,6 +173,7 @@ export function App({ id }: { id: string }) {
     if (!editor) return
     let alive = true
     let stopJobs = () => { }
+    let stopMentions = () => { }
     let stopScheduler = () => { }
     let stopProactive = () => { }
     let stopChatFrames = () => { }
@@ -197,6 +199,7 @@ export function App({ id }: { id: string }) {
         if (content) editor.zoomToBounds(content, { targetZoom: 1 })
         editor.clearHistory()
         stopJobs = resumeJobs(editor, setError)
+        stopMentions = trackMentions(editor)
         stopScheduler = startScheduler(editor, setError)
         stopProactive = startProactive(editor, setError)
         stopChatFrames = startChatFrames(editor)
@@ -221,6 +224,7 @@ export function App({ id }: { id: string }) {
     return () => {
       alive = false
       stopJobs()
+      stopMentions()
       stopScheduler()
       stopProactive()
       stopChatFrames()

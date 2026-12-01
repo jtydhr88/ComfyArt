@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { useEditor, useValue } from 'tldraw'
 
-import { cloudMode, refKind, thumbUrl, uploadImage, validTarget, viewUrl, type RefKind } from '../comfy'
+import { cloudMode, refKind, thumbUrl, uploadImage, validTarget, viewUrl } from '../comfy'
 import { planStoryboard } from '../agent'
-import { baseOf, colorsOf, generate, lastFrameOf, motionOf, refsOf, runOnOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
-import { canvasPickAtom, fillTarget, isMediaRefs, maxRefsOf, type Target } from '../genInputs'
+import { baseOf, colorsOf, generate, isMediaRefs, lastFrameOf, motionOf, refSlotsOf, refsOf, refTag, runOnOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
+import { canvasPickAtom, fillTarget, maxRefsOf, type Target } from '../genInputs'
+import { slotColor } from '../mentions'
 import { itemImages, libraryAtom } from '../library'
 import { DEFAULT_STRENGTH, modeOf, modesFor, refControlsOf, refModeFor, refModesOf, refStrengthsOf, usableRefs } from '../refModes'
 import { RefControls } from './RefControls'
@@ -23,32 +24,24 @@ import { ModelPill, RunOnPill, SettingsPill } from './GenSettings'
 import { Icons } from './icons'
 import { StoryboardEditor } from './StoryboardEditor'
 import { Popover } from './Popover'
+import { PromptEditor, RefMedia } from './PromptEditor'
 import { useElementSize, useSelectedGenerator, useSelectionRect } from './selection'
 import { t } from '../i18n'
-import { isEnter } from './keys'
 
 const GAP = 12
 const EDGE = 8
-
-const TAGS: Record<RefKind, string> = { image: 'genPanel.tagImage', video: 'genPanel.tagVideo', audio: 'genPanel.tagAudio' }
-
-function RefMedia({ src }: { src: string }) {
-  const kind = refKind(src)
-  if (kind === 'video') return <video src={src} muted preload="metadata" />
-  if (kind === 'audio') return <span className="ca-gen__refaudio ca-icon">{Icons.music}</span>
-  return <img src={src} alt="" />
-}
 
 export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const editor = useEditor()
   const shape = useSelectedGenerator()
   const rect = useSelectionRect()
   const panel = useRef<HTMLDivElement>(null)
-  const prompt = useRef<HTMLTextAreaElement>(null)
   const size = useElementSize(panel, { w: 540, h: 160 })
   const [pick, setPick] = useState<{ to: Target; view: 'menu' | 'assets' | 'library' } | null>(null)
   const [modeOpen, setModeOpen] = useState<string | null>(null)
   const [smart, setSmart] = useState(false)
+  const dragFrom = useRef<{ src: string; x: number; y: number } | null>(null)
+  const [drag, setDrag] = useState<{ src: string; over: string | null } | null>(null)
   const file = useRef<HTMLInputElement>(null)
   const uploadTo = useRef<Target>('ref')
   const models = useValue('gen models', () => generatorModels(!!shape && isVideo(shape.props.workflow)), [shape?.props.workflow])
@@ -58,8 +51,6 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const actionPick = useValue(actionPickAtom)
   const lan = useValue('gen lan', () => !cloudMode() && instancesAtom.get().some((i) => i.enabled), [])
   const library = useValue('library images', () => libraryAtom.get().filter((x) => itemImages(x).length), [])
-
-  useEffect(() => { prompt.current?.focus() }, [shape?.id])
 
   if (!shape || !rect || running || canvasPick || actionPick) return null
   const p = shape.props
@@ -88,6 +79,12 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const last = lastFrameOf(shape)
   const media = isMediaRefs(shape)
   const firstImage = refs.filter((x) => refKind(x) === 'image').slice(0, 1)
+  const slots = refSlotsOf(shape)
+  const moveRef = (from: string, to: string) => {
+    const next = refs.filter((x) => x !== from)
+    next.splice(refs.indexOf(to) > refs.indexOf(from) ? next.indexOf(to) + 1 : next.indexOf(to), 0, from)
+    setRefs(next)
+  }
   const fill = (to: Target, srcs: string[]) => fillTarget(editor, shape.id, to, srcs)
   const upload = async (files: FileList | null) => {
     const to = uploadTo.current
@@ -218,10 +215,35 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
     <div ref={panel} className="ca-gen" data-lan={lan || undefined} style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="ca-gen__refs">
         {refs.map((src) => (
-          <span key={src} className="ca-gen__ref" data-off={video || used.includes(src) ? undefined : true} title={video || used.includes(src) ? undefined : unusedReason(src)}>
+          <span
+            key={src}
+            className="ca-gen__ref"
+            data-off={video || used.includes(src) ? undefined : true}
+            title={video || used.includes(src) ? undefined : unusedReason(src)}
+            data-src={src}
+            data-drag={drag?.src === src || undefined}
+            data-drop={(drag && drag.over === src && drag.src !== src) || undefined}
+            onPointerDown={(e) => {
+              if ((e.target as Element).closest('button, .ca-gen__refmode')) return
+              dragFrom.current = { src, x: e.clientX, y: e.clientY }
+              e.currentTarget.setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              const from = dragFrom.current
+              if (!from || (!drag && Math.hypot(e.clientX - from.x, e.clientY - from.y) < 4)) return
+              setDrag({ src: from.src, over: document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.ca-gen .ca-gen__ref')?.dataset.src ?? null })
+            }}
+            onPointerUp={() => {
+              if (drag?.over && drag.over !== drag.src) moveRef(drag.src, drag.over)
+              dragFrom.current = null
+              setDrag(null)
+            }}
+            onPointerCancel={() => { dragFrom.current = null; setDrag(null) }}
+          >
             <RefMedia src={src} />
-            {!video && used.includes(src) && <span className="ca-gen__refnum">{used.indexOf(src) + 1}</span>}
-            {media && <span className="ca-gen__refnum">{t(TAGS[refKind(src)], refs.filter((x) => refKind(x) === refKind(src)).indexOf(src) + 1)}</span>}
+            {slots?.[refKind(src)].includes(src) && (
+              <span className="ca-gen__refnum" style={{ background: slotColor(slots[refKind(src)].indexOf(src) + 1) }}>{refTag(refKind(src), slots[refKind(src)].indexOf(src) + 1)}</span>
+            )}
             <button type="button" title={t('common.remove')} onClick={() => setRefs(refs.filter((x) => x !== src))}>{Icons.close}</button>
             {!video && !available.length && <span className="ca-gen__refmode">{t('genPanel.refUnused')}</span>}
             {!video && available.length > 0 && (
@@ -292,19 +314,13 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       {base && !video && (
         <label className="ca-panel__row"><span>{t('genPanel.strength')}</span><input type="range" min={10} max={100} value={base.strength} onChange={(e) => setMeta({ strength: Number(e.target.value) })} /><span className="ca-panel__val">{base.strength}</span></label>
       )}
-      {story ? <StoryboardEditor scenes={scenes} onChange={setScenes} onSmart={() => void smartSplit()} smartBusy={smart} /> : <textarea
-        ref={prompt}
-        className="ca-gen__prompt"
+      {story ? <StoryboardEditor scenes={scenes} onChange={setScenes} onSmart={() => void smartSplit()} smartBusy={smart} /> : <PromptEditor
+        key={shape.id}
         value={p.prompt}
+        slots={slots}
         placeholder={t('genPanel.whatDoYouWantTo')}
-        onChange={(e) => update({ prompt: e.target.value })}
-        onKeyDown={(e) => {
-          e.stopPropagation()
-          if (isEnter(e) && !e.shiftKey) {
-            e.preventDefault()
-            submit()
-          }
-        }}
+        onChange={(prompt) => update({ prompt })}
+        onSubmit={submit}
       />}
       <div className="ca-gen__foot">
         <SettingsPill p={p} video={video} quality={!!model.steps} update={update} />

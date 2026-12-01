@@ -189,7 +189,9 @@ button.ca-head__logo:hover, button.ca-head__logo[data-open] { background: var(--
 .ca-assets__more { grid-column: 1 / -1; height: 1px; }
 
 .ca-gen__refs { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; }
-.ca-gen__ref { position: relative; width: 56px; height: 56px; }
+.ca-gen__ref { position: relative; width: 56px; height: 56px; cursor: grab; touch-action: none; }
+.ca-gen__ref[data-drag] { opacity: .5; }
+.ca-gen__ref[data-drop] { outline: 2px dashed var(--ca-blue); outline-offset: 2px; border-radius: 10px; }
 .ca-gen__ref img, .ca-gen__ref video { width: 100%; height: 100%; border-radius: 10px; object-fit: cover; }
 .ca-gen__refaudio { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; padding: 16px; border-radius: 10px; background: var(--ca-field); color: var(--ca-muted); box-sizing: border-box; }
 .ca-gen__ref button { position: absolute; top: -6px; right: -6px; display: none; width: 18px; height: 18px; padding: 3px; border: none; border-radius: 50%; background: var(--ca-strong); color: var(--ca-float); cursor: pointer; box-sizing: border-box; }

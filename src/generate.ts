@@ -6,7 +6,7 @@ import { ask, stripThink } from './llm'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { agentModels, isVideo, modelOf } from './models'
-import { CUSTOM_GENERATE, customGraph, withAlpha } from './customWorkflows'
+import { CUSTOM_GENERATE, customGraph, refVideoSlotsAtom, withAlpha } from './customWorkflows'
 import { ACTION_MODEL, actionOfModel } from './customActions'
 import { runGenerator } from './actionRun'
 import { t } from './i18n'
@@ -15,6 +15,7 @@ import { paletteImage, palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
 import { imageToVideoGraph, lipSyncGraph, motionGraph, r2vGraph, storyboardGraph, t2vGraph, VIDEO_AREAS, videoRefSlots, videoSize, type Scene } from './videoGraphs'
 import { SHOTS, STYLES, VIDEO_RATIOS } from './genOptions'
+import { expandMentions, MENTION_RE, normalizeMentions, REF_KINDS, remapMentions, sameSlots, type MentionStyle, type RefSlots } from './mentions'
 
 export function scenesOf(shape: GeneratorShape): Scene[] {
   return (shape.meta.scenes as Scene[] | undefined) ?? []
@@ -33,6 +34,7 @@ const VIDEO_MODES: VideoMode[] = ['refs', 'motion', 'lipsync']
 export const videoModeOf = (shape: GeneratorShape): VideoMode => (VIDEO_MODES.includes(shape.meta.videoMode as VideoMode) ? shape.meta.videoMode as VideoMode : 'frames')
 export const motionOf = (shape: GeneratorShape) => (shape.meta.motion as string | undefined) ?? null
 export const speechOf = (shape: GeneratorShape) => (shape.meta.speech as string | undefined) ?? null
+export const isMediaRefs = (shape: GeneratorShape) => isVideo(shape.props.workflow) && !Array.isArray(shape.meta.scenes) && videoModeOf(shape) === 'refs'
 
 const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048 }
 
@@ -72,6 +74,46 @@ export function createGenerator(editor: Editor, video = false, props: Partial<Ge
 
 export function refsOf(shape: GeneratorShape): string[] {
   return (shape.meta.refs as string[] | undefined) ?? []
+}
+
+const TAGS: Record<RefKind, string> = { image: 'genPanel.tagImage', video: 'genPanel.tagVideo', audio: 'genPanel.tagAudio' }
+export const refTag = (kind: RefKind, n: number) => t(TAGS[kind], n)
+
+export function refSlotsOf(shape: GeneratorShape): RefSlots | null {
+  const { workflow } = shape.props
+  if (actionOfModel(workflow)) return null
+  const refs = refsOf(shape)
+  if (isVideo(workflow)) {
+    if (!isMediaRefs(shape)) return null
+    const max = videoRefSlots()
+    return Object.fromEntries(REF_KINDS.map((k) => [k, refs.filter((src) => refKind(src) === k).slice(0, max[k])])) as RefSlots
+  }
+  const model = modelOf(workflow) ?? agentModels(false)[0]
+  return { image: usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)).map((r) => r.src), video: [], audio: [] }
+}
+
+function mentionStyleOf(shape: GeneratorShape): MentionStyle {
+  if (isVideo(shape.props.workflow)) return refVideoSlotsAtom.get() ? 'natural' : 'minimax_tags'
+  return modelOf(shape.props.workflow)?.mentions ?? 'natural'
+}
+
+export function promptText(shape: GeneratorShape, text: string, style: MentionStyle = mentionStyleOf(shape)): string {
+  const slots = refSlotsOf(shape)
+  if (!slots) return normalizeMentions(text).replace(MENTION_RE, (_m, kind: RefKind, n: string) => refTag(kind, Number(n)))
+  return expandMentions(text, slots, style, refTag)
+}
+
+export function trackMentions(editor: Editor) {
+  return editor.sideEffects.registerBeforeChangeHandler('shape', (prev, next) => {
+    if (next.type !== GENERATOR || (prev.meta === next.meta && prev.props === next.props)) return next
+    const shape = next as GeneratorShape
+    if (!shape.props.prompt.includes('@')) return next
+    const from = refSlotsOf(prev as GeneratorShape)
+    const to = refSlotsOf(shape)
+    if (!from || !to || sameSlots(from, to) || (refsOf(shape).length && REF_KINDS.every((k) => !to[k].length))) return next
+    const prompt = remapMentions(shape.props.prompt, from, to)
+    return prompt === shape.props.prompt ? next : { ...shape, props: { ...shape.props, prompt } }
+  })
 }
 
 export const BASE_STRENGTH = 60
@@ -131,7 +173,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const used = palette ? [...picked, { src: palette, mode: PALETTE_MODE }] : picked
   const hints = refHints(used)
   const prompt = [
-    [shape.props.prompt, suffix, transparent && 'isolated subject on a plain white background'].filter(Boolean).join(', '),
+    [promptText(shape, shape.props.prompt), suffix, transparent && 'isolated subject on a plain white background'].filter(Boolean).join(', '),
     ...hints,
     colors.length > 0 && palettePrompt(colors),
   ].filter(Boolean).join(' ')
@@ -139,7 +181,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const area = VIDEO_AREAS[shape.props.resolution] ?? VIDEO_AREAS['768p']
     const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
     if (scenes.length) {
-      return storyboardGraph(scenes.map((sc) => ({ ...sc, prompt: [sc.prompt, suffix].filter(Boolean).join(', ') })), ratioOf(ratio), refs[0] ? annotated(refs[0]) : null, area)
+      return storyboardGraph(scenes.map((sc) => ({ ...sc, prompt: [promptText(shape, sc.prompt), suffix].filter(Boolean).join(', ') })), ratioOf(ratio), refs[0] ? annotated(refs[0]) : null, area)
     }
     const mode = videoModeOf(shape)
     if (mode === 'refs' && refs.length) return r2vGraph(refs.map((src) => ({ file: annotated(src), kind: refKind(src) })), prompt, ratioOf(ratio), duration, area)
@@ -221,7 +263,7 @@ export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSi
     return runGenerator(editor, shape, def, runOnOf(shape), onError)
   }
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
-  const name = shape.props.prompt || scenesOf(shape)[0]?.prompt || ''
+  const name = promptText(shape, shape.props.prompt || scenesOf(shape)[0]?.prompt || '', 'natural')
   const seed = seedOf(shape) ?? randomSeed()
   const built = generateGraph(shape).then((b) => { applySeed(b.graph, seed); return b })
   return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape) }, onError)

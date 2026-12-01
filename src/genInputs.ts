@@ -1,7 +1,7 @@
 import { atom, type Editor, type TLShapeId } from 'tldraw'
 
 import { mediaMeta, refKind, type RefKind } from './comfy'
-import { capRefs, nearestRatio, refsOf, targetSize, videoModeOf } from './generate'
+import { capRefs, isMediaRefs, nearestRatio, refsOf, targetSize } from './generate'
 import { DURATIONS, VIDEO_RATIOS } from './genOptions'
 import { agentModels, isVideo, modelOf } from './models'
 import { refLimit } from './refModes'
@@ -11,8 +11,6 @@ import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 export type Target = 'ref' | 'base' | 'last' | 'motion' | 'speech'
 
 export const canvasPickAtom = atom<{ id: TLShapeId; to: Target } | null>('canvas pick', null)
-
-export const isMediaRefs = (shape: GeneratorShape) => isVideo(shape.props.workflow) && !Array.isArray(shape.meta.scenes) && videoModeOf(shape) === 'refs'
 
 export function maxRefsOf(shape: GeneratorShape) {
   if (isMediaRefs(shape)) return Object.values(videoRefSlots()).reduce((a, b) => a + b)

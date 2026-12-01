@@ -6,6 +6,7 @@ import { actionModelId, actionOfModel, modelActions, outputKindOf } from './cust
 import { CUSTOM_GENERATE, workflowConfigAtom } from './customWorkflows'
 import { t } from './i18n'
 import { lanHas } from './instances'
+import type { MentionStyle } from './mentions'
 
 export interface ModelDef {
   id: string
@@ -22,12 +23,13 @@ export interface ModelDef {
   negative?: [string, string]
   lora?: string | null
   single?: boolean
+  mentions?: MentionStyle
 }
 
 export const IMAGE_MODELS: ModelDef[] = [
   {
     id: 'qwen-image-2.1-t2i.api.json', label: 'Qwen Image 2.1', desc: t('models.highOverallQualityAccurateChinese'), files: ['qwen_image_2.1_int8_convrot.safetensors'],
-    refs: 'qwen', prompt: 'prompt', steps: ['sampler', { fast: 12, standard: 25, high: 40 }], sizes: ['size'], lora: 'qwen-image-2.1',
+    refs: 'qwen', prompt: 'prompt', steps: ['sampler', { fast: 12, standard: 25, high: 40 }], sizes: ['size'], lora: 'qwen-image-2.1', mentions: 'qwen_tags',
   },
   {
     id: 'z-image-turbo-t2i.api.json', label: 'Z-Image Turbo', desc: t('models.fast8StepGenerationGreat'), files: ['z_image_turbo_bf16.safetensors'],
@@ -43,7 +45,7 @@ export const IMAGE_MODELS: ModelDef[] = [
   },
   {
     id: 'flux3-klein-t2i.api.json', label: 'FLUX.3 Klein', desc: t('models.flux3KleinFast16Step'), files: ['flux3-image-klein-int8-convrot.safetensors'],
-    refs: 'latent', prompt: 'text', sizes: ['size'], lora: 'flux3-klein',
+    refs: 'latent', prompt: 'text', sizes: ['size'], lora: 'flux3-klein', mentions: 'flux3_tags',
   },
   {
     id: 'moss-image-t2i.api.json', label: 'MOSS-Image', desc: t('models.mossImageFullCaption'), files: ['moss_image_sft_int8_convrot.safetensors'],
@@ -51,7 +53,7 @@ export const IMAGE_MODELS: ModelDef[] = [
   },
   {
     id: 'minimax-h3-image-t2i.api.json', label: 'MiniMax H3 Image', desc: t('models.minimaxH3Image'), files: ['minimax_h3_image_pruned_int8_convrot.safetensors'],
-    refs: 'qwen', prompt: 'prompt', sizes: ['size'], lora: null, single: true,
+    refs: 'qwen', prompt: 'prompt', sizes: ['size'], lora: null, single: true, mentions: 'minimax_tags',
   },
   {
     id: 'qwen-image-2512-t2i.api.json', label: 'Qwen Image 2512', desc: t('models.solidDetailAndCompositionSupports'), files: ['qwen_image_2512_fp8_e4m3fn.safetensors'],

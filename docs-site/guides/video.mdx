@@ -19,7 +19,7 @@ Switch the generator, or the chat mode, to **Video** and pick a mode:
 | Mode | What it does |
 |---|---|
 | **First/last frame** | Text only, or start from a first frame and optionally end on a last frame. |
-| **References** | Up to 9 images, 3 videos and 3 audio clips: characters, products and scenes, a camera move or action to copy, a voice or sound. In the prompt they are `<Picture 1>`, `<Video 1>`, `<Audio 1>` and so on, numbered per type in the order they were added; say what each one should do. The clip follows those references instead of starting from a fixed frame. |
+| **References** | Up to 9 images, 3 videos and 3 audio clips: characters, products and scenes, a camera move or action to copy, a voice or sound. Type **@** in the prompt to insert them as chips (Image 1, Video 1, Audio 1, numbered per type in the order they were added) and say what each one should do. The clip follows those references instead of starting from a fixed frame. |
 | **Motion control** | A **Character** image and a **Motion video**. ComfyArt extracts the body pose from every frame of the motion video and the character performs exactly that motion. Picking the motion video sets the ratio and the longest duration that fits it. |
 | **Lip sync** | A **Portrait** and a **Speech** clip. The speech becomes the video's soundtrack and the person's lips follow it; the video is as long as the clip. Make the speech with [Voiceover](/guides/audio-3d) or upload a recording. |
 | **Storyboard** | Splits one idea into scenes with consistent characters and style, and generates them in order. With the Agent enabled, smart storyboard writes the scenes for you. |
@@ -27,7 +27,7 @@ Switch the generator, or the chat mode, to **Video** and pick a mode:
 Each clip can be 16:9, 9:16, 1:1, 4:3, 3:4 or 21:9, at 768p or 1080p, 5, 10 or 15 seconds long, with a camera motion preset. See [Generate](/guides/generate#video-generation) for the settings panel.
 
 <Tip>
-Reference-to-video follows the prompt closely. Name each reference explicitly ("Use `<Picture 1>` as the product, `<Picture 2>` as the presenter") rather than only mentioning it in passing. A reference video also carries the look of the people in it; to put a different character into someone else's movement, use **Motion control**, which only takes the pose.
+Reference-to-video follows the prompt closely. Name each reference explicitly ("Use @Image 1 as the product, @Image 2 as the presenter") rather than only mentioning it in passing. A reference video also carries the look of the people in it; to put a different character into someone else's movement, use **Motion control**, which only takes the pose.
 </Tip>
 
 ## Edit a video
