@@ -30,21 +30,28 @@ export function capRefs(srcs: string[]): string[] {
 
 const H3_MAX_SECONDS = 3600 / 24
 
-export type VideoMode = 'frames' | 'refs' | 'motion' | 'lipsync'
-const VIDEO_MODES: VideoMode[] = ['refs', 'motion', 'lipsync']
-export const videoModeOf = (shape: GeneratorShape): VideoMode => (VIDEO_MODES.includes(shape.meta.videoMode as VideoMode) ? shape.meta.videoMode as VideoMode : 'frames')
+export type VideoMode = 'frames' | 'refs' | 'motion' | 'lipsync' | 'story'
+const VIDEO_MODES: VideoMode[] = ['frames', 'refs', 'motion', 'lipsync', 'story']
+export function videoModeOf(shape: GeneratorShape): VideoMode {
+  const mode = shape.meta.videoMode as VideoMode
+  return VIDEO_MODES.includes(mode) ? mode : Array.isArray(shape.meta.scenes) ? 'story' : 'frames'
+}
+export function firstFrameOf(shape: GeneratorShape): string | null {
+  if (shape.meta.firstFrame !== undefined) return (shape.meta.firstFrame as string | null) ?? null
+  return shape.meta.videoMode == null ? refsOf(shape).find((src) => refKind(src) === 'image') ?? null : null
+}
 export const motionOf = (shape: GeneratorShape) => (shape.meta.motion as string | undefined) ?? null
 export const speechOf = (shape: GeneratorShape) => (shape.meta.speech as string | undefined) ?? null
-export const isMediaRefs = (shape: GeneratorShape) => isVideo(shape.props.workflow) && !Array.isArray(shape.meta.scenes) && videoModeOf(shape) === 'refs'
+export const isMediaRefs = (shape: GeneratorShape) => isVideo(shape.props.workflow) && videoModeOf(shape) === 'refs'
 
-const CUSTOM_OF: Record<VideoMode | 'story', CustomAction> = { frames: 'video', refs: 'refVideo', motion: 'motion', lipsync: 'lipsync', story: 'video' }
+const CUSTOM_OF: Record<VideoMode, CustomAction> = { frames: 'video', refs: 'refVideo', motion: 'motion', lipsync: 'lipsync', story: 'video' }
 
-export function durationRange(workflow: string, mode: VideoMode | 'story'): [number, number] {
+export function durationRange(workflow: string, mode: VideoMode): [number, number] {
   if (workflowConfigAtom.get()[CUSTOM_OF[mode]]) return ANY_DURATION
   return modelOf(workflow)?.durations ?? ANY_DURATION
 }
 
-export const durationRangeOf = (shape: GeneratorShape) => durationRange(shape.props.workflow, Array.isArray(shape.meta.scenes) ? 'story' : videoModeOf(shape))
+export const durationRangeOf = (shape: GeneratorShape) => durationRange(shape.props.workflow, videoModeOf(shape))
 export const clampDuration = ([min, max]: [number, number], seconds: number) => Math.min(max, Math.max(min, Math.round(seconds) || min))
 
 const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048 }
@@ -192,22 +199,23 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const size = targetSize(shape.props)
     const range = durationRangeOf(shape)
     const duration = clampDuration(range, shape.props.duration)
-    const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
-    if (scenes.length) {
-      return storyboardGraph(scenes.map((sc) => ({ prompt: [promptText(shape, sc.prompt), suffix].filter(Boolean).join(', '), duration: clampDuration(range, sc.duration) })), size, refs[0] ? annotated(refs[0]) : null)
-    }
     const mode = videoModeOf(shape)
+    const first = mode === 'refs' ? null : firstFrameOf(shape)
+    const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
+    if (mode === 'story' && scenes.length) {
+      return storyboardGraph(scenes.map((sc) => ({ prompt: [promptText(shape, sc.prompt), suffix].filter(Boolean).join(', '), duration: clampDuration(range, sc.duration) })), size, first ? annotated(first) : null)
+    }
     if (mode === 'refs' && refs.length) return r2vGraph(refs.map((src) => ({ file: annotated(src), kind: refKind(src) })), prompt, size, duration)
     const motion = motionOf(shape)
-    if (mode === 'motion' && refs[0] && motion) return motionGraph(annotated(refs[0]), annotated(motion), prompt, size, duration)
+    if (mode === 'motion' && first && motion) return motionGraph(annotated(first), annotated(motion), prompt, size, duration)
     const speech = speechOf(shape)
-    if (mode === 'lipsync' && refs[0] && speech) {
+    if (mode === 'lipsync' && first && speech) {
       const { seconds } = await mediaMeta(speech, 'audio')
-      return lipSyncGraph(annotated(refs[0]), annotated(speech), prompt, size, Math.min(seconds, H3_MAX_SECONDS))
+      return lipSyncGraph(annotated(first), annotated(speech), prompt, size, Math.min(seconds, H3_MAX_SECONDS))
     }
-    const last = lastFrameOf(shape)
-    return refs.length || last
-      ? imageToVideoGraph(refs[0] ? annotated(refs[0]) : null, prompt, size, duration, last ? annotated(last) : null)
+    const last = mode === 'frames' ? lastFrameOf(shape) : null
+    return first || last
+      ? imageToVideoGraph(first ? annotated(first) : null, prompt, size, duration, last ? annotated(last) : null)
       : t2vGraph(prompt, size, duration)
   }
   const [width, height] = targetSize(shape.props)
@@ -276,7 +284,7 @@ export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSi
     return runGenerator(editor, shape, def, runOnOf(shape), onError)
   }
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
-  const name = promptText(shape, shape.props.prompt || scenesOf(shape)[0]?.prompt || '', 'natural')
+  const name = promptText(shape, (videoModeOf(shape) === 'story' && scenesOf(shape)[0]?.prompt) || shape.props.prompt, 'natural')
   const seed = seedOf(shape) ?? randomSeed()
   const built = generateGraph(shape).then((b) => { applySeed(b.graph, seed); return b })
   return startJob(editor, shape.id, built, { name: name.slice(0, 32), kind, extra: { seed }, runOn: runOnOf(shape) }, onError)

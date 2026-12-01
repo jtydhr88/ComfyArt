@@ -136,7 +136,7 @@ function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: Er
   const srcs = media ? capRefs(run.refs.flatMap((r) => srcOf(editor, r) ?? [])) : refs.flatMap((r) => srcOf(editor, r) ?? []).slice(0, video ? 1 : undefined)
   const near = run.near && editor.getShapePageBounds(run.near)
   const holder = createGenerator(editor, video, { ...settings, prompt: run.prompt, ratio }, false, near ? [near.x, near.maxY + RESULT_GAP] : undefined)
-  if (srcs.length) editor.updateShape<GeneratorShape>({ id: holder, type: GENERATOR, meta: { refs: srcs, ...(media ? { videoMode: 'refs' } : {}) } })
+  if (srcs.length) editor.updateShape<GeneratorShape>({ id: holder, type: GENERATOR, meta: media ? { refs: srcs, videoMode: 'refs' } : video ? { firstFrame: srcs[0], videoMode: 'frames' } : { refs: srcs } })
   void generate(editor, editor.getShape<GeneratorShape>(holder)!, onError)
   const model = modelOf(editor.getShape<GeneratorShape>(holder)!.props.workflow)?.label
   return {

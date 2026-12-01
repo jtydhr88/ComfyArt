@@ -123,10 +123,12 @@ function startGenerator(editor: Editor, video: boolean, args: Args, onError: Err
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration: clampDuration(durationRange(model.id, mode ?? 'frames'), Number(args.duration)) }
     : { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? '1:1', count: Math.min(4, Math.max(1, Number(args.count) || 1)) }
-  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media) : refUrls(editor, args.first_frame ? [args.first_frame] : [])
+  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media) : []
+  const first = video && mode !== 'refs' && args.first_frame ? refUrls(editor, [args.first_frame])[0] : null
   const meta = {
     quiet: true,
-    ...(mode ? { videoMode: mode } : {}),
+    ...(video ? { videoMode: mode ?? 'frames' } : {}),
+    ...(first ? { firstFrame: first } : {}),
     ...(motion ? { motion } : {}),
     ...(speech ? { speech } : {}),
     ...(refs.length ? { refs } : {}),

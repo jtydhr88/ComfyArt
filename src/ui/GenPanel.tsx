@@ -3,7 +3,7 @@ import { useEditor, useValue } from 'tldraw'
 
 import { cloudMode, refKind, thumbUrl, uploadImage, validTarget, viewUrl } from '../comfy'
 import { planStoryboard } from '../agent'
-import { baseOf, colorsOf, durationRangeOf, generate, isMediaRefs, lastFrameOf, motionOf, refSlotsOf, refsOf, refTag, runOnOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
+import { baseOf, colorsOf, durationRangeOf, firstFrameOf, generate, isMediaRefs, lastFrameOf, motionOf, refSlotsOf, refsOf, refTag, runOnOf, scenesOf, speechOf, targetSize, videoModeOf, type VideoMode } from '../generate'
 import { canvasPickAtom, fillTarget, maxRefsOf, type Target } from '../genInputs'
 import { slotColor } from '../mentions'
 import { itemImages, libraryAtom } from '../library'
@@ -64,7 +64,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   }
   const video = isVideo(p.workflow)
   const refs = refsOf(shape)
-  const vmode = video ? (Array.isArray(shape.meta.scenes) ? 'story' : videoModeOf(shape)) : null
+  const vmode = video ? videoModeOf(shape) : null
   const maxRefs = maxRefsOf(shape)
   const motion = motionOf(shape)
   const speech = speechOf(shape)
@@ -77,8 +77,9 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const setColors = (next: string[]) => setMeta({ colors: next })
   const base = baseOf(shape)
   const last = lastFrameOf(shape)
+  const first = firstFrameOf(shape)
   const media = isMediaRefs(shape)
-  const firstImage = refs.filter((x) => refKind(x) === 'image').slice(0, 1)
+  const showRefs = !video || media
   const slots = refSlotsOf(shape)
   const moveRef = (from: string, to: string) => {
     const next = refs.filter((x) => x !== from)
@@ -151,14 +152,19 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
     <span className="ca-gen__ref"><RefMedia src={src} /><span className="ca-gen__refmode">{label}</span><button type="button" title={t('common.remove')} onClick={clear}>{Icons.close}</button></span>
   )
 
-  const story = video && Array.isArray(shape.meta.scenes)
+  const story = vmode === 'story'
   const durations = durationRangeOf(shape)
   const scenes = scenesOf(shape)
   const ready = action ? actionReady(shape, action) : story ? scenes.some((sc) => sc.prompt.trim())
-    : vmode === 'motion' ? !!(refs[0] && motion)
-      : vmode === 'lipsync' ? !!(refs[0] && speech)
+    : vmode === 'motion' ? !!(first && motion)
+      : vmode === 'lipsync' ? !!(first && speech)
         : !!p.prompt.trim()
-  const setScenes = (next: typeof scenes | null) => setMeta({ scenes: next })
+  const setScenes = (next: typeof scenes) => setMeta({ scenes: next })
+  const setMode = (videoMode: VideoMode) => setMeta({
+    videoMode,
+    firstFrame: first,
+    ...(videoMode === 'story' && !scenes.length ? { scenes: [{ prompt: p.prompt, duration: p.duration }] } : {}),
+  })
   const smartSplit = async () => {
     setSmart(true)
     try {
@@ -215,7 +221,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   return (
     <div ref={panel} className="ca-gen" data-lan={lan || undefined} style={{ left, top }} onPointerDown={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
       <div className="ca-gen__refs">
-        {refs.map((src) => (
+        {showRefs && refs.map((src) => (
           <span
             key={src}
             className="ca-gen__ref"
@@ -280,10 +286,11 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
             )}
           </span>
         ))}
-        {refs.length < maxRefs && (video || available.length > 0) && imagePicker('ref', media ? t('genPanel.addReference')
-          : vmode === 'motion' ? t('genPanel.character')
-            : vmode === 'lipsync' ? t('genPanel.portrait')
-              : video ? t('genPanel.firstFrame') : t('genPanel.referenceImage'))}
+        {showRefs && refs.length < maxRefs && (video || available.length > 0) && imagePicker('ref', media ? t('genPanel.addReference') : t('genPanel.referenceImage'))}
+        {video && !media && (() => {
+          const label = vmode === 'motion' ? t('genPanel.character') : vmode === 'lipsync' ? t('genPanel.portrait') : t('genPanel.firstFrame')
+          return first ? slot(first, label, () => setMeta({ firstFrame: null })) : imagePicker('first', label)
+        })()}
         {!video && (
           <div className="ca-gen__colors">
             {colors.map((c, i) => (
@@ -305,11 +312,11 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       </div>
       {video && (
         <div className="ca-panel__chips ca-gen__modes">
-          <button type="button" className="ca-panel__chip" data-on={vmode === 'frames' || undefined} onClick={() => setMeta({ scenes: null, videoMode: null, refs: firstImage })}>{t('genPanel.firstLastFrame')}</button>
-          <button type="button" className="ca-panel__chip" data-on={media || undefined} onClick={() => setMeta({ scenes: null, videoMode: 'refs', lastFrame: null })}>{t('genPanel.referenceToVideo')}</button>
-          <button type="button" className="ca-panel__chip" data-on={vmode === 'motion' || undefined} onClick={() => setMeta({ scenes: null, videoMode: 'motion', lastFrame: null, refs: firstImage })}>{t('genPanel.motionControl')}</button>
-          <button type="button" className="ca-panel__chip" data-on={vmode === 'lipsync' || undefined} onClick={() => setMeta({ scenes: null, videoMode: 'lipsync', lastFrame: null, refs: firstImage })}>{t('genPanel.lipSync')}</button>
-          <button type="button" className="ca-panel__chip" data-on={story || undefined} onClick={() => setMeta({ videoMode: null, scenes: scenes.length ? scenes : [{ prompt: p.prompt, duration: p.duration }] })}>{t('genPanel.storyboard')}</button>
+          <button type="button" className="ca-panel__chip" data-on={vmode === 'frames' || undefined} onClick={() => setMode('frames')}>{t('genPanel.firstLastFrame')}</button>
+          <button type="button" className="ca-panel__chip" data-on={media || undefined} onClick={() => setMode('refs')}>{t('genPanel.referenceToVideo')}</button>
+          <button type="button" className="ca-panel__chip" data-on={vmode === 'motion' || undefined} onClick={() => setMode('motion')}>{t('genPanel.motionControl')}</button>
+          <button type="button" className="ca-panel__chip" data-on={vmode === 'lipsync' || undefined} onClick={() => setMode('lipsync')}>{t('genPanel.lipSync')}</button>
+          <button type="button" className="ca-panel__chip" data-on={story || undefined} onClick={() => setMode('story')}>{t('genPanel.storyboard')}</button>
         </div>
       )}
       {base && !video && (

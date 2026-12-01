@@ -98,15 +98,17 @@ export interface GenInfo {
   inputs?: Record<string, JsonValue>
 }
 
-const GEN_INPUTS = ['refs', 'base', 'strength', 'colors', 'refModes', 'refStrengths', 'refControls', 'lastFrame', 'scenes', 'videoMode', 'motion', 'speech', 'negative', 'seed', 'loras', 'runOn']
+const GEN_INPUTS = ['refs', 'firstFrame', 'base', 'strength', 'colors', 'refModes', 'refStrengths', 'refControls', 'lastFrame', 'scenes', 'videoMode', 'motion', 'speech', 'negative', 'seed', 'loras', 'runOn']
 
 function infoOf(holder: TLShape, job: Job): GenInfo {
   if (holder.type !== GENERATOR) return { tool: job.name }
   const p = (holder as GeneratorShape).props
-  const scenes = holder.meta.scenes as { prompt: string }[] | null | undefined
-  const prompt = p.prompt || scenes?.map((s) => s.prompt).join(' / ')
+  const { videoMode, scenes, firstFrame, lastFrame } = holder.meta as { videoMode?: string; scenes?: { prompt: string }[] | null; firstFrame?: string | null; lastFrame?: string | null }
+  const story = videoMode === 'story' || (videoMode == null && Array.isArray(scenes))
+  const prompt = (story && scenes?.map((s) => s.prompt).join(' / ')) || p.prompt
   if (!prompt) return { tool: job.name }
-  const refs = holder.meta.refs as string[] | undefined
+  const framed = (videoMode != null && videoMode !== 'refs') || firstFrame !== undefined
+  const refs = framed ? [firstFrame, videoMode === 'frames' ? lastFrame : null].filter((x): x is string => !!x) : holder.meta.refs as string[] | undefined
   const inputs = Object.fromEntries(GEN_INPUTS.filter((k) => holder.meta[k] != null).map((k) => [k, holder.meta[k]!]))
   return {
     tool: t('common.generate'), prompt, ratio: p.ratio, resolution: p.resolution, duration: p.duration, workflow: p.workflow,

@@ -8,7 +8,7 @@ import { refLimit } from './refModes'
 import { videoRefSlots } from './videoGraphs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 
-export type Target = 'ref' | 'base' | 'last' | 'motion' | 'speech'
+export type Target = 'ref' | 'first' | 'base' | 'last' | 'motion' | 'speech'
 
 export const canvasPickAtom = atom<{ id: TLShapeId; to: Target } | null>('canvas pick', null)
 
@@ -42,5 +42,5 @@ export async function fillTarget(editor: Editor, id: TLShapeId, to: Target, srcs
     editor.updateShape<GeneratorShape>({ id, type: GENERATOR, props: { ...props, w, h } })
     return setMeta({ motion: src })
   }
-  setMeta(to === 'base' ? { base: src } : to === 'speech' ? { speech: src } : { lastFrame: src })
+  setMeta(to === 'first' ? { firstFrame: src } : to === 'base' ? { base: src } : to === 'speech' ? { speech: src } : { lastFrame: src })
 }
