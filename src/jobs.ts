@@ -2,7 +2,7 @@ import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLPa
 
 import type { OutputKind } from './actionkit/types'
 import { hasResults } from './actionResults'
-import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
+import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, runSeconds, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import type { Built } from './workflows'
 import { t } from './i18n'
@@ -93,6 +93,7 @@ export interface GenInfo {
   workflow?: string
   refs?: string[]
   seed?: number
+  seconds?: number
   settings?: Pick<GeneratorShape['props'], 'count' | 'quality' | 'style' | 'transparent' | 'cw' | 'ch'>
   inputs?: Record<string, JsonValue>
 }
@@ -126,7 +127,8 @@ export function rowSpots(editor: Editor, holder: TLShape, sizes: [number, number
 
 const defaultPlacer: Placer = async (editor, holder, media, job) => {
   const w = (holder.props as { w: number }).w
-  const gen = infoOf(holder, job)
+  const seconds = await runSeconds(job.id).catch(() => undefined)
+  const gen = { ...infoOf(holder, job), ...(seconds ? { seconds } : {}) }
   const b = editor.getShapePageBounds(holder)!
   const ids: TLShapeId[] = []
   editor.run(() => {

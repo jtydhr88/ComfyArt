@@ -25,6 +25,7 @@ export function InfoDialog({ editor, onError }: { editor: Editor; onError: (msg:
     [t('infoDialog.size'), asset && 'w' in asset.props ? `${asset.props.w} × ${asset.props.h}` : undefined],
     [t('common.duration'), info?.duration && isVideo(info.workflow ?? '') ? `${info.duration}s` : undefined],
     [t('genAdvanced.seed'), info?.seed?.toString()],
+    [t('infoDialog.runTime'), info?.seconds ? t('infoDialog.seconds', info.seconds) : undefined],
     [t('genAdvanced.negativePrompt'), (info?.inputs?.negative as string | undefined) || undefined],
     ['LoRA', (info?.inputs?.loras as LoraPick[] | undefined)?.map((l) => `${loraLabel(l.name)} ${l.strength}%`).join(', ') || undefined],
   ]

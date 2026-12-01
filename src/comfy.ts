@@ -245,6 +245,13 @@ export async function promptHistory(promptId: string): Promise<any> {
   return body[promptId]
 }
 
+export async function runSeconds(promptId: string): Promise<number | undefined> {
+  const messages: [string, { timestamp?: number }][] = (await promptHistory(promptId))?.status?.messages ?? []
+  const at = (type: string) => messages.find((m) => m[0] === type)?.[1]?.timestamp
+  const [start, end] = [at('execution_start'), at('execution_success')]
+  return start && end ? Math.round((end - start) / 100) / 10 : undefined
+}
+
 export async function waitForOutput<T>(promptId: string, node: string, pick: (out: Record<string, any>) => T | null): Promise<T> {
   let misses = 0
   for (;;) {

@@ -684,6 +684,8 @@
   "imageToolbar.vectorize": "矢量化",
   "infoDialog.action": "操作",
   "infoDialog.prompt": "提示词",
+  "infoDialog.runTime": "运行时间",
+  "infoDialog.seconds": "{0} 秒",
   "infoDialog.size": "尺寸",
   "infoDialog.thisImageHasNoGeneration": "这张图片没有生成信息",
   "inpaintPanel.anime": "二次元",

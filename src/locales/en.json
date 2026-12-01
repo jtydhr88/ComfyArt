@@ -684,6 +684,8 @@
   "imageToolbar.vectorize": "Vectorize",
   "infoDialog.action": "Action",
   "infoDialog.prompt": "Prompt",
+  "infoDialog.runTime": "Run time",
+  "infoDialog.seconds": "{0} s",
   "infoDialog.size": "Size",
   "infoDialog.thisImageHasNoGeneration": "This image has no generation info",
   "inpaintPanel.anime": "Anime",
