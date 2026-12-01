@@ -24,6 +24,7 @@ export interface ModelDef {
   lora?: string | null
   single?: boolean
   mentions?: MentionStyle
+  durations?: [number, number]
 }
 
 export const IMAGE_MODELS: ModelDef[] = [
@@ -67,7 +68,7 @@ export const IMAGE_MODELS: ModelDef[] = [
 ]
 
 export const VIDEO_MODELS: ModelDef[] = [
-  { id: 't2v-minimax-h3.api.json', label: 'MiniMax H3', desc: t('models.syncedAudioAndVideoSupports'), files: ['minimax_h3_fl2va_pruned_int8_convrot.safetensors'], video: true },
+  { id: 't2v-minimax-h3.api.json', label: 'MiniMax H3', desc: t('models.syncedAudioAndVideoSupports'), files: ['minimax_h3_fl2va_pruned_int8_convrot.safetensors'], video: true, durations: [5, 15] },
 ]
 
 export function isVideo(workflow: string) {

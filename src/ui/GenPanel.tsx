@@ -3,7 +3,7 @@ import { useEditor, useValue } from 'tldraw'
 
 import { cloudMode, refKind, thumbUrl, uploadImage, validTarget, viewUrl } from '../comfy'
 import { planStoryboard } from '../agent'
-import { baseOf, colorsOf, generate, isMediaRefs, lastFrameOf, motionOf, refSlotsOf, refsOf, refTag, runOnOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
+import { baseOf, colorsOf, durationRangeOf, generate, isMediaRefs, lastFrameOf, motionOf, refSlotsOf, refsOf, refTag, runOnOf, scenesOf, speechOf, targetSize, videoModeOf } from '../generate'
 import { canvasPickAtom, fillTarget, maxRefsOf, type Target } from '../genInputs'
 import { slotColor } from '../mentions'
 import { itemImages, libraryAtom } from '../library'
@@ -152,6 +152,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   )
 
   const story = video && Array.isArray(shape.meta.scenes)
+  const durations = durationRangeOf(shape)
   const scenes = scenesOf(shape)
   const ready = action ? actionReady(shape, action) : story ? scenes.some((sc) => sc.prompt.trim())
     : vmode === 'motion' ? !!(refs[0] && motion)
@@ -161,7 +162,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const smartSplit = async () => {
     setSmart(true)
     try {
-      const planned = await planStoryboard(scenes.map((sc) => sc.prompt).filter(Boolean).join('\n'))
+      const planned = await planStoryboard(scenes.map((sc) => sc.prompt).filter(Boolean).join('\n'), durations)
       if (planned.length) setScenes(planned)
     } catch (e) {
       onError(errorText(e))
@@ -314,7 +315,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
       {base && !video && (
         <label className="ca-panel__row"><span>{t('genPanel.strength')}</span><input type="range" min={10} max={100} value={base.strength} onChange={(e) => setMeta({ strength: Number(e.target.value) })} /><span className="ca-panel__val">{base.strength}</span></label>
       )}
-      {story ? <StoryboardEditor scenes={scenes} onChange={setScenes} onSmart={() => void smartSplit()} smartBusy={smart} /> : <PromptEditor
+      {story ? <StoryboardEditor scenes={scenes} durations={durations} onChange={setScenes} onSmart={() => void smartSplit()} smartBusy={smart} /> : <PromptEditor
         key={shape.id}
         value={p.prompt}
         slots={slots}
@@ -323,7 +324,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
         onSubmit={submit}
       />}
       <div className="ca-gen__foot">
-        <SettingsPill p={p} video={video} quality={!!model.steps} update={update} />
+        <SettingsPill p={p} video={video} quality={!!model.steps} durations={durations} update={update} />
         <AdvancedPill shape={shape} model={model} setMeta={setMeta} />
         <div className="ca-gen__spacer" />
         {lan && <RunOnPill runOn={validTarget(shape.meta.runOn)} onPick={(runOn) => setMeta({ runOn })} />}

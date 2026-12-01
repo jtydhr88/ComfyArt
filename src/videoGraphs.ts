@@ -40,18 +40,19 @@ export async function upscaleVideoGraph(video: string, w: number, h: number, lon
   return { graph, result: 'v8' }
 }
 
-const snap32 = (v: number) => Math.max(32, Math.round(v / 32) * 32)
-export const VIDEO_AREAS: Record<string, number> = { '768p': 1344 * 768, '1080p': 1920 * 1088 }
-const H3_AREA = VIDEO_AREAS['768p']
+export const snap32 = (v: number) => Math.max(32, Math.round(v / 32) * 32)
+export const VIDEO_AREAS: Record<string, number> = { '480p': 854 * 480, '720p': 1280 * 720, '1080p': 1920 * 1080 }
+export const DEFAULT_VIDEO_RESOLUTION = '720p'
 
-export function videoSize(aspect: number, area = H3_AREA): [number, number] {
+export type Size = [number, number]
+
+export function videoSize(aspect: number, area = VIDEO_AREAS[DEFAULT_VIDEO_RESOLUTION]): Size {
   return [snap32(Math.sqrt(area * aspect)), snap32(Math.sqrt(area / aspect))]
 }
 
 const MOTION = 'Subtle seamless motion. Keep the composition, text and layout unchanged.'
 
-export async function t2vGraph(prompt: string, aspect: number, duration: number, area = H3_AREA): Promise<Built> {
-  const [w, h] = videoSize(aspect, area)
+export async function t2vGraph(prompt: string, [w, h]: Size, duration: number): Promise<Built> {
   const custom = await customGraph('video', { prompt, width: w, height: h, seconds: duration })
   if (custom) return custom
   const { graph: g, id } = await loadNamed('t2v-minimax-h3.api.json', 'prompt', 'seconds', 'seed', 'save')
@@ -61,20 +62,19 @@ export async function t2vGraph(prompt: string, aspect: number, duration: number,
   return { graph: g, result: id.save }
 }
 
-async function i2vGraph(prompt: string, aspect: number, duration: number, area = H3_AREA) {
+async function i2vGraph(prompt: string, [w, h]: Size, duration: number) {
   const { graph: g, id } = await loadNamed('i2v-minimax-h3.api.json', 'image', 'prompt', 'seconds', 'seed', 'guider', 'vae', 'audioVae', 'decode', 'audioDecode', 'video', 'save')
-  const [w, h] = videoSize(aspect, area)
   Object.assign(g[id.prompt].inputs, { prompt, width: w, height: h })
   g[id.seconds].inputs.value = duration
   g[id.seed].inputs.noise_seed = randomSeed()
   return { g, id }
 }
 
-export async function imageToVideoGraph(image: string | null, prompt: string, aspect: number, duration: number, last: string | null, area: number): Promise<Built> {
-  const [w, h] = videoSize(aspect, area)
+export async function imageToVideoGraph(image: string | null, prompt: string, size: Size, duration: number, last: string | null): Promise<Built> {
+  const [w, h] = size
   const custom = await customGraph('video', { image: image ?? undefined, last: last ?? undefined, prompt: prompt || MOTION, width: w, height: h, seconds: duration })
   if (custom) return custom
-  const { g, id } = await i2vGraph(prompt || MOTION, aspect, duration, area)
+  const { g, id } = await i2vGraph(prompt || MOTION, size, duration)
   if (image) g[id.image].inputs.image = image
   else {
     delete g[id.image]
@@ -104,9 +104,8 @@ function refLead(refs: MediaRef[]): string {
   ].filter(Boolean).join(' ')
 }
 
-async function r2v(refs: MediaRef[], prompt: string, aspect: number, duration: number, area: number) {
+async function r2v(refs: MediaRef[], prompt: string, [w, h]: Size, duration: number) {
   const { graph: g, id } = await loadNamed('r2v-minimax-h3.api.json', 'prompt', 'image', 'seconds', 'seed', 'unet', 'vae', 'scheduler', 'guider', 'save')
-  const [w, h] = videoSize(aspect, area)
   Object.assign(g[id.prompt].inputs, { prompt: [refLead(refs), prompt].filter(Boolean).join('\n'), width: w, height: h })
   delete g[id.image]
   const count: Record<RefKind, number> = { image: 0, video: 0, audio: 0 }
@@ -130,8 +129,8 @@ async function r2v(refs: MediaRef[], prompt: string, aspect: number, duration: n
   return { g, id }
 }
 
-export async function r2vGraph(refs: MediaRef[], prompt: string, aspect: number, duration: number, area: number): Promise<Built> {
-  const [width, height] = videoSize(aspect, area)
+export async function r2vGraph(refs: MediaRef[], prompt: string, size: Size, duration: number): Promise<Built> {
+  const [width, height] = size
   const values: CustomValues = { prompt, width, height, seconds: duration }
   for (const kind of ['image', 'video', 'audio'] as const) {
     const files = refs.filter((r) => r.kind === kind).map((r) => r.file)
@@ -140,15 +139,15 @@ export async function r2vGraph(refs: MediaRef[], prompt: string, aspect: number,
   }
   const custom = await customGraph('refVideo', values)
   if (custom) return custom
-  const { g, id } = await r2v(refs, prompt, aspect, duration, area)
+  const { g, id } = await r2v(refs, prompt, size, duration)
   return { graph: g, result: id.save }
 }
 
-export async function motionGraph(image: string, video: string, prompt: string, aspect: number, duration: number, area: number): Promise<Built> {
-  const [width, height] = videoSize(aspect, area)
+export async function motionGraph(image: string, video: string, prompt: string, size: Size, duration: number): Promise<Built> {
+  const [width, height] = size
   const custom = await customGraph('motion', { image, video, prompt: prompt || 'The character performs the motion of the video.', width, height, seconds: duration })
   if (custom) return custom
-  const { g, id } = await r2v([{ file: image, kind: 'image' }], `${prompt ? `${prompt}\n` : ''}The character from <Picture 1> performs exactly the body motion of the control pose video.`, aspect, duration, area)
+  const { g, id } = await r2v([{ file: image, kind: 'image' }], `${prompt ? `${prompt}\n` : ''}The character from <Picture 1> performs exactly the body motion of the control pose video.`, size, duration)
   Object.assign(g, {
     m1: { class_type: 'LoadVideo', inputs: { file: video } },
     m2: { class_type: 'Video Slice', inputs: { video: ['m1', 0], start_time: 0, duration, strict_duration: false } },
@@ -167,12 +166,12 @@ export async function motionGraph(image: string, video: string, prompt: string, 
   return { graph: g, result: id.save }
 }
 
-export async function lipSyncGraph(image: string, audio: string, prompt: string, aspect: number, seconds: number, area: number): Promise<Built> {
+export async function lipSyncGraph(image: string, audio: string, prompt: string, size: Size, seconds: number): Promise<Built> {
   const text = prompt || 'The person talks naturally to the camera.'
-  const [width, height] = videoSize(aspect, area)
+  const [width, height] = size
   const custom = await customGraph('lipsync', { image, audio, prompt: text, width, height, seconds })
   if (custom) return custom
-  const { g, id } = await i2vGraph(`${text} The lips move in sync with the speech.`, aspect, seconds, area)
+  const { g, id } = await i2vGraph(`${text} The lips move in sync with the speech.`, size, seconds)
   g[id.image].inputs.image = image
   g.s1 = { class_type: 'LoadAudio', inputs: { audio } }
   g.s2 = { class_type: 'MiniMaxH3AddGuide', inputs: { positive: [id.prompt, 0], latent: [id.prompt, 1], vae: [id.vae, 0], audio_vae: [id.audioVae, 0], audio: ['s1', 0], frame_idx: 0 } }
@@ -189,7 +188,7 @@ export async function animateGraph(image: string, width: number, height: number,
     if (loop && markers.last) g[markers.last].inputs.image = image
   })
   if (custom) return custom
-  const { g, id } = await i2vGraph(prompt || MOTION, width / height, MOTION_SECONDS)
+  const { g, id } = await i2vGraph(prompt || MOTION, videoSize(width / height), MOTION_SECONDS)
   g[id.image].inputs.image = image
   if (loop) g[id.prompt].inputs.last_frame = [id.image, 0]
   delete g[id.save]
@@ -204,7 +203,7 @@ export async function extendGraph(video: string, width: number, height: number, 
   const text = prompt || 'Continue the shot naturally.'
   const custom = await customGraph('extend', { video, prompt: text, seconds: duration })
   if (custom) return custom
-  const { g, id } = await i2vGraph(text, width / height, duration)
+  const { g, id } = await i2vGraph(text, videoSize(width / height), duration)
   delete g[id.image]
   Object.assign(g, {
     v1: { class_type: 'LoadVideo', inputs: { file: video } },
@@ -227,8 +226,7 @@ export interface Scene { prompt: string; duration: number }
 
 const SCENE_NODES = ['prompt', 'frames', 'seconds', 'seed', 'guider', 'sampler', 'decode', 'audioDecode'] as const
 
-export async function storyboardGraph(scenes: Scene[], aspect: number, firstFrame: string | null, area: number): Promise<Built> {
-  const [w, h] = videoSize(aspect, area)
+export async function storyboardGraph(scenes: Scene[], [w, h]: Size, firstFrame: string | null): Promise<Built> {
   const custom = await customStoryboard(scenes, w, h, firstFrame)
   if (custom) return custom
   const { graph: t, id } = await loadNamed('i2v-minimax-h3.api.json', ...SCENE_NODES, 'image', 'video', 'save')

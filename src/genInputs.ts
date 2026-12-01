@@ -1,8 +1,8 @@
 import { atom, type Editor, type TLShapeId } from 'tldraw'
 
 import { mediaMeta, refKind, type RefKind } from './comfy'
-import { capRefs, isMediaRefs, nearestRatio, refsOf, targetSize } from './generate'
-import { DURATIONS, VIDEO_RATIOS } from './genOptions'
+import { capRefs, clampDuration, durationRange, isMediaRefs, nearestRatio, refsOf, targetSize } from './generate'
+import { VIDEO_RATIOS } from './genOptions'
 import { agentModels, isVideo, modelOf } from './models'
 import { refLimit } from './refModes'
 import { videoRefSlots } from './videoGraphs'
@@ -37,7 +37,7 @@ export async function fillTarget(editor: Editor, id: TLShapeId, to: Target, srcs
   if (!src) return
   if (to === 'motion') {
     const { seconds, w: vw, h: vh } = await mediaMeta(src, 'video')
-    const props = { ...shape.props, ratio: nearestRatio(vw / vh, VIDEO_RATIOS), duration: DURATIONS.filter((d) => d <= seconds).pop() ?? DURATIONS[0] }
+    const props = { ...shape.props, ratio: nearestRatio(vw / vh, VIDEO_RATIOS), duration: clampDuration(durationRange(shape.props.workflow, 'motion'), Math.floor(seconds)) }
     const [w, h] = targetSize(props)
     editor.updateShape<GeneratorShape>({ id, type: GENERATOR, props: { ...props, w, h } })
     return setMeta({ motion: src })

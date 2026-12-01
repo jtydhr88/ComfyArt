@@ -6,7 +6,7 @@ import { actionDraftAtom } from './actionState'
 
 import * as actions from '../actions'
 import { genInfoOf, remix } from '../generate'
-import { DURATIONS } from '../genOptions'
+import { EXTEND_DURATIONS } from '../genOptions'
 import { VIDEO_TARGETS } from '../videoGraphs'
 import { Icons } from './icons'
 import { Popover } from './Popover'
@@ -35,7 +35,7 @@ function ExtendPanel({ shape, rect, onClose, onError }: { shape: TLVideoShape; r
   const panel = useRef<HTMLDivElement>(null)
   const size = useElementSize(panel, { w: 480, h: 150 })
   const [prompt, setPrompt] = useState('')
-  const [duration, setDuration] = useState(DURATIONS[0])
+  const [duration, setDuration] = useState(EXTEND_DURATIONS[0])
 
   const submit = () => {
     void actions.extendVideo(editor, shape, prompt.trim(), duration, onError)
@@ -61,7 +61,7 @@ function ExtendPanel({ shape, rect, onClose, onError }: { shape: TLVideoShape; r
       />
       <div className="ca-panel__foot">
         <div className="ca-panel__chips">
-          {DURATIONS.map((d) => (
+          {EXTEND_DURATIONS.map((d) => (
             <button key={d} type="button" className="ca-panel__chip" data-on={duration === d || undefined} onClick={() => setDuration(d)}>+{d}s</button>
           ))}
         </div>

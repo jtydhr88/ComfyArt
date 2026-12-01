@@ -82,7 +82,7 @@ SPECS: dict[str, dict] = {
         "describe the shot; a tag only mentioned in passing is ignored. motion_video (a video shape id) "
         "makes the person in first_frame copy that video's body motion. speech_audio (an audio shape id) "
         "makes the person in first_frame say that audio with matching lip movement; the video lasts as long "
-        "as the audio. duration in seconds (5, 10 or 15).",
+        "as the audio. duration in whole seconds within the model's duration_range from list_models.",
         {"prompt": {"type": "string"}, "model": {"type": "string"}, "ratio": {"type": "string"},
          "duration": {"type": "integer"}, "first_frame": {"type": "string"}, "last_frame": {"type": "string"},
          "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS,
@@ -155,7 +155,7 @@ SPECS: dict[str, dict] = {
         "Cut the main subject out of a video shape onto a black background.",
         {"id": _ID}, ["id"], approval="视频去背景"),
     "extend_video": _tool(
-        "Continue a video shape by duration seconds following prompt.",
+        "Continue a video shape by duration seconds (5, 10 or 15) following prompt.",
         {"id": _ID, "prompt": {"type": "string"}, "duration": {"type": "integer"}}, ["id", "prompt"],
         approval="视频延长"),
     "edit_video": _tool(

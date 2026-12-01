@@ -1,5 +1,5 @@
 import { t } from './i18n'
-import { VIDEO_AREAS } from './videoGraphs'
+import { DEFAULT_VIDEO_RESOLUTION, VIDEO_AREAS } from './videoGraphs'
 
 export const RESOLUTIONS = ['1K', '2K', 'custom']
 export const QUALITIES: [string, string][] = [['fast', t('generate.turbo')], ['standard', t('generate.standard')], ['high', t('generate.highQuality')]]
@@ -17,5 +17,7 @@ export const STYLES: [string, string, string][] = [
 ]
 export const RATIOS = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '4:5', '5:4', '21:9']
 export const VIDEO_RATIOS = ['16:9', '9:16', '1:1', '4:3', '3:4', '21:9']
-export const DURATIONS = [5, 10, 15]
-export const VIDEO_RESOLUTIONS = Object.keys(VIDEO_AREAS)
+export const EXTEND_DURATIONS = [5, 10, 15]
+export const ANY_DURATION: [number, number] = [1, 30]
+export const VIDEO_RESOLUTIONS = [...Object.keys(VIDEO_AREAS), 'custom']
+export const videoResolution = (r: string) => (VIDEO_RESOLUTIONS.includes(r) ? r : DEFAULT_VIDEO_RESOLUTION)

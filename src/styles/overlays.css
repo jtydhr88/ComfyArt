@@ -76,7 +76,7 @@
 .ca-story { display: flex; flex-direction: column; gap: 8px; max-height: 320px; overflow-y: auto; }
 .ca-story__scene { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border-radius: 10px; background: var(--ca-field); }
 .ca-story__head { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; }
-.ca-story__head .ca-panel__chips { margin-left: auto; }
+.ca-story__head .ca-gen__duration { flex: 1; }
 .ca-story__head .ca-history__del { display: inline-flex; }
 .ca-story__prompt { min-height: 44px; resize: none; border: none; outline: none; background: transparent; font: inherit; font-size: 13px; color: inherit; }
 .ca-story__foot { display: flex; align-items: center; justify-content: space-between; }

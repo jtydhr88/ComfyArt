@@ -215,6 +215,7 @@
 .ca-panel__row { display: grid; grid-template-columns: max-content 1fr 40px; align-items: center; gap: 8px; color: var(--ca-muted); }
 .ca-panel__row input { width: 100%; accent-color: var(--ca-strong); }
 .ca-panel__val { text-align: right; color: var(--ca-text); font-variant-numeric: tabular-nums; }
+.ca-gen__duration { grid-template-columns: 1fr 40px; }
 .ca-panel__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .ca-panel__chip {
   height: 28px;

@@ -10,6 +10,7 @@ import { imageUrl } from '../comfy'
 import { VIDEO_RATIOS } from '../genOptions'
 import { errorText } from '../jobs'
 import { KIND_LABELS, libraryAtom } from '../library'
+import { durationRange } from '../generate'
 import { agentModels, installedModels, modelOf } from '../models'
 import { GENERATOR, type GeneratorShape, type GeneratorShapeUtil } from '../shapes/GeneratorShape'
 import type { AudioShape } from '../shapes/EmbedShapes'
@@ -59,7 +60,7 @@ function DirectPills({ editor, video }: { editor: Editor; video: boolean }) {
   }
   return (
     <>
-      <SettingsPill p={p} video={video} quality={!!model.steps} update={update} />
+      <SettingsPill p={p} video={video} quality={!!model.steps} durations={durationRange(workflow, 'frames')} update={update} />
       <ModelPill models={models} model={model} onPick={(id) => update({ workflow: id })} />
     </>
   )

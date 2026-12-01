@@ -6,15 +6,16 @@ import { ask, stripThink } from './llm'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { agentModels, isVideo, modelOf } from './models'
-import { CUSTOM_GENERATE, customGraph, refVideoSlotsAtom, withAlpha } from './customWorkflows'
+import { CUSTOM_GENERATE, customGraph, refVideoSlotsAtom, withAlpha, workflowConfigAtom } from './customWorkflows'
 import { ACTION_MODEL, actionOfModel } from './customActions'
 import { runGenerator } from './actionRun'
 import { t } from './i18n'
 import { applyRefs, PALETTE_MODE, refControlsOf, refHints, refLimit, refModesOf, refStrengthsOf, usableRefs } from './refModes'
 import { paletteImage, palettePrompt } from './palette'
 import { annotated, randomSeed, type Built } from './workflows'
-import { imageToVideoGraph, lipSyncGraph, motionGraph, r2vGraph, storyboardGraph, t2vGraph, VIDEO_AREAS, videoRefSlots, videoSize, type Scene } from './videoGraphs'
-import { SHOTS, STYLES, VIDEO_RATIOS } from './genOptions'
+import { imageToVideoGraph, lipSyncGraph, motionGraph, r2vGraph, snap32, storyboardGraph, t2vGraph, VIDEO_AREAS, videoRefSlots, videoSize, type Scene } from './videoGraphs'
+import { ANY_DURATION, SHOTS, STYLES, VIDEO_RATIOS, videoResolution } from './genOptions'
+import type { CustomAction } from './customMarkers'
 import { expandMentions, MENTION_RE, normalizeMentions, REF_KINDS, remapMentions, sameSlots, type MentionStyle, type RefSlots } from './mentions'
 
 export function scenesOf(shape: GeneratorShape): Scene[] {
@@ -36,6 +37,16 @@ export const motionOf = (shape: GeneratorShape) => (shape.meta.motion as string 
 export const speechOf = (shape: GeneratorShape) => (shape.meta.speech as string | undefined) ?? null
 export const isMediaRefs = (shape: GeneratorShape) => isVideo(shape.props.workflow) && !Array.isArray(shape.meta.scenes) && videoModeOf(shape) === 'refs'
 
+const CUSTOM_OF: Record<VideoMode | 'story', CustomAction> = { frames: 'video', refs: 'refVideo', motion: 'motion', lipsync: 'lipsync', story: 'video' }
+
+export function durationRange(workflow: string, mode: VideoMode | 'story'): [number, number] {
+  if (workflowConfigAtom.get()[CUSTOM_OF[mode]]) return ANY_DURATION
+  return modelOf(workflow)?.durations ?? ANY_DURATION
+}
+
+export const durationRangeOf = (shape: GeneratorShape) => durationRange(shape.props.workflow, Array.isArray(shape.meta.scenes) ? 'story' : videoModeOf(shape))
+export const clampDuration = ([min, max]: [number, number], seconds: number) => Math.min(max, Math.max(min, Math.round(seconds) || min))
+
 const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048 }
 
 function ratioOf(ratio: string): number {
@@ -51,7 +62,7 @@ const snap16 =(v: number) => Math.round(v / 16) * 16
 
 export function targetSize({ ratio, resolution, workflow, cw, ch }: GeneratorShape['props']): [number, number] {
   const r = ratioOf(ratio)
-  if (isVideo(workflow)) return videoSize(r, VIDEO_AREAS[resolution] ?? VIDEO_AREAS['768p'])
+  if (isVideo(workflow)) return resolution === 'custom' ? [snap32(cw), snap32(ch)] : videoSize(r, VIDEO_AREAS[videoResolution(resolution)])
   if (resolution === 'custom') return [snap16(cw), snap16(ch)]
   const short = SHORT_SIDE[resolution] ?? 1024
   return r >= 1 ? [snap16(short * r), short] : [short, snap16(short / r)]
@@ -161,7 +172,7 @@ async function caption(spec: string, prompt: string, width: number, height: numb
 }
 
 async function generateGraph(shape: GeneratorShape): Promise<Built> {
-  const { ratio, count, workflow, duration, transparent, quality, style } = shape.props
+  const { count, workflow, transparent, quality, style } = shape.props
   const suffix = (isVideo(workflow) ? SHOTS : STYLES).find(([k]) => k === style)?.[2]
   const refs = refsOf(shape)
   const model = isVideo(workflow) ? null : modelOf(workflow) ?? agentModels(false)[0]
@@ -178,24 +189,26 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     colors.length > 0 && palettePrompt(colors),
   ].filter(Boolean).join(' ')
   if (isVideo(workflow)) {
-    const area = VIDEO_AREAS[shape.props.resolution] ?? VIDEO_AREAS['768p']
+    const size = targetSize(shape.props)
+    const range = durationRangeOf(shape)
+    const duration = clampDuration(range, shape.props.duration)
     const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
     if (scenes.length) {
-      return storyboardGraph(scenes.map((sc) => ({ ...sc, prompt: [promptText(shape, sc.prompt), suffix].filter(Boolean).join(', ') })), ratioOf(ratio), refs[0] ? annotated(refs[0]) : null, area)
+      return storyboardGraph(scenes.map((sc) => ({ prompt: [promptText(shape, sc.prompt), suffix].filter(Boolean).join(', '), duration: clampDuration(range, sc.duration) })), size, refs[0] ? annotated(refs[0]) : null)
     }
     const mode = videoModeOf(shape)
-    if (mode === 'refs' && refs.length) return r2vGraph(refs.map((src) => ({ file: annotated(src), kind: refKind(src) })), prompt, ratioOf(ratio), duration, area)
+    if (mode === 'refs' && refs.length) return r2vGraph(refs.map((src) => ({ file: annotated(src), kind: refKind(src) })), prompt, size, duration)
     const motion = motionOf(shape)
-    if (mode === 'motion' && refs[0] && motion) return motionGraph(annotated(refs[0]), annotated(motion), prompt, ratioOf(ratio), duration, area)
+    if (mode === 'motion' && refs[0] && motion) return motionGraph(annotated(refs[0]), annotated(motion), prompt, size, duration)
     const speech = speechOf(shape)
     if (mode === 'lipsync' && refs[0] && speech) {
       const { seconds } = await mediaMeta(speech, 'audio')
-      return lipSyncGraph(annotated(refs[0]), annotated(speech), prompt, ratioOf(ratio), Math.min(seconds, H3_MAX_SECONDS), area)
+      return lipSyncGraph(annotated(refs[0]), annotated(speech), prompt, size, Math.min(seconds, H3_MAX_SECONDS))
     }
     const last = lastFrameOf(shape)
     return refs.length || last
-      ? imageToVideoGraph(refs[0] ? annotated(refs[0]) : null, prompt, ratioOf(ratio), duration, last ? annotated(last) : null, area)
-      : t2vGraph(prompt, ratioOf(ratio), duration, area)
+      ? imageToVideoGraph(refs[0] ? annotated(refs[0]) : null, prompt, size, duration, last ? annotated(last) : null)
+      : t2vGraph(prompt, size, duration)
   }
   const [width, height] = targetSize(shape.props)
   if (model?.id === CUSTOM_GENERATE) {

@@ -8,9 +8,9 @@ import { bakeToImage, createMockup } from './mockup'
 import { api } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, createGenerator, generate } from './generate'
+import { capRefs, clampDuration, createGenerator, durationRange, generate } from './generate'
 import { CUSTOM_MODEL3D, customWorkflowCommand } from './customWorkflows'
-import { DURATIONS, RATIOS, VIDEO_RATIOS } from './genOptions'
+import { EXTEND_DURATIONS, RATIOS, VIDEO_RATIOS } from './genOptions'
 import { VIDEO_TARGETS, videoRefSlots } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, resultsAtom } from './jobs'
 import { agentModels } from './models'
@@ -115,14 +115,14 @@ function startGenerator(editor: Editor, video: boolean, args: Args, onError: Err
   if (wantsRefs && !model.refs && !(model.control && args.refs.every((_: unknown, i: number) => modes[i]))) throw new Error(`${model.label} does not accept refs; use a model with accepts_refs from list_models, give every ref a structure ref_mode, or drop refs`)
   const ratios = video ? VIDEO_RATIOS : RATIOS
   if (args.ratio && !ratios.includes(args.ratio)) throw new Error(`ratio must be one of ${ratios.join(', ')}`)
-  const props = video
-    ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration: DURATIONS.includes(args.duration) ? args.duration : DURATIONS[0] }
-    : { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? '1:1', count: Math.min(4, Math.max(1, Number(args.count) || 1)) }
   const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
   const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
   const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
   if ((motion || speech) && !args.first_frame) throw new Error(`${motion ? 'motion_video' : 'speech_audio'} needs first_frame: the image of the person`)
   const mode = motion ? 'motion' : speech ? 'lipsync' : media.length ? 'refs' : null
+  const props = video
+    ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration: clampDuration(durationRange(model.id, mode ?? 'frames'), Number(args.duration)) }
+    : { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? '1:1', count: Math.min(4, Math.max(1, Number(args.count) || 1)) }
   const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media) : refUrls(editor, args.first_frame ? [args.first_frame] : [])
   const meta = {
     quiet: true,
@@ -188,7 +188,7 @@ const HANDLERS: Record<string, Handler> = {
     const slots = videoRefSlots()
     return {
       image: agentModels(false).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_refs: !!m.refs, ratios: RATIOS })),
-      video: agentModels(true).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_first_frame: true, max_reference_images: slots.image, max_reference_videos: slots.video, max_reference_audios: slots.audio, motion_control: true, lip_sync: true, ratios: VIDEO_RATIOS, durations: DURATIONS })),
+      video: agentModels(true).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_first_frame: true, max_reference_images: slots.image, max_reference_videos: slots.video, max_reference_audios: slots.audio, motion_control: true, lip_sync: true, ratios: VIDEO_RATIOS, duration_range: durationRange(m.id, 'frames') })),
       music: musicModels(),
     }
   },
@@ -222,7 +222,7 @@ const HANDLERS: Record<string, Handler> = {
   vectorize_image: async (editor, args, onError) => (args.mode === 'ai'
     ? started(editor, actions.vectorize(editor, imageOf(editor, args.id), onError))
     : { id: await vectorize(editor, imageOf(editor, args.id)) }),
-  extend_video: (editor, args, onError) => started(editor, actions.extendVideo(editor, videoOf(editor, args.id), String(args.prompt), DURATIONS.includes(args.duration) ? args.duration : DURATIONS[0], onError)),
+  extend_video: (editor, args, onError) => started(editor, actions.extendVideo(editor, videoOf(editor, args.id), String(args.prompt), EXTEND_DURATIONS.includes(args.duration) ? args.duration : EXTEND_DURATIONS[0], onError)),
   upscale_video: (editor, args, onError) => {
     const long = (VIDEO_TARGETS.find(([label]) => label === args.target) ?? VIDEO_TARGETS[0])[1]
     return started(editor, actions.upscaleVideo(editor, videoOf(editor, args.id), long, onError))

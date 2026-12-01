@@ -3,7 +3,8 @@ import { useValue } from 'tldraw'
 
 import { settingsAtom } from '../bot'
 import { defaultTarget } from '../comfy'
-import { DURATIONS, QUALITIES, RATIOS, RESOLUTIONS, SHOTS, STYLES, VIDEO_RATIOS, VIDEO_RESOLUTIONS } from '../genOptions'
+import { clampDuration, targetSize } from '../generate'
+import { QUALITIES, RATIOS, RESOLUTIONS, SHOTS, STYLES, VIDEO_RATIOS, VIDEO_RESOLUTIONS, videoResolution } from '../genOptions'
 import { instancesAtom, instanceStatusAtom, targetOptions } from '../instances'
 import { isInstalled, type ModelDef } from '../models'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
@@ -33,21 +34,35 @@ function RatioShape({ ratio }: { ratio: string }) {
   return <span className="ca-gen__shape" style={{ width: a * k, height: b * k }} />
 }
 
-export function settingsSummary(p: GeneratorShape['props'], video: boolean) {
-  if (video) return `${p.ratio} · ${p.duration}s · ${VIDEO_RESOLUTIONS.includes(p.resolution) ? p.resolution : VIDEO_RESOLUTIONS[0]}${p.style ? ` · ${SHOTS.find(([k]) => k === p.style)?.[1]}` : ''}`
+export function DurationSlider({ range, value, onChange }: { range: [number, number]; value: number; onChange: (seconds: number) => void }) {
+  const seconds = clampDuration(range, value)
+  return (
+    <span className="ca-panel__row ca-gen__duration">
+      <input type="range" min={range[0]} max={range[1]} step={1} value={seconds} onChange={(e) => onChange(Number(e.target.value))} />
+      <span className="ca-panel__val">{seconds}s</span>
+    </span>
+  )
+}
+
+export function settingsSummary(p: GeneratorShape['props'], video: boolean, durations: [number, number]) {
+  if (video) {
+    const res = videoResolution(p.resolution)
+    const size = res === 'custom' ? targetSize(p).join('×') : `${p.ratio} · ${res}`
+    return `${size} · ${clampDuration(durations, p.duration)}s${p.style ? ` · ${SHOTS.find(([k]) => k === p.style)?.[1]}` : ''}`
+  }
   const size = p.resolution === 'custom' ? `${p.cw}×${p.ch}` : `${p.resolution} · ${p.ratio}`
   return t('genSettings.summary', size, p.count, p.transparent ? t('genSettings.transparent') : '')
 }
 
 type Update = (patch: Partial<GeneratorShape['props']>) => void
 
-export function SettingsPill({ p, video, quality, update }: { p: GeneratorShape['props']; video: boolean; quality: boolean; update: Update }) {
+export function SettingsPill({ p, video, quality, durations, update }: { p: GeneratorShape['props']; video: boolean; quality: boolean; durations: [number, number]; update: Update }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen} side="top" trigger={({ open: o, toggle }) => (
-      <button type="button" className="ca-gen__pill" data-open={o || undefined} onClick={toggle}><span className="ca-gen__pilltext">{settingsSummary(p, video)}</span><span className="ca-gen__chev">{Icons.chevron}</span></button>
+      <button type="button" className="ca-gen__pill" data-open={o || undefined} onClick={toggle}><span className="ca-gen__pilltext">{settingsSummary(p, video, durations)}</span><span className="ca-gen__chev">{Icons.chevron}</span></button>
     )}>
-      <GenSettings p={p} video={video} quality={quality} update={update} />
+      <GenSettings p={p} video={video} quality={quality} durations={durations} update={update} />
     </Popover>
   )
 }
@@ -97,7 +112,17 @@ export function RunOnPill({ runOn, onPick }: { runOn: string | null; onPick: (ru
   )
 }
 
-export function GenSettings({ p, video, quality, update }: { p: GeneratorShape['props']; video: boolean; quality: boolean; update: Update }) {
+function CustomSize({ p, update }: { p: GeneratorShape['props']; update: Update }) {
+  return (
+    <div className="ca-style__row">
+      <Dim label="W" value={p.cw} onCommit={(cw) => update({ cw })} />
+      <Dim label="H" value={p.ch} onCommit={(ch) => update({ ch })} />
+    </div>
+  )
+}
+
+export function GenSettings({ p, video, quality, durations, update }: { p: GeneratorShape['props']; video: boolean; quality: boolean; durations: [number, number]; update: Update }) {
+  const res = video ? videoResolution(p.resolution) : p.resolution
   return (
     <div className="ca-menu ca-gen__settings">
       <div className="ca-gen__title">{video ? t('genSettings.videoSettings') : t('genSettings.imageSettings')}</div>
@@ -105,15 +130,10 @@ export function GenSettings({ p, video, quality, update }: { p: GeneratorShape['
         <>
           <div className="ca-gen__label">{t('genSettings.resolution')}</div>
           <Chips value={p.resolution} options={RESOLUTIONS.map((r) => [r, RES_LABELS[r]] as [string, string])} onPick={(r) => update({ resolution: r })} gen />
-          {p.resolution === 'custom' && (
-            <div className="ca-style__row">
-              <Dim label="W" value={p.cw} onCommit={(cw) => update({ cw })} />
-              <Dim label="H" value={p.ch} onCommit={(ch) => update({ ch })} />
-            </div>
-          )}
+          {p.resolution === 'custom' && <CustomSize p={p} update={update} />}
         </>
       )}
-      {(video || p.resolution !== 'custom') && (
+      {res !== 'custom' && (
         <>
           <div className="ca-gen__label">{t('genSettings.aspectRatio')}</div>
           <div className="ca-gen__ratios">
@@ -129,12 +149,13 @@ export function GenSettings({ p, video, quality, update }: { p: GeneratorShape['
       {video && (
         <>
           <div className="ca-gen__label">{t('genSettings.resolution')}</div>
-          <Chips value={VIDEO_RESOLUTIONS.includes(p.resolution) ? p.resolution : VIDEO_RESOLUTIONS[0]} options={VIDEO_RESOLUTIONS.map((r) => [r, r] as [string, string])} onPick={(r) => update({ resolution: r })} gen />
+          <Chips value={res} options={VIDEO_RESOLUTIONS.map((r) => [r, r === 'custom' ? t('common.custom') : r] as [string, string])} onPick={(r) => update({ resolution: r })} gen />
+          {res === 'custom' && <CustomSize p={p} update={update} />}
         </>
       )}
       <div className="ca-gen__label">{video ? t('common.duration') : t('genSettings.count')}</div>
       {video
-        ? <Chips value={p.duration} options={DURATIONS.map((d) => [d, `${d}s`] as [number, string])} onPick={(d) => update({ duration: d })} gen />
+        ? <DurationSlider range={durations} value={p.duration} onChange={(duration) => update({ duration })} />
         : <Chips value={p.count} options={COUNTS.map((n) => [n, String(n)] as [number, string])} onPick={(n) => update({ count: n })} gen />}
       {video && (
         <>

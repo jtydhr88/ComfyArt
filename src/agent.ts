@@ -2,8 +2,8 @@ import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type
 
 import { commentTarget } from './actions'
 import { botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
-import { capRefs, createGenerator, generate, nearestRatio } from './generate'
-import { DURATIONS, VIDEO_RATIOS } from './genOptions'
+import { capRefs, clampDuration, createGenerator, generate, nearestRatio } from './generate'
+import { VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
 import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
@@ -166,12 +166,12 @@ export function eachLine(refs: RefShape[], targets: RefShape[]): string {
   return `[Do this separately for each of attached items ${n(targets)}: one result per item, placed next to it${shared.length ? `, reusing attached items ${n(shared)} in every result` : ''}.]`
 }
 
-const STORY_SYSTEM = `Split a video idea into a storyboard. Reply with ONE JSON object and nothing else: {"scenes": [{"prompt": "<detailed English shot description with camera motion and sound>", "duration": ${DURATIONS.join('|')}}]}. Use as many scenes as the idea needs and keep characters and style consistent.`
+const storySystem = ([min, max]: [number, number]) => `Split a video idea into a storyboard. Reply with ONE JSON object and nothing else: {"scenes": [{"prompt": "<detailed English shot description with camera motion and sound>", "duration": <whole seconds from ${min} to ${max}>}]}. Use as many scenes as the idea needs and keep characters and style consistent.`
 
-export async function planStoryboard(idea: string): Promise<{ prompt: string; duration: number }[]> {
-  const scenes = parseJson(await ask(idea, STORY_SYSTEM, []))?.scenes
+export async function planStoryboard(idea: string, durations: [number, number]): Promise<{ prompt: string; duration: number }[]> {
+  const scenes = parseJson(await ask(idea, storySystem(durations), []))?.scenes
   if (!Array.isArray(scenes)) throw new Error(t('agent.smartStoryboardFailedPleaseTry'))
-  return scenes.filter((s) => s?.prompt).map((s) => ({ prompt: String(s.prompt), duration: DURATIONS.includes(Number(s.duration)) ? Number(s.duration) : DURATIONS[0] }))
+  return scenes.filter((s) => s?.prompt).map((s) => ({ prompt: String(s.prompt), duration: clampDuration(durations, Number(s.duration)) }))
 }
 
 export async function extractText(editor: Editor, shape: TLImageShape): Promise<string> {
