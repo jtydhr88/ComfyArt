@@ -15,6 +15,7 @@ import { loadWorkflowConfig } from './customWorkflows'
 import { loadActions } from './customActions'
 import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
+import { staleBuildAtom, watchStaleBuild } from './stale'
 import { takeHandoff } from './home/handoff'
 import { markDark, themeAtom } from './theme'
 import { registerGestures } from './gestures'
@@ -97,6 +98,8 @@ import { uuid } from './id'
 const CHANNEL = 'comfyart-projects'
 const TAB = uuid()
 const assetUrls = getAssetUrlsByImport()
+
+watchStaleBuild()
 const shapeUtils = [ArtboardShapeUtil, GeneratorShapeUtil, CommentShapeUtil, DoodleShapeUtil, TextShapeUtil, VectorShapeUtil, LottieShapeUtil, ModelShapeUtil, HtmlShapeUtil, AudioShapeUtil, MockupShapeUtil, GenBlockShapeUtil, QrShapeUtil, HoverVideoShapeUtil]
 const tools = [GestureSelectTool, CommentTool, DoodleTool, TextTool, VectorTool, PenTool]
 const getShapeVisibility = (shape: TLShape) => (shape.meta.hidden ? 'hidden' as const : 'inherit' as const)
@@ -143,6 +146,7 @@ export function App({ id }: { id: string }) {
   const setChat = (view: ChatView) => chatViewAtom.set(view)
   const [stale, setStale] = useState(false)
   const staleRef = useRef(false)
+  const staleBuild = useValue(staleBuildAtom)
   const dock = useValue(dockAtom)
   const dark = useValue('dark mode', () => editor?.user.getIsDarkMode() ?? false, [editor])
 
@@ -318,9 +322,9 @@ export function App({ id }: { id: string }) {
       {editor && <HistoryDialog editor={editor} projectId={id} onError={setError} />}
       {editor && <ExportDialog editor={editor} onError={setError} />}
       {editor && <AudioDialog editor={editor} onError={setError} />}
-      {stale && (
+      {(stale || staleBuild) && (
         <div className="ca-stale">
-          <span>{t('app.yourFileVersionIsOut')}</span>
+          <span>{t(stale ? 'app.yourFileVersionIsOut' : 'app.newVersion')}</span>
           <button type="button" className="ca-panel__primary" onClick={() => location.reload()}>{t('app.refresh')}</button>
         </div>
       )}

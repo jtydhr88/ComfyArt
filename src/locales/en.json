@@ -80,6 +80,7 @@
   "agentPicker.unavailable": "· Unavailable",
   "app.expandChat": "Expand chat",
   "app.page": "Page",
+  "app.newVersion": "ComfyArt was updated. Refresh to load the new version.",
   "app.refresh": "Refresh",
   "app.yourFileVersionIsOut": "Your file version is out of date. You may have this project open in another browser tab. Refresh to get the latest version.",
   "assetPicker.disabled": "Assets are disabled. Restart ComfyUI with --enable-assets",

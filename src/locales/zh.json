@@ -80,6 +80,7 @@
   "agentPicker.unavailable": "· 不可用",
   "app.expandChat": "展开对话区",
   "app.page": "页面",
+  "app.newVersion": "ComfyArt 有新版本了，刷新后即可使用。",
   "app.refresh": "刷新",
   "app.yourFileVersionIsOut": "您的文件版本已落后，您可能在其他浏览器标签页中打开了同一项目。请刷新获取最新版本。",
   "assetPicker.disabled": "素材库未开启，请用 --enable-assets 参数重启 ComfyUI",
