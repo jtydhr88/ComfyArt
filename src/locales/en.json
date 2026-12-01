@@ -300,6 +300,8 @@
   "common.removeBackground": "Remove Background",
   "common.save": "Save",
   "common.smudge": "Smudge",
+  "common.sourceMissing": "Source file missing",
+  "common.sourceMissingHint": "The file was moved or deleted.",
   "common.splitLayers": "Split Layers",
   "common.styleTransfer": "Style Transfer",
   "common.text": "Text",

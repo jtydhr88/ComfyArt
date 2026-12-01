@@ -32,6 +32,7 @@ import { ArtboardShapeUtil } from './shapes/ArtboardShape'
 import { GeneratorShapeUtil } from './shapes/GeneratorShape'
 import { MockupShapeUtil } from './shapes/MockupShape'
 import { HoverVideoShapeUtil } from './shapes/VideoShape'
+import { SourceImageShapeUtil } from './shapes/ImageShape'
 import { ActionPanel } from './ui/ActionPanel'
 import { ActionPick } from './ui/ActionPick'
 import { ActionsDialog } from './ui/ActionsDialog'
@@ -100,7 +101,7 @@ const TAB = uuid()
 const assetUrls = getAssetUrlsByImport()
 
 watchStaleBuild()
-const shapeUtils = [ArtboardShapeUtil, GeneratorShapeUtil, CommentShapeUtil, DoodleShapeUtil, TextShapeUtil, VectorShapeUtil, LottieShapeUtil, ModelShapeUtil, HtmlShapeUtil, AudioShapeUtil, MockupShapeUtil, GenBlockShapeUtil, QrShapeUtil, HoverVideoShapeUtil]
+const shapeUtils = [ArtboardShapeUtil, GeneratorShapeUtil, CommentShapeUtil, DoodleShapeUtil, TextShapeUtil, VectorShapeUtil, LottieShapeUtil, ModelShapeUtil, HtmlShapeUtil, AudioShapeUtil, MockupShapeUtil, GenBlockShapeUtil, QrShapeUtil, HoverVideoShapeUtil, SourceImageShapeUtil]
 const tools = [GestureSelectTool, CommentTool, DoodleTool, TextTool, VectorTool, PenTool]
 const getShapeVisibility = (shape: TLShape) => (shape.meta.hidden ? 'hidden' as const : 'inherit' as const)
 

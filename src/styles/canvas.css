@@ -278,3 +278,5 @@
 .ca-gen-card__stop:hover { color: var(--ca-error-text); }
 .ca-gen-card__stop:disabled { opacity: .5; cursor: default; color: var(--ca-text); }
 .ca-gen-card__stop svg { width: 100%; height: 100%; }
+.ca-missing { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; box-sizing: border-box; background: linear-gradient(var(--ca-field), var(--ca-field)), var(--ca-float); color: var(--ca-muted); font: 400 13px/18px var(--ca-font); text-align: center; pointer-events: none; }
+.ca-missing__title { color: var(--ca-text); font-weight: 600; }

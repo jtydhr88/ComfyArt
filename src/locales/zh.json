@@ -300,6 +300,8 @@
   "common.removeBackground": "去背景",
   "common.save": "保存",
   "common.smudge": "涂抹",
+  "common.sourceMissing": "源文件缺失",
+  "common.sourceMissingHint": "文件已被移动或删除。",
   "common.splitLayers": "图层拆分",
   "common.styleTransfer": "风格迁移",
   "common.text": "文字",

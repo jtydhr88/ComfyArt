@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { HTMLContainer, useEditor, useImageOrVideoAsset, useIsEditing, useValue, VideoShapeUtil, type TLVideoShape } from 'tldraw'
 
 import { isViewUrl, thumbSize, thumbUrl } from '../comfy'
+import { MissingSource, useSourceState } from './missingSource'
 
 export class HoverVideoShapeUtil extends VideoShapeUtil {
   override component(shape: TLVideoShape) {
@@ -17,6 +18,8 @@ function HoverVideo({ shape }: { shape: TLVideoShape }) {
   const size = useValue('video poster size', () => thumbSize(shape.props.w * editor.getEfficientZoomLevel() * editor.getInstanceState().devicePixelRatio) ?? 1024, [editor, shape.props.w])
   const { url } = useImageOrVideoAsset({ shapeId: shape.id, assetId: shape.props.assetId, width: shape.props.w })
   const playing = hovered || editing
+  const poster = url && isViewUrl(url) ? thumbUrl(url, size) : undefined
+  const source = useSourceState(url, poster)
 
   useEffect(() => {
     const v = video.current
@@ -29,20 +32,21 @@ function HoverVideo({ shape }: { shape: TLVideoShape }) {
     <HTMLContainer id={shape.id}>
       <div className="tl-counter-scaled">
         <div className="tl-video-container">
-          {url && (
+          {source === 'missing' && <MissingSource />}
+          {url && source !== 'missing' && (
             <video
               ref={video}
               key={url}
               className="tl-video"
               src={url}
-              poster={isViewUrl(url) ? thumbUrl(url, size) : undefined}
+              poster={source === 'ok' ? poster : undefined}
               width="100%"
               height="100%"
               draggable={false}
               playsInline
               muted
               loop
-              preload="none"
+              preload={source === 'ok' ? 'none' : 'metadata'}
               disableRemotePlayback
               disablePictureInPicture
               controls={editing}
