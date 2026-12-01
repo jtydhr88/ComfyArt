@@ -69,6 +69,7 @@ Open the project menu (top-left icon) → **Custom workflows**. Features are gro
 | Expand | `@image`, `@mask`, `@prompt` | | ComfyArt pads the image first; your workflow gets the padded image and the mask of the new area. |
 | Upscale | `@image` | | ComfyArt resizes the result to the chosen factor. The result node needs an `images` input. |
 | Remove background | `@image` | | |
+| AI vectorize | `@image` | | The result must be an SVG file, e.g. from Save SVG. |
 | Eraser | `@image`, `@mask` | | Also fills the background behind edited elements, split layers and moved objects. For move object the result node needs an `images` input. |
 | Creative upscale | `@image`, `@prompt` | `@strength` | `@image` gets the source at its own size. ComfyArt resizes the result to the factor you picked. The result node needs an `images` input. |
 | Multi-angle | `@image`, `@prompt` | | The prompt is a camera description such as `<qma> front-right quarter view eye-level shot medium shot`. |

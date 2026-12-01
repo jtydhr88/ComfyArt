@@ -24,7 +24,7 @@
 - **画布**：多页面；画板支持尺寸预设、填充、描边和圆角、自动布局；图层面板可拖动、重命名、范围选择；评论可以直接执行修改，或连同圈出的区域发给 Agent；快照历史；导出 PNG、JPG、PDF 和可编辑的 PPTX。
 - **文字和矢量**：富文本（同一个文本框里混用字体、字号、颜色、粗体、斜体、下划线）；字体选择器分品牌、常用和本机字体；纯色、线性、径向和图片填充，色标支持透明度，支持混合模式；钢笔工具和节点编辑；布尔运算（合并、减去、相交、排除）。
 - **生成**：按真实像素尺寸出现的图像生成器，五个本地图像模型，参考图和结构模式，配色和底图；视频支持文生视频、首尾帧、最多 9 张参考图和分镜，5 到 15 秒，768p 或 1080p。
-- **图片工具**：快捷编辑、放大、去背景、橡皮、带平台预设的裁剪、翻转旋转、非破坏性调整、局部重绘、移动对象、多角度、扩图、图层拆分、编辑文字、风格迁移、矢量化。
+- **图片工具**：快捷编辑、放大、去背景、橡皮、带平台预设的裁剪、翻转旋转、非破坏性调整、局部重绘、移动对象、多角度、扩图、图层拆分、编辑文字、风格迁移、矢量化（快速描摹或 AI 矢量化）。
 - **编辑元素**：把一张成品海报还原成可编辑的画板（OCR 文字图层、抠出的产品和 logo、干净的背景），改完再重新渲染。
 - **样机**：把设计印到产品照片上，实时贴合褶皱和光影，然后烘焙成图片或用 AI 融合。
 - **音频和 3D**：配乐、配音（支持声音克隆）和音效，以可播放的卡片放在画布上；图片转带贴图的 3D 模型。
@@ -83,6 +83,7 @@ Claude Code、Codex、Gemini CLI、Qwen Code、Cursor、VS Code、Claude Desktop
 | 语音输入 | `transcribe-gemma4` | `gemma4_e4b_it_fp8_scaled.safetensors`（text_encoders） |
 | 放大 | `upscale-ultrasharp-4x` | `4x-UltraSharp.pth`（upscale_models） |
 | 去背景 | `cutout-birefnet` | `birefnet.safetensors`（background_removal） |
+| AI 矢量化 | `vectorize-unlimited-svg` | [ComfyUI-UnlimitedSVG](https://github.com/jtydhr88/ComfyUI-UnlimitedSVG)、[`unlimited_svg.safetensors`](https://huggingface.co/jtydhr88/Unlimited-SVG-ComfyUI)（text_encoders） |
 | 橡皮工具 | `erase-lama` | [comfyui-inpaint-nodes](https://github.com/Acly/comfyui-inpaint-nodes)、`big-lama.pt` |
 | 多角度 | `multiangle-qwen-image-2.1` | 上面的 Qwen Image 2.1 三个文件，外加 [`qwen-image-2.1-qma-camera-angles.safetensors`](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles)（loras） |
 | 图层拆分 | `layers-qwen-image-layered` | `qwen_image_layered_bf16.safetensors`、`qwen_image_layered_vae.safetensors`、`qwen_2.5_vl_7b_fp8_scaled.safetensors` |

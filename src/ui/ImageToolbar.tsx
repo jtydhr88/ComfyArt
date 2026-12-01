@@ -206,7 +206,14 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
     { id: 'adjust', icon: Icons.adjust, label: t('common.adjust'), run: mode$('adjust') },
     { id: 'effects', icon: Icons.effects, label: t('common.effects'), run: mode$('effects') },
     { id: 'smudge', icon: Icons.doodle, label: t('common.smudge'), run: mode$('smudge') },
-    { id: 'vectorize', icon: Icons.polygon, label: t('imageToolbar.vectorize'), run: () => void vectorize(editor, shape).catch((e) => onError(String(e))) },
+    {
+      id: 'vectorize', icon: Icons.polygon, label: t('imageToolbar.vectorize'), menu: (
+        <div className="ca-menu">
+          <Item icon={Icons.polygon} label={t('imageToolbar.quickTrace')} onClick={close(() => void vectorize(editor, shape).catch((e) => onError(String(e))))} />
+          <Item icon={Icons.polygon} label={t('imageToolbar.aiVectorize')} onClick={close(() => actions.vectorize(editor, shape, onError))} />
+        </div>
+      ),
+    },
     { id: 'elements', icon: Icons.textTool, label: t('imageToolbar.editElements'), run: () => editElements(editor, shape, onError) },
     { id: 'mockup', icon: Icons.box, label: t('mockup.title'), run: () => createMockup(editor, shape, onError) },
     {

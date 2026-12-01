@@ -1,7 +1,7 @@
 import { titleTags, type PromptGraph, type RefKind } from './comfy'
 import { t } from './i18n'
 
-export type CustomAction = 'generate' | 'edit' | 'style' | 'inpaint' | 'expand' | 'upscale' | 'cutout' | 'erase' | 'angles' | 'layers' | 'video' | 'animate' | 'creativeUpscale' | 'refVideo' | 'motion' | 'lipsync' | 'extend' | 'videoUpscale' | 'videoCutout' | 'model3d' | 'views' | 'music' | 'speech' | 'clone' | 'sfx'
+export type CustomAction = 'generate' | 'edit' | 'style' | 'inpaint' | 'expand' | 'upscale' | 'cutout' | 'vectorize' | 'erase' | 'angles' | 'layers' | 'video' | 'animate' | 'creativeUpscale' | 'refVideo' | 'motion' | 'lipsync' | 'extend' | 'videoUpscale' | 'videoCutout' | 'model3d' | 'views' | 'music' | 'speech' | 'clone' | 'sfx'
 type SlotMarker = 'image' | 'image2' | 'image3' | 'image4' | 'image5' | 'image6' | 'image7' | 'image8' | 'image9' | 'video' | 'video2' | 'video3' | 'audio' | 'audio2' | 'audio3'
 export type Marker = SlotMarker | 'base' | 'front' | 'left' | 'back' | 'right' | 'mask' | 'last' | 'prompt' | 'lyrics' | 'size' | 'width' | 'height' | 'count' | 'seconds' | 'strength' | 'unet' | 'save'
 
@@ -19,6 +19,7 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
   { id: 'upscale', group: 'tools', required: ['image'], optional: [], needsImages: true, note: 'ComfyArt resizes the result to the factor the user picked, so @save needs an images input.' },
   { id: 'creativeUpscale', group: 'tools', required: ['image', 'prompt'], optional: ['strength'], needsImages: true, note: 'Upscale with added detail. @image receives the source at its own size, @prompt the detail description and @strength the amount of change from 0 to 1. ComfyArt resizes the result to the factor the user picked, so @save needs an images input.' },
   { id: 'cutout', group: 'tools', required: ['image'], optional: [], note: 'Background removal. The result should keep an alpha channel.' },
+  { id: 'vectorize', group: 'tools', required: ['image'], optional: [], note: 'AI vectorize. The result must be an SVG file, e.g. from Save SVG.' },
   { id: 'erase', group: 'tools', required: ['image', 'mask'], optional: [], note: 'Object removal, also used to fill the background behind edited elements, split layers and moved objects. For move object ComfyArt grows the mask and pastes the object at its new place, so @save needs an images input there. @mask is the area to remove (white = remove).' },
   { id: 'layers', group: 'tools', required: ['image'], optional: ['prompt', 'count'], note: '@count receives the number of layers. The result is several RGBA images.' },
   { id: 'video', group: 'video', required: ['prompt', 'size'], optional: ['image', 'last', 'seconds'], note: 'Replaces the built-in model in the video generator\'s first/last frame mode and in the storyboard. A first or last frame given to a workflow without @image / @last is an error. In a storyboard each scene runs the workflow once and the clips are joined, so @save needs a video input. With @image, each scene starts from the last frame of the one before and the first scene needs a first frame; without @image the scenes are independent.' },

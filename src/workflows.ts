@@ -64,6 +64,14 @@ export async function cutoutGraph(image: string): Promise<Built> {
   return { graph: g, result: id.save }
 }
 
+export async function vectorizeGraph(image: string): Promise<Built> {
+  const custom = await customGraph('vectorize', { image })
+  if (custom) return custom
+  const { graph: g, id } = await loadNamed('vectorize-unlimited-svg.api.json', 'image', 'save')
+  g[id.image].inputs.image = image
+  return { graph: g, result: id.save }
+}
+
 export async function eraseGraph(image: string, mask: string): Promise<Built> {
   const custom = await customGraph('erase', { image, mask })
   if (custom) return custom

@@ -74,6 +74,10 @@ After a split, the background is the original image with every split layer erase
 ## Text, vectors and info
 
 - **Extract Text** copies the text in an image (OCR with the local model or the Agent).
-- **Vectorize** traces the image into an SVG. The canvas shows it as a bitmap rendered for the current zoom so it stays fast; downloads and exports keep the full SVG.
+- **Vectorize** turns the image into an SVG placed next to it, in two ways:
+  - **Quick Trace** traces the color areas in the browser in a moment. Best for logos, icons and flat art.
+  - **AI Vectorize** redraws the image with Unlimited SVG as a structured SVG: text stays real text, shapes become named paths and circles in groups, ready to edit in a vector editor. A run takes a few minutes and shows progress on the card.
+
+  The canvas shows the SVG as a bitmap rendered for the current zoom so it stays fast; downloads and exports keep the full SVG.
 - **Generation Info** shows the prompt, model and settings; **Copy Prompt**, **Remix** (same prompt, new seed) and **Regenerate** are next to it.
 - **View Larger** opens the preview lightbox; **Export** saves PNG, JPG or PDF.

@@ -219,7 +219,9 @@ const HANDLERS: Record<string, Handler> = {
     return started(editor, actions.moveTarget(editor, imageOf(editor, args.id), target, Number(args.dx) || 0, Number(args.dy) || 0, onError))
   },
   style_transfer: (editor, args, onError) => started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), args.ref ? refUrls(editor, [args.ref])[0] : null, onError)),
-  vectorize_image: async (editor, args) => ({ id: await vectorize(editor, imageOf(editor, args.id)) }),
+  vectorize_image: async (editor, args, onError) => (args.mode === 'ai'
+    ? started(editor, actions.vectorize(editor, imageOf(editor, args.id), onError))
+    : { id: await vectorize(editor, imageOf(editor, args.id)) }),
   extend_video: (editor, args, onError) => started(editor, actions.extendVideo(editor, videoOf(editor, args.id), String(args.prompt), DURATIONS.includes(args.duration) ? args.duration : DURATIONS[0], onError)),
   upscale_video: (editor, args, onError) => {
     const long = (VIDEO_TARGETS.find(([label]) => label === args.target) ?? VIDEO_TARGETS[0])[1]

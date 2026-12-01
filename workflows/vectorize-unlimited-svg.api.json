@@ -1,0 +1,56 @@
+{
+  "1": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "example.png"
+    },
+    "_meta": {
+      "title": "@image"
+    }
+  },
+  "2": {
+    "class_type": "UnlimitedSVGLoader",
+    "inputs": {
+      "model_name": "unlimited_svg.safetensors"
+    },
+    "_meta": {
+      "title": "Load Unlimited SVG Model"
+    }
+  },
+  "3": {
+    "class_type": "UnlimitedSVGImageToSVG",
+    "inputs": {
+      "image": [
+        "1",
+        0
+      ],
+      "clip": [
+        "2",
+        0
+      ],
+      "mask": [
+        "1",
+        1
+      ],
+      "max_length": 30000,
+      "temperature": 0,
+      "seed": 0
+    },
+    "_meta": {
+      "title": "@svg"
+    }
+  },
+  "4": {
+    "class_type": "SaveSVGNode",
+    "inputs": {
+      "svg": [
+        "3",
+        0
+      ],
+      "filename_prefix": "comfyart/vectorize"
+    },
+    "_meta": {
+      "title": "@save"
+    }
+  }
+}

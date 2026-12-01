@@ -143,9 +143,11 @@ SPECS: dict[str, dict] = {
         "shape id or URL whose style to copy.",
         {"id": _ID, "style": {"type": "string"}, "ref": {"type": "string"}}, ["id"], approval="风格迁移"),
     "vectorize_image": _tool(
-        "Trace an image shape into an SVG vector image placed next to it (best for logos, icons, flat "
-        "art). Returns the new shape id at once.",
-        {"id": _ID}, ["id"], timeout=SLOW_S),
+        "Turn an image shape into an SVG vector image placed next to it. mode trace (default) traces "
+        "color areas in the browser (best for logos, icons, flat art) and returns the new shape id at "
+        "once. mode ai redraws it with a model as a structured SVG with real text, paths and shapes "
+        "(takes minutes) and returns ids for wait_generation.",
+        {"id": _ID, "mode": {"type": "string", "enum": ["trace", "ai"]}}, ["id"], timeout=SLOW_S),
     "upscale_video": _tool(
         "Upscale a video shape to target 1080p, 2K or 4K (long side).",
         {"id": _ID, "target": {"type": "string", "enum": ["1080p", "2K", "4K"]}}, ["id"], approval="视频放大"),

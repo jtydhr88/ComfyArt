@@ -69,6 +69,7 @@ ComfyArt 自带的工作流（`custom_nodes/ComfyArt/workflows/`）也是这样�
 | 扩展 | `@image`、`@mask`、`@prompt` | | ComfyArt 先扩好边，你的工作流收到的是扩边后的图和新区域的遮罩。 |
 | 放大 | `@image` | | ComfyArt 会把结果缩放到选定的倍数。结果节点需要有 `images` 输入。 |
 | 去背景 | `@image` | | |
+| AI 矢量化 | `@image` | | 结果要是 SVG 文件，比如用 Save SVG 节点保存。 |
 | 橡皮 | `@image`、`@mask` | | 编辑元素、图层拆分和移动对象时补背景也用它。用于移动对象时，结果节点需要有 `images` 输入。 |
 | 增强细节放大 | `@image`、`@prompt` | `@strength` | `@image` 接收原尺寸的图。ComfyArt 会把结果缩放到你选的倍数。结果节点需要有 `images` 输入。 |
 | 多角度 | `@image`、`@prompt` | | 提示词是视角描述，比如 `<qma> front-right quarter view eye-level shot medium shot`。 |

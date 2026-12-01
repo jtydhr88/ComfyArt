@@ -41,6 +41,7 @@ Qwen Image 2512 用 **ComfyArt Precise UNET Loader** 节点加载。ComfyUI 的 
 | 放大、视频放大 | `4x-UltraSharp.pth` | `upscale_models` |
 | 去背景 | `birefnet.safetensors` | `background_removal` |
 | 橡皮、移动对象、图层拆分的背景补全 | `big-lama.pt`，需要 [comfyui-inpaint-nodes](https://github.com/Acly/comfyui-inpaint-nodes) | `inpaint` |
+| AI 矢量化 | `unlimited_svg.safetensors`，从 [Hugging Face](https://huggingface.co/jtydhr88/Unlimited-SVG-ComfyUI) 下载，需要 [ComfyUI-UnlimitedSVG](https://github.com/jtydhr88/ComfyUI-UnlimitedSVG)（ComfyUI Manager 里搜 `comfyui-unlimitedsvg`） | `text_encoders` |
 | 智能选择（局部重绘、移动对象、自定义拆分） | `sam3.1_multiplex_fp16.safetensors` | `checkpoints` |
 | 多角度 | [`qwen-image-2.1-qma-camera-angles`](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles)，另需 Qwen Image 2.1 的模型文件 | `loras` |
 | 图层拆分 | `qwen_image_layered_bf16`（`diffusion_models`）、`qwen_image_layered_vae`（`vae`）、`qwen_2.5_vl_7b_fp8_scaled`（`text_encoders`） | |

@@ -5,7 +5,7 @@ import { queuePrompt, uploadImage, viewUrl, waitForImages } from './comfy'
 import type { CommentShape } from './shapes/CommentShape'
 import { resultsAtom, spawnHolder, startJob, type ErrorSink, type MediaKind } from './jobs'
 import { notify } from './notices'
-import { annotated, anglesGraph, creativeUpscaleGraph, cutoutGraph, editGraph, eraseGraph, expandGraph, layersGraph, moveGraph, samGraph, styleGraph, touchGraph, upscaleGraph, type Built, type Crop } from './workflows'
+import { annotated, anglesGraph, creativeUpscaleGraph, cutoutGraph, editGraph, eraseGraph, expandGraph, layersGraph, moveGraph, samGraph, styleGraph, touchGraph, upscaleGraph, vectorizeGraph, type Built, type Crop } from './workflows'
 import { animateGraph, cutoutVideoGraph, extendGraph, upscaleVideoGraph } from './videoGraphs'
 import { t } from './i18n'
 import type { Edit } from './videoEdit'
@@ -53,6 +53,9 @@ export const creativeUpscale = (e: Editor, s: TLImageShape, factor: number, styl
 
 export const cutout = (e: Editor, s: TLImageShape, err: ErrorSink) =>
   run(e, s, t('common.removeBackground'), err, (src) => cutoutGraph(src.image))
+
+export const vectorize = (e: Editor, s: TLImageShape, err: ErrorSink) =>
+  run(e, s, t('imageToolbar.vectorize'), err, (src) => vectorizeGraph(src.image))
 
 export const quickEdit = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink) =>
   run(e, s, t('common.quickEdit'), err, (src) => editGraph(src.image, prompt))

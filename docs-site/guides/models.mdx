@@ -41,6 +41,7 @@ Qwen Image 2512 is loaded with the **ComfyArt Precise UNET Loader** node. ComfyU
 | Upscale, video upscale | `4x-UltraSharp.pth` | `upscale_models` |
 | Remove background | `birefnet.safetensors` | `background_removal` |
 | Eraser, move object, split layers background fill | `big-lama.pt`, needs [comfyui-inpaint-nodes](https://github.com/Acly/comfyui-inpaint-nodes) | `inpaint` |
+| AI vectorize | `unlimited_svg.safetensors` from [Hugging Face](https://huggingface.co/jtydhr88/Unlimited-SVG-ComfyUI), needs [ComfyUI-UnlimitedSVG](https://github.com/jtydhr88/ComfyUI-UnlimitedSVG) (`comfyui-unlimitedsvg` in ComfyUI Manager) | `text_encoders` |
 | Smart select (inpaint, move object, custom split) | `sam3.1_multiplex_fp16.safetensors` | `checkpoints` |
 | Multi-angle | [`qwen-image-2.1-qma-camera-angles`](https://huggingface.co/gribbliest/qwen-image-2.1-qma-camera-angles), on top of the Qwen Image 2.1 files | `loras` |
 | Split layers | `qwen_image_layered_bf16` (`diffusion_models`), `qwen_image_layered_vae` (`vae`), `qwen_2.5_vl_7b_fp8_scaled` (`text_encoders`) | |
