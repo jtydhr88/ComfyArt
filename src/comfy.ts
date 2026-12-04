@@ -1,5 +1,6 @@
 import { readLocal } from './localPrefs'
 import { t } from './i18n'
+import { progressAtom } from './progress'
 import { CLIENT_ID, onComfyEvent } from './ws'
 
 const POLL_MS = 1500
@@ -264,6 +265,7 @@ export async function waitForOutput<T>(promptId: string, node: string, pick: (ou
       const value = hist.outputs?.[node] ? pick(hist.outputs[node]) : null
       if (value) return value
       if (hist.status?.completed || hist.status?.status_str === 'error') throw new Error(t('jobs.noOutput'))
+      if (typeof hist.status?.progress === 'number' && !(promptId in progressAtom.get())) progressAtom.update((all) => ({ ...all, [promptId]: { value: hist.status.progress, max: 1 } }))
     } else if (await inQueue(promptId)) {
       misses = 0
     } else if (++misses >= 2) {

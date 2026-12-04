@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 
+import aiohttp
 import folder_paths
 import pytest
 from aiohttp import web
@@ -14,7 +15,7 @@ UNETS = ["qwen/qwen_image_2512_fp8_e4m3fn.safetensors", "z_image_turbo_bf16.safe
 
 
 def fake_comfy(classes: dict):
-    state = {"pending": [], "running": [], "history": {}, "prompts": [], "uploads": [], "posts": [], "sockets": []}
+    state = {"pending": [], "running": [], "history": {}, "prompts": [], "uploads": [], "posts": [], "sockets": [], "info_calls": 0, "stall": 0}
 
     async def queue(request: web.Request):
         if request.method == "POST":
@@ -24,6 +25,8 @@ def fake_comfy(classes: dict):
 
     async def object_info(request: web.Request):
         name = request.match_info["cls"]
+        state["info_calls"] += 1
+        await asyncio.sleep(state["stall"])
         return web.json_response({name: classes[name]} if name in classes else {})
 
     async def upload(request: web.Request):
@@ -94,6 +97,7 @@ GRAPH = {
 @pytest.fixture
 async def comfies(monkeypatch, fresh_user_dir):
     servers = []
+    remote._node_infos.clear()
 
     async def start(classes):
         app, state = fake_comfy(classes)
@@ -246,3 +250,64 @@ async def test_unknown_instance_is_a_clear_error(bot_client, comfies):
     res = await bot_client.get("/comfyart/remote/history/gone/p1")
     assert res.status == 404
     assert "no longer registered" in (await res.json())["error"]["message"]
+
+
+async def test_auto_reuses_node_definitions_and_keeps_a_busy_instance_in_the_running(bot_client, comfies, monkeypatch):
+    start, local = comfies
+    local["pending"] = ["x", "y", "z"]
+    addr, idle = await start({**COMMON, "ComfyArtPreciseUNETLoader": UNET})
+    await add(bot_client, addr, "idle")
+    res = await bot_client.post("/comfyart/remote/prompt", json={"prompt": GRAPH, "client_id": "c1"})
+    assert (await res.json())["instance"] == "idle"
+    asked = idle["info_calls"]
+    res = await bot_client.post("/comfyart/remote/prompt", json={"prompt": GRAPH, "client_id": "c1"})
+    assert (await res.json())["instance"] == "idle"
+    assert idle["info_calls"] == asked
+    monkeypatch.setattr(remote, "INFO_TTL_S", 0)
+    monkeypatch.setattr(remote, "DISPATCH", aiohttp.ClientTimeout(total=0.3, sock_connect=0.2))
+    idle["stall"] = 0.6
+    res = await bot_client.post("/comfyart/remote/prompt", json={"prompt": GRAPH, "client_id": "c1"})
+    assert (await res.json())["instance"] == "idle"
+
+
+async def test_history_of_a_running_job_carries_the_latest_progress(bot_client, comfies):
+    start, _ = comfies
+    addr, state = await start({**COMMON, "ComfyArtPreciseUNETLoader": UNET})
+    inst = await add(bot_client, addr, "spark")
+    await bot_client.post("/comfyart/remote/prompt", json={"prompt": GRAPH, "target": inst["id"], "client_id": "c1"})
+    pid = f"srv:{inst['id']}:p1"
+    state["pending"], state["running"] = [], ["p1"]
+    for _ in range(50):
+        if pid in remote._progress_seen:
+            break
+        await asyncio.sleep(0.02)
+    status = (await (await bot_client.get(f"/comfyart/remote/history/{inst['id']}/p1")).json())[pid]["status"]
+    assert status == {"completed": False, "status_str": "running", "messages": [], "progress": 0.25}
+
+
+async def test_progress_relay_reconnects_while_the_job_is_still_queued(bot_client, comfies, monkeypatch):
+    monkeypatch.setattr(remote, "RELAY_RETRY_S", 0.01)
+    start, _ = comfies
+    addr, state = await start({**COMMON, "ComfyArtPreciseUNETLoader": UNET})
+    inst = await add(bot_client, addr, "spark")
+    await bot_client.post("/comfyart/remote/prompt", json={"prompt": GRAPH, "target": inst["id"], "client_id": "c1"})
+    await state["sockets"][0].close()
+    for _ in range(100):
+        if len(state["sockets"]) > 1:
+            break
+        await asyncio.sleep(0.02)
+    assert len(state["sockets"]) == 2
+    await state["sockets"][1].send_json({"type": "progress", "data": {"prompt_id": "p1", "value": 6, "max": 8}})
+    for _ in range(50):
+        if any(e == "progress" and d.get("value") == 6 for e, d in SENT):
+            break
+        await asyncio.sleep(0.02)
+    assert ("progress", {"prompt_id": f"srv:{inst['id']}:p1", "value": 6, "max": 8}) in SENT
+    state["pending"] = []
+    await state["sockets"][1].close()
+    for _ in range(100):
+        if not remote._relays:
+            break
+        await asyncio.sleep(0.02)
+    assert not remote._relays
+    assert f"srv:{inst['id']}:p1" not in remote._progress_seen

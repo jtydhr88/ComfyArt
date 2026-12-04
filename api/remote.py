@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import time
 import uuid
 from urllib.parse import quote, urlencode
 
@@ -18,11 +19,17 @@ from .cloud import ANNOTATED
 
 PROBE = aiohttp.ClientTimeout(total=5, sock_connect=1)
 TRANSFER = aiohttp.ClientTimeout(total=None, sock_connect=5, sock_read=120)
-RELAY_S = 3600
+DISPATCH = aiohttp.ClientTimeout(total=15, sock_connect=1)
+RELAY_S = 86400
+RELAY_RETRY_S = 5
+RELAY_RETRIES = 12
+INFO_TTL_S = 300
 PREFIX = "srv:"
 
 _dispatch = asyncio.Lock()
 _relays: set[asyncio.Task] = set()
+_node_infos: dict[tuple[str, str], tuple[float, dict | None]] = {}
+_progress_seen: dict[str, float] = {}
 
 
 def _fail(cls: type[web.HTTPException], message: str) -> web.HTTPException:
@@ -134,12 +141,23 @@ def _options(spec) -> list | None:
     return None
 
 
-async def _node_info(session: aiohttp.ClientSession, inst: dict, graph: dict) -> dict:
+async def _node_info(session: aiohttp.ClientSession, inst: dict, graph: dict, fresh: bool = True) -> dict:
     classes = sorted({n["class_type"] for n in graph.values()})
 
     async def one(class_type: str):
-        async with session.get(f"{_base(inst)}/object_info/{quote(class_type)}") as res:
-            return (await res.json()).get(class_type) if res.ok else None
+        key = (_base(inst), class_type)
+        known = _node_infos.get(key)
+        if known and not fresh and time.monotonic() - known[0] < INFO_TTL_S:
+            return known[1]
+        try:
+            async with session.get(f"{_base(inst)}/object_info/{quote(class_type)}") as res:
+                info = (await res.json()).get(class_type) if res.ok else None
+        except asyncio.TimeoutError:
+            if known is None or fresh:
+                raise
+            return known[1]
+        _node_infos[key] = (time.monotonic(), info)
+        return info
 
     found = await asyncio.gather(*(one(c) for c in classes))
     return {c: info for c, info in zip(classes, found) if info}
@@ -172,7 +190,9 @@ def _fit(graph: dict, info: dict) -> tuple[dict, list[str]]:
 async def _candidate(session: aiohttp.ClientSession, inst: dict, graph: dict):
     try:
         load = await _load(session, inst)
-        fitted, missing = _fit(graph, await _node_info(session, inst, graph))
+        fitted, missing = _fit(graph, await _node_info(session, inst, graph, fresh=False))
+        if missing:
+            fitted, missing = _fit(graph, await _node_info(session, inst, graph))
     except (aiohttp.ClientError, asyncio.TimeoutError, ValueError) as e:
         logging.info("[ComfyArt] skipping %s for dispatch: %s", inst["label"], e)
         return None
@@ -181,7 +201,7 @@ async def _candidate(session: aiohttp.ClientSession, inst: dict, graph: dict):
 
 async def _pick(graph: dict) -> tuple[dict, dict]:
     targets = [_local(), *(i for i in list_instances() if i["enabled"])]
-    async with _session(PROBE) as session:
+    async with _session(DISPATCH) as session:
         found = [c for c in await asyncio.gather(*(_candidate(session, t, graph) for t in targets)) if c]
     fits = [c for c in found if not c[3]]
     if fits:
@@ -221,7 +241,7 @@ async def _upload_inputs(session: aiohttp.ClientSession, inst: dict, graph: dict
             node["inputs"][name] = uploaded.get(value, value)
 
 
-async def _forward_progress(ws: aiohttp.ClientWebSocketResponse, inst: dict, remote: asyncio.Future) -> None:
+async def _forward_progress(ws: aiohttp.ClientWebSocketResponse, inst: dict, remote: asyncio.Future) -> bool:
     remote_id = await remote
     prompt_id = f"{PREFIX}{inst['id']}:{remote_id}"
     async for msg in ws:
@@ -232,25 +252,53 @@ async def _forward_progress(ws: aiohttp.ClientWebSocketResponse, inst: dict, rem
         if not isinstance(data, dict) or data.get("prompt_id") != remote_id:
             continue
         if event.get("type") == "progress":
+            if data.get("max"):
+                _progress_seen[prompt_id] = data.get("value", 0) / data["max"]
             PromptServer.instance.send_sync("progress", {"prompt_id": prompt_id, "value": data.get("value", 0), "max": data.get("max", 0)})
         elif event.get("type") in ("execution_success", "execution_error", "execution_interrupted"):
+            return True
+    return False
+
+
+async def _still_queued(session: aiohttp.ClientSession, inst: dict, remote_id: str) -> bool:
+    for _ in range(RELAY_RETRIES):
+        await asyncio.sleep(RELAY_RETRY_S)
+        try:
+            async with session.get(f"{_base(inst)}/queue", timeout=PROBE) as res:
+                return _queued(await res.json(), remote_id)
+        except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+            continue
+    return False
+
+
+async def _follow(session: aiohttp.ClientSession, inst: dict, client_id: str, connected: asyncio.Future, remote: asyncio.Future) -> None:
+    url = f"{_base(inst).replace('http', 'ws', 1)}/ws?clientId={client_id}"
+    while True:
+        try:
+            ws = await session.ws_connect(url, heartbeat=30)
+        except aiohttp.ClientError as e:
+            logging.info("[ComfyArt] no progress from %s: %s", inst["label"], e)
+            ws = None
+        finally:
+            if not connected.done():
+                connected.set_result(None)
+        if ws is not None:
+            async with ws:
+                if await _forward_progress(ws, inst, remote):
+                    return
+        if not await _still_queued(session, inst, await remote):
             return
 
 
 async def _relay(inst: dict, client_id: str, connected: asyncio.Future, remote: asyncio.Future) -> None:
-    async with _session(TRANSFER) as session:
-        try:
-            ws = await session.ws_connect(f"{_base(inst).replace('http', 'ws', 1)}/ws?clientId={client_id}", heartbeat=30)
-        except aiohttp.ClientError as e:
-            logging.info("[ComfyArt] no progress from %s: %s", inst["label"], e)
-            return
-        finally:
-            connected.set_result(None)
-        async with ws:
-            try:
-                await asyncio.wait_for(_forward_progress(ws, inst, remote), RELAY_S)
-            except asyncio.TimeoutError:
-                pass
+    try:
+        async with _session(TRANSFER) as session:
+            await asyncio.wait_for(_follow(session, inst, client_id, connected, remote), RELAY_S)
+    except asyncio.TimeoutError:
+        pass
+    finally:
+        if remote.done() and not remote.cancelled():
+            _progress_seen.pop(f"{PREFIX}{inst['id']}:{remote.result()}", None)
 
 
 async def _submit_remote(inst: dict, graph: dict) -> web.Response:
@@ -276,6 +324,7 @@ async def _submit_remote(inst: dict, graph: dict) -> web.Response:
         relay.cancel()
         return web.json_response(body, status=res.status)
     remote.set_result(body["prompt_id"])
+    relay.set_name(f"{PREFIX}{inst['id']}:{body['prompt_id']}")
     return web.json_response({"prompt_id": f"{PREFIX}{inst['id']}:{body['prompt_id']}", "instance": inst["label"]})
 
 
@@ -354,7 +403,10 @@ async def remote_history(request: web.Request) -> web.Response:
                     queue = await res.json()
                 if not _queued(queue, remote_id):
                     return web.json_response({})
-                return web.json_response({prompt_id: {"status": {"completed": False, "status_str": "running", "messages": []}, "outputs": {}}})
+                status: dict = {"completed": False, "status_str": "running", "messages": []}
+                if prompt_id in _progress_seen:
+                    status["progress"] = _progress_seen[prompt_id]
+                return web.json_response({prompt_id: {"status": status, "outputs": {}}})
             outputs: dict = {}
             for node_id, out in (entry.get("outputs") or {}).items():
                 outputs[node_id] = {}
@@ -378,4 +430,7 @@ async def remote_cancel(request: web.Request) -> web.Response:
             await session.post(f"{_base(inst)}/interrupt", json={"prompt_id": remote_id})
         elif _queued(queue, remote_id):
             await session.post(f"{_base(inst)}/queue", json={"delete": [remote_id]})
+            for relay in _relays:
+                if relay.get_name() == f"{PREFIX}{inst['id']}:{remote_id}":
+                    relay.cancel()
     return web.json_response({})
