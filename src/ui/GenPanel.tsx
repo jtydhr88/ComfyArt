@@ -5,7 +5,7 @@ import { cloudMode, refKind, thumbUrl, uploadImage, validTarget, viewUrl } from 
 import { planStoryboard } from '../agent'
 import { baseOf, colorsOf, durationRangeOf, firstFrameOf, generate, isMediaRefs, lastFrameOf, motionOf, refSlotsOf, refsOf, refTag, runOnOf, scenesOf, speechOf, targetSize, videoModeOf, type VideoMode } from '../generate'
 import { canvasPickAtom, fillTarget, maxRefsOf, type Target } from '../genInputs'
-import { slotColor } from '../mentions'
+import { KIND_COLORS } from '../mentions'
 import { itemImages, libraryAtom } from '../library'
 import { DEFAULT_STRENGTH, modeOf, modesFor, refControlsOf, refModeFor, refModesOf, refStrengthsOf, usableRefs } from '../refModes'
 import { RefControls } from './RefControls'
@@ -249,7 +249,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
           >
             <RefMedia src={src} />
             {slots?.[refKind(src)].includes(src) && (
-              <span className="ca-gen__refnum" style={{ background: slotColor(slots[refKind(src)].indexOf(src) + 1) }}>{refTag(refKind(src), slots[refKind(src)].indexOf(src) + 1)}</span>
+              <span className="ca-gen__refnum" style={{ background: KIND_COLORS[refKind(src)] }}>{refTag(refKind(src), slots[refKind(src)].indexOf(src) + 1)}</span>
             )}
             <button type="button" title={t('common.remove')} onClick={() => setRefs(refs.filter((x) => x !== src))}>{Icons.close}</button>
             {!video && !available.length && <span className="ca-gen__refmode">{t('genPanel.refUnused')}</span>}

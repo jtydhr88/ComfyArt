@@ -14,9 +14,7 @@ export function normalizeMentions(text: string): string {
   return text.replace(RAW_RE, (_m, word: string, digits: string) => `@${RAW_KIND[word.toLowerCase()]}_${Number(digits.replace(/[０-９]/g, (d) => String(d.charCodeAt(0) - 0xff10)))}`)
 }
 
-const SLOT_COLORS = ['#60A5FA', '#FB923C', '#4ADE80', '#F472B6', '#A78BFA', '#22D3EE', '#FACC15', '#F87171']
-
-export const slotColor = (n: number) => SLOT_COLORS[(n - 1) % SLOT_COLORS.length]
+export const KIND_COLORS: Record<RefKind, string> = { image: '#60A5FA', video: '#A78BFA', audio: '#4ADE80' }
 
 const MINIMAX_TAGS: Record<RefKind, string> = { image: 'Picture', video: 'Video', audio: 'Audio' }
 

@@ -4,7 +4,7 @@ import { Placeholder } from '@tiptap/extensions'
 import { Fragment, Slice, type Node as PMNode } from '@tiptap/pm/model'
 import { Plugin } from '@tiptap/pm/state'
 import { Decoration, DecorationSet } from '@tiptap/pm/view'
-import { EditorContent, useEditor, type JSONContent } from '@tiptap/react'
+import { EditorContent, NodeViewWrapper, ReactNodeViewRenderer, useEditor, type JSONContent, type ReactNodeViewProps } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import { findSuggestionMatch, type SuggestionProps } from '@tiptap/suggestion'
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
@@ -12,7 +12,7 @@ import { createPortal } from 'react-dom'
 
 import { refKind, type RefKind } from '../comfy'
 import { refTag } from '../generate'
-import { MENTION_RE, normalizeMentions, REF_KINDS, slotColor, type RefSlots } from '../mentions'
+import { KIND_COLORS, MENTION_RE, normalizeMentions, REF_KINDS, type RefSlots } from '../mentions'
 import { Icons } from './icons'
 
 export function RefMedia({ src }: { src: string }) {
@@ -54,6 +54,18 @@ const slotOf = (id: string) => {
   return { kind: kind as RefKind, n: Number(n) }
 }
 
+function Chip({ node, decorations }: ReactNodeViewProps) {
+  const { kind, n } = slotOf(node.attrs.id)
+  const src = decorations.find((d) => d.spec.src)?.spec.src as string | undefined
+  return (
+    <NodeViewWrapper as="span" className="ca-mention" style={{ '--ca-slot': KIND_COLORS[kind], whiteSpace: 'nowrap' } as CSSProperties} data-missing={decorations.some((d) => d.spec.missing) ? '' : undefined}>
+      {src && <span className="ca-mention__thumb"><RefMedia src={src} /></span>}@{refTag(kind, n)}
+    </NodeViewWrapper>
+  )
+}
+
+const Chips = Mention.extend({ addNodeView: () => ReactNodeViewRenderer(Chip, { as: 'span', className: 'ca-mention-view' }) })
+
 export function PromptEditor({ value, slots, placeholder, onChange, onSubmit }: {
   value: string
   slots: RefSlots | null
@@ -71,11 +83,11 @@ export function PromptEditor({ value, slots, placeholder, onChange, onSubmit }: 
     extensions: [
       StarterKit.configure({ heading: false, blockquote: false, codeBlock: false, code: false, horizontalRule: false, bulletList: false, orderedList: false, listItem: false, listKeymap: false, link: false, trailingNode: false, bold: false, italic: false, strike: false, underline: false, dropcursor: false, gapcursor: false }),
       Placeholder.configure({ placeholder }),
-      Mention.configure({
+      Chips.configure({
         renderText: ({ node }) => `@${node.attrs.id}`,
         renderHTML: ({ node }) => {
           const { kind, n } = slotOf(node.attrs.id)
-          return ['span', { class: 'ca-mention', style: `--ca-slot: ${slotColor(n)}` }, `@${refTag(kind, n)}`]
+          return ['span', { class: 'ca-mention', style: `--ca-slot: ${KIND_COLORS[kind]}` }, `@${refTag(kind, n)}`]
         },
         suggestion: {
           char: '@',
@@ -122,7 +134,7 @@ export function PromptEditor({ value, slots, placeholder, onChange, onSubmit }: 
         },
       }),
       Extension.create({
-        name: 'missingMentions',
+        name: 'mentionSources',
         addProseMirrorPlugins: () => [new Plugin({
           props: {
             decorations: (state) => {
@@ -132,7 +144,7 @@ export function PromptEditor({ value, slots, placeholder, onChange, onSubmit }: 
               state.doc.descendants((node, pos) => {
                 if (node.type.name !== 'mention') return
                 const { kind, n } = slotOf(node.attrs.id)
-                if (n > s[kind].length) marks.push(Decoration.node(pos, pos + node.nodeSize, { 'data-missing': '' }))
+                marks.push(Decoration.node(pos, pos + node.nodeSize, {}, n > s[kind].length ? { missing: true } : { src: s[kind][n - 1] }))
               })
               return DecorationSet.create(state.doc, marks)
             },
@@ -179,8 +191,8 @@ export function PromptEditor({ value, slots, placeholder, onChange, onSubmit }: 
           <div className="ca-menu ca-mentions">
             {menu.items.map((it, i) => (
               <button key={`${it.kind}_${it.n}`} type="button" className="ca-menu__item" data-on={i === menu.index || undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => menu.pick(it)}>
-                <span className="ca-mentions__thumb" style={{ borderColor: slotColor(it.n) }}><RefMedia src={it.src} /></span>
-                <span className="ca-mention" style={{ '--ca-slot': slotColor(it.n) } as CSSProperties}>@{refTag(it.kind, it.n)}</span>
+                <span className="ca-mentions__thumb" style={{ borderColor: KIND_COLORS[it.kind] }}><RefMedia src={it.src} /></span>
+                <span className="ca-mention" style={{ '--ca-slot': KIND_COLORS[it.kind] } as CSSProperties}>@{refTag(it.kind, it.n)}</span>
               </button>
             ))}
           </div>
