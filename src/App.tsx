@@ -12,7 +12,7 @@ import { defaultKitId, loadLibrary } from './library'
 import { loadMemory } from './memory'
 import { loadInstances } from './instances'
 import { loadModels } from './models'
-import { loadWorkflowConfig } from './customWorkflows'
+import { loadCustomWorkflows } from './customWorkflows'
 import { loadActions } from './customActions'
 import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
@@ -157,7 +157,7 @@ export function App({ id }: { id: string }) {
   }, [editor, dark])
 
   useEffect(() => {
-    void Promise.all([loadMemory(), loadWorkflowConfig(), loadActions(), loadModels(), loadNotices(), loadInstances()]).catch((e) => setError(String(e)))
+    void Promise.all([loadMemory(), loadCustomWorkflows(), loadActions(), loadModels(), loadNotices(), loadInstances()]).catch((e) => setError(String(e)))
   }, [])
 
   const onMount = useCallback((ed: Editor) => {

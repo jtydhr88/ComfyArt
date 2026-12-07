@@ -185,7 +185,8 @@ SPECS: dict[str, dict] = {
         "Read text aloud as an audio element. voice is a built-in voice id (zf_/zm_ Chinese female/male, "
         "af_/am_ American, bf_/bm_ British, jf_/jm_ Japanese; default zf_xiaoxiao; on Comfy Cloud the Qwen3-TTS speakers "
         "Serena, Vivian, Uncle_fu, Dylan, Eric, Ryan, Aiden, Ono_anna, Sohee; default Serena), or pass reference "
-        "(an audio shape id) to clone that recording's voice. A custom speech workflow picks its own voice. "
+        "(an audio shape id) to clone that recording's voice. voice can also be one of the user's speech workflows "
+        "(custom:speech:<file>, see custom_workflow list); when there are any, the newest is the default. "
         "Returns ids for wait_generation.",
         {"text": {"type": "string"}, "voice": {"type": "string"}, "reference": _ID}, ["text"], approval="生成配音"),
     "edit_elements": _tool(
@@ -210,11 +211,11 @@ SPECS: dict[str, dict] = {
     "image_to_3d": _tool(
         "Turn an image shape (best: one object on a plain background) into a textured 3D model placed next "
         "to it. Takes a few minutes. Returns ids for wait_generation. model: trellis2 (default) or pixal3d, "
-        "which also conditions on the photo's camera field of view (estimated with MoGe), or custom, the "
-        "user's own workflow when one is assigned to model3d. views: 1-4 image "
+        "which also conditions on the photo's camera field of view (estimated with MoGe), or the id of one of "
+        "the user's model3d workflows (custom:model3d:<file>, see custom_workflow list). views: 1-4 image "
         "shape ids of the same object as front, left, back and right, in that order; when given, Pixal3D "
         "multi-view builds one model from all of them and id and model are ignored.",
-        {"id": _ID, "model": {"type": "string", "enum": ["trellis2", "pixal3d", "custom"]}, "views": _IDS}, approval="转 3D"),
+        {"id": _ID, "model": {"type": "string"}, "views": _IDS}, approval="转 3D"),
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
         "(inline CSS/JS, images by absolute URL). width/height in canvas units.",
@@ -279,11 +280,11 @@ SPECS: dict[str, dict] = {
     "custom_workflow": _tool(
         "Connect the user's own ComfyUI workflow to a ComfyArt feature (image generation, edit, inpaint, "
         "upscale, video, music, speech, sfx...). action rules: how to mark the nodes, read it first. list: each feature's "
-        "markers, its uploaded files and the one in use. check: validate workflow (API-format JSON "
-        "object) or file for a feature and report what to fix. install: save workflow as name for "
-        "feature and use it (refused while check has errors). assign: give feature one of its files, or "
-        "file \"\" to switch back to built in. There is no delete; the user removes files on disk.",
-        {"action": {"type": "string", "enum": ["rules", "list", "check", "install", "assign"]},
+        "markers and uploaded files, newest first, with the model ids of features that list every workflow as a model "
+        "and the file in use for the others. check: validate workflow (API-format JSON object) or file for a feature "
+        "and report what to fix. install: save workflow as name for feature (refused while check has errors). The user "
+        "removes workflows in the Custom workflows panel.",
+        {"action": {"type": "string", "enum": ["rules", "list", "check", "install"]},
          "feature": {"type": "string"}, "workflow": {"type": "object"}, "file": {"type": "string"},
          "name": {"type": "string"}},
         ["action"]),

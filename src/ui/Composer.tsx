@@ -60,7 +60,7 @@ function DirectPills({ editor, video }: { editor: Editor; video: boolean }) {
   }
   return (
     <>
-      <SettingsPill p={p} video={video} quality={!!model.steps} durations={durationRange(workflow, 'frames')} update={update} />
+      <SettingsPill p={p} video={video} quality={!!model.steps} durations={durationRange(workflow)} update={update} />
       <ModelPill models={models} model={model} onPick={(id) => update({ workflow: id })} />
     </>
   )

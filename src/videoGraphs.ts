@@ -1,6 +1,6 @@
 import { loadNamed, type PromptGraph, type RefKind } from './comfy'
 import { SLOT_MARKERS, type CustomValues } from './customMarkers'
-import { customGraph, customStoryboard, refVideoSlotsAtom, resizeVideoTo } from './customWorkflows'
+import { customFileGraph, customGraph, customOf, customStoryboard, refVideoSlots, resizeVideoTo } from './customWorkflows'
 import { t } from './i18n'
 import { randomSeed, type Built } from './workflows'
 
@@ -52,9 +52,8 @@ export function videoSize(aspect: number, area = VIDEO_AREAS[DEFAULT_VIDEO_RESOL
 
 const MOTION = 'Subtle seamless motion. Keep the composition, text and layout unchanged.'
 
-export async function t2vGraph(prompt: string, [w, h]: Size, duration: number): Promise<Built> {
-  const custom = await customGraph('video', { prompt, width: w, height: h, seconds: duration })
-  if (custom) return custom
+export async function t2vGraph(prompt: string, [w, h]: Size, duration: number, file: string | null): Promise<Built> {
+  if (file) return customFileGraph('video', file, { prompt, width: w, height: h, seconds: duration })
   const { graph: g, id } = await loadNamed('t2v-minimax-h3.api.json', 'prompt', 'seconds', 'seed', 'save')
   Object.assign(g[id.prompt].inputs, { prompt, width: w, height: h })
   g[id.seconds].inputs.value = duration
@@ -70,10 +69,9 @@ async function i2vGraph(prompt: string, [w, h]: Size, duration: number) {
   return { g, id }
 }
 
-export async function imageToVideoGraph(image: string | null, prompt: string, size: Size, duration: number, last: string | null): Promise<Built> {
+export async function imageToVideoGraph(image: string | null, prompt: string, size: Size, duration: number, last: string | null, file: string | null): Promise<Built> {
   const [w, h] = size
-  const custom = await customGraph('video', { image: image ?? undefined, last: last ?? undefined, prompt: prompt || MOTION, width: w, height: h, seconds: duration })
-  if (custom) return custom
+  if (file) return customFileGraph('video', file, { image: image ?? undefined, last: last ?? undefined, prompt: prompt || MOTION, width: w, height: h, seconds: duration })
   const { g, id } = await i2vGraph(prompt || MOTION, size, duration)
   if (image) g[id.image].inputs.image = image
   else {
@@ -90,7 +88,10 @@ export async function imageToVideoGraph(image: string | null, prompt: string, si
 export interface MediaRef { file: string; kind: RefKind }
 
 const MAX_VIDEO_REF_KINDS: Record<RefKind, number> = { image: 9, video: 3, audio: 3 }
-export const videoRefSlots = () => refVideoSlotsAtom.get() ?? MAX_VIDEO_REF_KINDS
+export function videoRefSlots(workflow: string): Record<RefKind, number> {
+  const custom = customOf(workflow)
+  return custom?.action === 'refVideo' ? refVideoSlots(custom.file) : MAX_VIDEO_REF_KINDS
+}
 const H3_TAGS: Record<RefKind, string> = { image: 'Picture', video: 'Video', audio: 'Audio' }
 
 function refLead(refs: MediaRef[]): string {
@@ -129,7 +130,7 @@ async function r2v(refs: MediaRef[], prompt: string, [w, h]: Size, duration: num
   return { g, id }
 }
 
-export async function r2vGraph(refs: MediaRef[], prompt: string, size: Size, duration: number): Promise<Built> {
+export async function r2vGraph(refs: MediaRef[], prompt: string, size: Size, duration: number, file: string | null): Promise<Built> {
   const [width, height] = size
   const values: CustomValues = { prompt, width, height, seconds: duration }
   for (const kind of ['image', 'video', 'audio'] as const) {
@@ -137,16 +138,14 @@ export async function r2vGraph(refs: MediaRef[], prompt: string, size: Size, dur
     if (files.length > SLOT_MARKERS[kind].length) throw new Error(t('customWorkflows.tooManyRefs'))
     files.forEach((file, i) => { values[SLOT_MARKERS[kind][i]] = file })
   }
-  const custom = await customGraph('refVideo', values)
-  if (custom) return custom
+  if (file) return customFileGraph('refVideo', file, values)
   const { g, id } = await r2v(refs, prompt, size, duration)
   return { graph: g, result: id.save }
 }
 
-export async function motionGraph(image: string, video: string, prompt: string, size: Size, duration: number): Promise<Built> {
+export async function motionGraph(image: string, video: string, prompt: string, size: Size, duration: number, file: string | null): Promise<Built> {
   const [width, height] = size
-  const custom = await customGraph('motion', { image, video, prompt: prompt || 'The character performs the motion of the video.', width, height, seconds: duration })
-  if (custom) return custom
+  if (file) return customFileGraph('motion', file, { image, video, prompt: prompt || 'The character performs the motion of the video.', width, height, seconds: duration })
   const { g, id } = await r2v([{ file: image, kind: 'image' }], `${prompt ? `${prompt}\n` : ''}The character from <Picture 1> performs exactly the body motion of the control pose video.`, size, duration)
   Object.assign(g, {
     m1: { class_type: 'LoadVideo', inputs: { file: video } },
@@ -166,11 +165,10 @@ export async function motionGraph(image: string, video: string, prompt: string, 
   return { graph: g, result: id.save }
 }
 
-export async function lipSyncGraph(image: string, audio: string, prompt: string, size: Size, seconds: number): Promise<Built> {
+export async function lipSyncGraph(image: string, audio: string, prompt: string, size: Size, seconds: number, file: string | null): Promise<Built> {
   const text = prompt || 'The person talks naturally to the camera.'
   const [width, height] = size
-  const custom = await customGraph('lipsync', { image, audio, prompt: text, width, height, seconds })
-  if (custom) return custom
+  if (file) return customFileGraph('lipsync', file, { image, audio, prompt: text, width, height, seconds })
   const { g, id } = await i2vGraph(`${text} The lips move in sync with the speech.`, size, seconds)
   g[id.image].inputs.image = image
   g.s1 = { class_type: 'LoadAudio', inputs: { audio } }
@@ -226,9 +224,8 @@ export interface Scene { prompt: string; duration: number }
 
 const SCENE_NODES = ['prompt', 'frames', 'seconds', 'seed', 'guider', 'sampler', 'decode', 'audioDecode'] as const
 
-export async function storyboardGraph(scenes: Scene[], [w, h]: Size, firstFrame: string | null): Promise<Built> {
-  const custom = await customStoryboard(scenes, w, h, firstFrame)
-  if (custom) return custom
+export async function storyboardGraph(scenes: Scene[], [w, h]: Size, firstFrame: string | null, file: string | null): Promise<Built> {
+  if (file) return customStoryboard(file, scenes, w, h, firstFrame)
   const { graph: t, id } = await loadNamed('i2v-minimax-h3.api.json', ...SCENE_NODES, 'image', 'video', 'save')
   const nodes = SCENE_NODES.map((name) => id[name])
   const g: PromptGraph = {}

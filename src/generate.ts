@@ -6,7 +6,7 @@ import { ask, stripThink } from './llm'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { agentModels, isVideo, modelOf } from './models'
-import { CUSTOM_GENERATE, customGraph, refVideoSlotsAtom, withAlpha, workflowConfigAtom } from './customWorkflows'
+import { customFileGraph, customOf, withAlpha } from './customWorkflows'
 import { ACTION_MODEL, actionOfModel } from './customActions'
 import { runGenerator } from './actionRun'
 import { t } from './i18n'
@@ -22,8 +22,8 @@ export function scenesOf(shape: GeneratorShape): Scene[] {
   return (shape.meta.scenes as Scene[] | undefined) ?? []
 }
 
-export function capRefs(srcs: string[]): string[] {
-  const slots = videoRefSlots()
+export function capRefs(srcs: string[], workflow: string): string[] {
+  const slots = videoRefSlots(workflow)
   const count: Record<RefKind, number> = { image: 0, video: 0, audio: 0 }
   return srcs.filter((src) => count[refKind(src)]++ < slots[refKind(src)])
 }
@@ -32,9 +32,16 @@ const H3_MAX_SECONDS = 3600 / 24
 
 export type VideoMode = 'frames' | 'refs' | 'motion' | 'lipsync' | 'story'
 const VIDEO_MODES: VideoMode[] = ['frames', 'refs', 'motion', 'lipsync', 'story']
+const CUSTOM_MODES: Partial<Record<CustomAction, VideoMode[]>> = { video: ['frames', 'story'], refVideo: ['refs'], motion: ['motion'], lipsync: ['lipsync'] }
+export function videoModesOf(workflow: string): VideoMode[] {
+  const custom = customOf(workflow)
+  return (custom && CUSTOM_MODES[custom.action]) || VIDEO_MODES
+}
 export function videoModeOf(shape: GeneratorShape): VideoMode {
-  const mode = shape.meta.videoMode as VideoMode
-  return VIDEO_MODES.includes(mode) ? mode : Array.isArray(shape.meta.scenes) ? 'story' : 'frames'
+  const meta = shape.meta.videoMode as VideoMode
+  const mode = VIDEO_MODES.includes(meta) ? meta : Array.isArray(shape.meta.scenes) ? 'story' : 'frames'
+  const modes = videoModesOf(shape.props.workflow)
+  return modes.includes(mode) ? mode : modes[0]
 }
 export function firstFrameOf(shape: GeneratorShape): string | null {
   if (shape.meta.firstFrame !== undefined) return (shape.meta.firstFrame as string | null) ?? null
@@ -44,14 +51,11 @@ export const motionOf = (shape: GeneratorShape) => (shape.meta.motion as string 
 export const speechOf = (shape: GeneratorShape) => (shape.meta.speech as string | undefined) ?? null
 export const isMediaRefs = (shape: GeneratorShape) => isVideo(shape.props.workflow) && videoModeOf(shape) === 'refs'
 
-const CUSTOM_OF: Record<VideoMode, CustomAction> = { frames: 'video', refs: 'refVideo', motion: 'motion', lipsync: 'lipsync', story: 'video' }
-
-export function durationRange(workflow: string, mode: VideoMode): [number, number] {
-  if (workflowConfigAtom.get()[CUSTOM_OF[mode]]) return ANY_DURATION
+export function durationRange(workflow: string): [number, number] {
   return modelOf(workflow)?.durations ?? ANY_DURATION
 }
 
-export const durationRangeOf = (shape: GeneratorShape) => durationRange(shape.props.workflow, videoModeOf(shape))
+export const durationRangeOf = (shape: GeneratorShape) => durationRange(shape.props.workflow)
 export const clampDuration = ([min, max]: [number, number], seconds: number) => Math.min(max, Math.max(min, Math.round(seconds) || min))
 
 const SHORT_SIDE: Record<string, number> = { '1K': 1024, '2K': 2048 }
@@ -103,7 +107,7 @@ export function refSlotsOf(shape: GeneratorShape): RefSlots | null {
   const refs = refsOf(shape)
   if (isVideo(workflow)) {
     if (!isMediaRefs(shape)) return null
-    const max = videoRefSlots()
+    const max = videoRefSlots(workflow)
     return Object.fromEntries(REF_KINDS.map((k) => [k, refs.filter((src) => refKind(src) === k).slice(0, max[k])])) as RefSlots
   }
   const model = modelOf(workflow) ?? agentModels(false)[0]
@@ -111,7 +115,7 @@ export function refSlotsOf(shape: GeneratorShape): RefSlots | null {
 }
 
 function mentionStyleOf(shape: GeneratorShape): MentionStyle {
-  if (isVideo(shape.props.workflow)) return refVideoSlotsAtom.get() ? 'natural' : 'minimax_tags'
+  if (isVideo(shape.props.workflow)) return customOf(shape.props.workflow) ? 'natural' : 'minimax_tags'
   return modelOf(shape.props.workflow)?.mentions ?? 'natural'
 }
 
@@ -185,7 +189,7 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
   const model = isVideo(workflow) ? null : modelOf(workflow) ?? agentModels(false)[0]
   const colors = isVideo(workflow) ? [] : colorsOf(shape)
   const picked = model ? usableRefs(model, refs, refModesOf(shape)).slice(0, refLimit(model)) : []
-  const palette = colors.length && model?.refs && model.id !== CUSTOM_GENERATE && picked.length < refLimit(model)
+  const palette = colors.length && model?.refs && !customOf(model.id) && picked.length < refLimit(model)
     ? viewUrl(await uploadImage(await paletteImage(colors), `palette-mosaic-${colors.join('').replace(/#/g, '')}.png`))
     : null
   const used = palette ? [...picked, { src: palette, mode: PALETTE_MODE }] : picked
@@ -196,6 +200,8 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     colors.length > 0 && palettePrompt(colors),
   ].filter(Boolean).join(' ')
   if (isVideo(workflow)) {
+    const custom = customOf(workflow)
+    const fileFor = (action: CustomAction) => (custom?.action === action ? custom.file : null)
     const size = targetSize(shape.props)
     const range = durationRangeOf(shape)
     const duration = clampDuration(range, shape.props.duration)
@@ -203,35 +209,34 @@ async function generateGraph(shape: GeneratorShape): Promise<Built> {
     const first = mode === 'refs' ? null : firstFrameOf(shape)
     const scenes = scenesOf(shape).filter((sc) => sc.prompt.trim())
     if (mode === 'story' && scenes.length) {
-      return storyboardGraph(scenes.map((sc) => ({ prompt: [promptText(shape, sc.prompt), suffix].filter(Boolean).join(', '), duration: clampDuration(range, sc.duration) })), size, first ? annotated(first) : null)
+      return storyboardGraph(scenes.map((sc) => ({ prompt: [promptText(shape, sc.prompt), suffix].filter(Boolean).join(', '), duration: clampDuration(range, sc.duration) })), size, first ? annotated(first) : null, fileFor('video'))
     }
-    if (mode === 'refs' && refs.length) return r2vGraph(refs.map((src) => ({ file: annotated(src), kind: refKind(src) })), prompt, size, duration)
+    if (mode === 'refs' && (refs.length || custom)) return r2vGraph(refs.map((src) => ({ file: annotated(src), kind: refKind(src) })), prompt, size, duration, fileFor('refVideo'))
     const motion = motionOf(shape)
-    if (mode === 'motion' && first && motion) return motionGraph(annotated(first), annotated(motion), prompt, size, duration)
+    if (mode === 'motion' && first && motion) return motionGraph(annotated(first), annotated(motion), prompt, size, duration, fileFor('motion'))
     const speech = speechOf(shape)
     if (mode === 'lipsync' && first && speech) {
       const { seconds } = await mediaMeta(speech, 'audio')
-      return lipSyncGraph(annotated(first), annotated(speech), prompt, size, Math.min(seconds, H3_MAX_SECONDS))
+      return lipSyncGraph(annotated(first), annotated(speech), prompt, size, Math.min(seconds, H3_MAX_SECONDS), fileFor('lipsync'))
     }
     const last = mode === 'frames' ? lastFrameOf(shape) : null
     return first || last
-      ? imageToVideoGraph(first ? annotated(first) : null, prompt, size, duration, last ? annotated(last) : null)
-      : t2vGraph(prompt, size, duration)
+      ? imageToVideoGraph(first ? annotated(first) : null, prompt, size, duration, last ? annotated(last) : null, fileFor('video'))
+      : t2vGraph(prompt, size, duration, fileFor('video'))
   }
   const [width, height] = targetSize(shape.props)
-  if (model?.id === CUSTOM_GENERATE) {
+  const customFile = model && customOf(model.id)?.file
+  if (model && customFile) {
     const loras = lorasOf(shape)
     const start = baseOf(shape)
     const [image, image2] = picked.map((r) => annotated(r.src))
-    const custom = await customGraph('generate', { prompt, width, height, count, image, image2, base: start ? annotated(start.src) : undefined, strength: start ? start.strength / 100 : undefined }, (graph, markers, result) => {
+    return customFileGraph('generate', customFile, { prompt, width, height, count, image, image2, base: start ? annotated(start.src) : undefined, strength: start ? start.strength / 100 : undefined }, (graph, markers, result) => {
       if (loras.length) {
         if (!markers.unet) throw new Error(t('customWorkflows.needsUnet', model.label))
         applyLoras(graph, markers.unet, loras)
       }
       if (transparent) withAlpha(graph, markers, result)
     })
-    if (!custom) throw new Error(t('customWorkflows.generateGone', model.label))
-    return custom
   }
   if (!model) throw new Error('unknown image model')
   const extra = [...model.sizes!, model.steps?.[0], model.negative?.[0], model.refs === 'latent' && 'guider'].filter((n) => typeof n === 'string')

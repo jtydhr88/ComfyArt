@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { atom, useValue, type Editor } from 'tldraw'
 
 import { generateAudio, musicModels, SFX_SECONDS, voices, type AudioSpec } from '../assetGen'
-import { workflowConfigAtom } from '../customWorkflows'
+import { customLabel, customOf } from '../customWorkflows'
 import { AUDIO, clock, type AudioShape } from '../shapes/EmbedShapes'
 import { promptInput } from '../actionkit/io'
 import { ParamsForm } from '../actionkit/ParamsForm'
@@ -36,13 +36,12 @@ export function AudioDialog({ editor, onError }: { editor: Editor; onError: (msg
   const [values, setValues] = useState<ActionValues>({})
   const actionPrompt = action && promptInput(action.io)
   const [picked, setVoice] = useState('')
-  const speechFile = useValue('speech workflow', () => workflowConfigAtom.get().speech, [])
+  const list = useValue('voices', voices, [])
   const reference = useValue('selected audio', () => {
     const s = editor.getOnlySelectedShape()
     return s?.type === AUDIO ? (s as AudioShape).props.src : null
   }, [editor])
   if (!open) return null
-  const list = speechFile ? [speechFile.replace(/\.json$/, '')] : voices()
   const voice = picked === CLONE || list.includes(picked) ? picked : list[0]
   const close = () => audioDialogAtom.set(false)
   const musicSeconds = Math.min(seconds, model.maxSeconds)
@@ -103,7 +102,7 @@ export function AudioDialog({ editor, onError }: { editor: Editor; onError: (msg
           <div className="ca-rename__field"><span>{t('audio.voice')}</span>
             <select className="ca-panel__input" value={voice} onChange={(e) => setVoice(e.target.value)}>
               {reference && <option value={CLONE}>{t('audio.cloneSelected')}</option>}
-              {list.map((v) => <option key={v} value={v}>{v}</option>)}
+              {list.map((v) => <option key={v} value={v}>{customLabel(customOf(v)?.file ?? v)}</option>)}
             </select>
           </div>
         ) : (

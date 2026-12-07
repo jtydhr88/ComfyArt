@@ -8,8 +8,8 @@ import { bakeToImage, createMockup } from './mockup'
 import { api } from './comfy'
 import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
-import { capRefs, clampDuration, createGenerator, durationRange, generate } from './generate'
-import { CUSTOM_MODEL3D, customWorkflowCommand } from './customWorkflows'
+import { capRefs, clampDuration, createGenerator, durationRange, generate, videoModesOf } from './generate'
+import { customOf, customWorkflowCommand } from './customWorkflows'
 import { EXTEND_DURATIONS, RATIOS, VIDEO_RATIOS } from './genOptions'
 import { VIDEO_TARGETS, videoRefSlots } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, resultsAtom } from './jobs'
@@ -106,8 +106,15 @@ function editOf(editor: Editor, args: Args): Edit {
 function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
-  const model = args.model ? models.find((m) => m.id === args.model) : (wantsRefs && models.find((m) => m.refs)) || models[0]
+  const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
+  const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
+  const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
+  if ((motion || speech) && !args.first_frame) throw new Error(`${motion ? 'motion_video' : 'speech_audio'} needs first_frame: the image of the person`)
+  const mode = motion ? 'motion' : speech ? 'lipsync' : media.length ? 'refs' : null
+  const runs = (id: string) => videoModesOf(id).includes(mode ?? 'frames')
+  const model = args.model ? models.find((m) => m.id === args.model) : (wantsRefs && models.find((m) => m.refs)) || (video && models.find((m) => runs(m.id))) || models[0]
   if (!model) throw new Error(`unknown model ${JSON.stringify(args.model)} — see list_models`)
+  if (video && !runs(model.id)) throw new Error(`${model.label} cannot run ${mode ?? 'first/last frame'} videos; pick a model from list_models that supports it`)
   const modes = Array.isArray(args.ref_modes) ? args.ref_modes.map(String) : []
   const allowed = modesFor(model).map((m) => m.id)
   const bad = modes.find((m: string) => m && !allowed.includes(m))
@@ -115,15 +122,10 @@ function startGenerator(editor: Editor, video: boolean, args: Args, onError: Err
   if (wantsRefs && !model.refs && !(model.control && args.refs.every((_: unknown, i: number) => modes[i]))) throw new Error(`${model.label} does not accept refs; use a model with accepts_refs from list_models, give every ref a structure ref_mode, or drop refs`)
   const ratios = video ? VIDEO_RATIOS : RATIOS
   if (args.ratio && !ratios.includes(args.ratio)) throw new Error(`ratio must be one of ${ratios.join(', ')}`)
-  const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
-  const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
-  const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
-  if ((motion || speech) && !args.first_frame) throw new Error(`${motion ? 'motion_video' : 'speech_audio'} needs first_frame: the image of the person`)
-  const mode = motion ? 'motion' : speech ? 'lipsync' : media.length ? 'refs' : null
   const props = video
-    ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration: clampDuration(durationRange(model.id, mode ?? 'frames'), Number(args.duration)) }
+    ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration: clampDuration(durationRange(model.id), Number(args.duration)) }
     : { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? '1:1', count: Math.min(4, Math.max(1, Number(args.count) || 1)) }
-  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media) : []
+  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media, model.id) : []
   const first = video && mode !== 'refs' && args.first_frame ? refUrls(editor, [args.first_frame])[0] : null
   const meta = {
     quiet: true,
@@ -186,14 +188,15 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
 const HANDLERS: Record<string, Handler> = {
   ...LAYOUT_HANDLERS,
   ...ACTION_HANDLERS,
-  list_models: () => {
-    const slots = videoRefSlots()
-    return {
-      image: agentModels(false).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_refs: !!m.refs, ratios: RATIOS })),
-      video: agentModels(true).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_first_frame: true, max_reference_images: slots.image, max_reference_videos: slots.video, max_reference_audios: slots.audio, motion_control: true, lip_sync: true, ratios: VIDEO_RATIOS, duration_range: durationRange(m.id, 'frames') })),
-      music: musicModels(),
-    }
-  },
+  list_models: () => ({
+    image: agentModels(false).map((m) => ({ id: m.id, label: m.label, desc: m.desc, accepts_refs: !!m.refs, ratios: RATIOS })),
+    video: agentModels(true).map((m) => {
+      const modes = videoModesOf(m.id)
+      const slots = modes.includes('refs') ? videoRefSlots(m.id) : { image: 0, video: 0, audio: 0 }
+      return { id: m.id, label: m.label, desc: m.desc, accepts_first_frame: modes.includes('frames'), max_reference_images: slots.image, max_reference_videos: slots.video, max_reference_audios: slots.audio, motion_control: modes.includes('motion'), lip_sync: modes.includes('lipsync'), ratios: VIDEO_RATIOS, duration_range: durationRange(m.id) }
+    }),
+    music: musicModels(),
+  }),
   generate_image: (editor, args, onError, chat) => startGenerator(editor, false, args, onError, chat),
   generate_video: (editor, args, onError, chat) => startGenerator(editor, true, args, onError, chat),
   edit_video: (editor, args, onError) => {
@@ -267,7 +270,7 @@ const HANDLERS: Record<string, Handler> = {
   },
   image_to_3d: (editor, args, onError) => started(editor, Array.isArray(args.views) && args.views.length
     ? viewsTo3d(editor, args.views.map((v: unknown) => imageOf(editor, v)), onError)
-    : imageTo3d(editor, imageOf(editor, args.id), onError, args.model === 'pixal3d' ? 'pixal3d' : args.model === 'custom' ? CUSTOM_MODEL3D : 'trellis2')),
+    : imageTo3d(editor, imageOf(editor, args.id), onError, args.model === 'pixal3d' ? 'pixal3d' : customOf(String(args.model ?? ''))?.action === 'model3d' ? args.model : 'trellis2')),
   custom_workflow: (_editor, args) => customWorkflowCommand(args),
   wait_generation: (editor, args) => waitResults(editor, (args.ids ?? []).map(String), Number(args.timeout_s) || 60),
 }

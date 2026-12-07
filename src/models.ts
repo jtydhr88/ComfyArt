@@ -3,7 +3,8 @@ import { atom } from 'tldraw'
 import { api, cloudMode, defaultTarget, lanMode, loadModelPaths, readUserJson, writeUserJson } from './comfy'
 import type { ActionDef } from './actionkit/types'
 import { actionModelId, actionOfModel, modelActions, outputKindOf } from './customActions'
-import { CUSTOM_GENERATE, workflowConfigAtom } from './customWorkflows'
+import { customFiles, customId, customLabel, customOf } from './customWorkflows'
+import type { CustomAction } from './customMarkers'
 import { t } from './i18n'
 import { lanHas } from './instances'
 import type { MentionStyle } from './mentions'
@@ -71,13 +72,19 @@ export const VIDEO_MODELS: ModelDef[] = [
   { id: 't2v-minimax-h3.api.json', label: 'MiniMax H3', desc: t('models.syncedAudioAndVideoSupports'), files: ['minimax_h3_fl2va_pruned_int8_convrot.safetensors'], video: true, durations: [5, 15] },
 ]
 
+const CUSTOM_VIDEO: CustomAction[] = ['video', 'refVideo', 'motion', 'lipsync']
+
 export function isVideo(workflow: string) {
   const def = actionOfModel(workflow)
-  return def ? outputKindOf(def) === 'video' : VIDEO_MODELS.some((m) => m.id === workflow)
+  const custom = customOf(workflow)
+  return def ? outputKindOf(def) === 'video' : custom ? CUSTOM_VIDEO.includes(custom.action) : VIDEO_MODELS.some((m) => m.id === workflow)
 }
-function customModels(): ModelDef[] {
-  const file = workflowConfigAtom.get().generate
-  return file ? [{ id: CUSTOM_GENERATE, label: file.replace(/\.json$/, ''), desc: t('customWorkflows.customModelDesc'), files: [], lora: null, refs: 'custom' }] : []
+
+function customModels(video: boolean): ModelDef[] {
+  return (video ? CUSTOM_VIDEO : ['generate' as const]).flatMap((action) => customFiles(action).map(({ file }) => ({
+    id: customId(action, file), label: customLabel(file), desc: video ? t('customWorkflows.customVideoDesc', t(`customWorkflows.action.${action}`)) : t('customWorkflows.customModelDesc'),
+    files: [], lora: null, ...(video ? { video } : { refs: 'custom' as const }),
+  })))
 }
 
 const asModel = (def: ActionDef): ModelDef => ({ id: actionModelId(def), label: def.name, desc: def.description || t('customActions.modelDesc'), files: [], lora: null, video: outputKindOf(def) === 'video' })
@@ -86,7 +93,7 @@ const actionModels = (kind: 'image' | 'video') => modelActions(kind).map(asModel
 
 export function modelOf(workflow: string): ModelDef | undefined {
   const def = actionOfModel(workflow)
-  return def ? asModel(def) : [...IMAGE_MODELS, ...VIDEO_MODELS, ...customModels()].find((m) => m.id === workflow)
+  return def ? asModel(def) : [...IMAGE_MODELS, ...VIDEO_MODELS, ...customModels(false), ...customModels(true)].find((m) => m.id === workflow)
 }
 
 export const generatorModels = (video: boolean) => [...installedModels(video), ...actionModels(video ? 'video' : 'image')]
@@ -112,8 +119,7 @@ export async function saveModelPrefs(prefs: ModelPrefs) {
 }
 
 export function installedModels(video: boolean): ModelDef[] {
-  const builtin = (video ? VIDEO_MODELS : IMAGE_MODELS).filter((m) => isInstalled(m.id))
-  return video ? builtin : [...builtin, ...customModels()]
+  return [...(video ? VIDEO_MODELS : IMAGE_MODELS).filter((m) => isInstalled(m.id)), ...customModels(video)]
 }
 
 export function agentModels(video: boolean): ModelDef[] {

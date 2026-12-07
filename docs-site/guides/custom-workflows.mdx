@@ -54,15 +54,23 @@ ComfyArt's own workflows in `custom_nodes/ComfyArt/workflows/` are titled the sa
 
 In ComfyUI choose **File → Export (API)**. A normally saved workflow (with a `nodes` list) is rejected.
 
-### 3. Upload and assign
+### 3. Upload
 
-Open the project menu (top-left icon) → **Custom workflows**. Features are grouped into image generation, image editing, image tools, video and audio. Click the upload button next to a feature: ComfyArt checks the markers, says what is missing, and uses the workflow for that feature once it passes. Each feature keeps its files in its own folder, `comfyart/workflows/<feature>/` in your ComfyUI user folder (`edit`, `upscale`, `video`...), and its menu lists only those. Pick **Built in** to switch back. ComfyArt never deletes your workflows; to remove one, delete its file in that folder; a feature whose file is gone goes back to built in.
+Open the project menu (top-left icon) → **Custom workflows**. Features are grouped into image generation, image editing, image tools, video and audio. Click the upload button next to a feature: ComfyArt checks the markers, says what is missing, and once the workflow passes, saves it and lists it under that feature. Files are kept in `comfyart/workflows/<feature>/` in your ComfyUI user folder (`edit`, `upscale`, `video`...).
+
+Where an uploaded workflow shows up depends on the feature:
+
+- **Text to image, video generation, reference to video, motion control, lip sync, image to 3D and music**: every workflow is its own model, named after its file. Pick it in the model list when you generate.
+- **Voiceover**: every workflow is its own voice, listed with the built-in voices.
+- **Every other feature**: the most recent upload replaces the built-in workflow. The panel marks it **In use**.
+
+Delete a workflow with the button next to it. When a feature has none left, it runs the built-in workflow again.
 
 ## Markers per feature
 
 | Feature | Required | Optional | Notes |
 |---|---|---|---|
-| Text to image | `@prompt`, `@size` (or `@width` + `@height`) | `@count`, `@unet`, `@image`, `@image2`, `@base`, `@strength` | Appears as an extra model in the generator. `@image` and `@image2` get the first two reference images; a workflow with `@image` needs a reference to run. `@base` gets the base image and `@strength` its strength from 0.1 to 1. LoRAs need `@unet`. |
+| Text to image | `@prompt`, `@size` (or `@width` + `@height`) | `@count`, `@unet`, `@image`, `@image2`, `@base`, `@strength` | Every workflow is its own model in the generator. `@image` and `@image2` get the first two reference images; a workflow with `@image` needs a reference to run. `@base` gets the base image and `@strength` its strength from 0.1 to 1. LoRAs need `@unet`. |
 | Quick edit / edit text | `@image`, `@prompt` | | Also used by compose and mockup blending. |
 | Style transfer | `@image`, `@prompt` | `@image2` | Without a reference, `@image2` gets the same image. |
 | Inpaint / edit region | `@image`, `@prompt` | | ComfyArt crops the region for your workflow and pastes the result back. The result node needs an `images` input. |
@@ -74,20 +82,20 @@ Open the project menu (top-left icon) → **Custom workflows**. Features are gro
 | Creative upscale | `@image`, `@prompt` | `@strength` | `@image` gets the source at its own size. ComfyArt resizes the result to the factor you picked. The result node needs an `images` input. |
 | Multi-angle | `@image`, `@prompt` | | The prompt is a camera description such as `<qma> front-right quarter view eye-level shot medium shot`. |
 | Split layers | `@image` | `@prompt`, `@count` | `@count` is the number of layers. |
-| Video generation | `@prompt`, `@size` | `@image`, `@last`, `@seconds` | Used by the first/last frame mode and the storyboard. In a storyboard each scene runs the workflow once and the clips are joined, so the result node needs a `video` input. With `@image`, each scene starts from the last frame of the one before and the first scene needs a first frame; without it the scenes are independent. |
-| Reference to video | `@prompt` | `@image` … `@image9`, `@video` … `@video3`, `@audio` … `@audio3`, `@size`, `@seconds` | Takes up to nine images, three videos and three audios, filled in the order they were added. The workflow's markers set how many references can be added. A marker left without a reference is removed from the graph together with its links and the nodes that only depend on it, so connect every loader. A reference with no marker is an error. |
-| Motion control | `@image`, `@video`, `@prompt` | `@size`, `@seconds` | `@image` gets the character, `@video` the motion video. |
-| Lip sync | `@image`, `@audio`, `@prompt` | `@size`, `@seconds` | `@image` gets the portrait, `@audio` the speech, `@seconds` the length of the audio. |
+| Video generation | `@prompt`, `@size` | `@image`, `@last`, `@seconds` | Every workflow is its own model in the video generator, with the first/last frame and storyboard modes. In a storyboard each scene runs the workflow once and the clips are joined, so the result node needs a `video` input. With `@image`, each scene starts from the last frame of the one before and the first scene needs a first frame; without it the scenes are independent. |
+| Reference to video | `@prompt` | `@image` … `@image9`, `@video` … `@video3`, `@audio` … `@audio3`, `@size`, `@seconds` | Every workflow is its own model in the video generator, in reference-to-video mode. Takes up to nine images, three videos and three audios, filled in the order they were added. The workflow's markers set how many references can be added. A marker left without a reference is removed from the graph together with its links and the nodes that only depend on it, so connect every loader. A reference with no marker is an error. |
+| Motion control | `@image`, `@video`, `@prompt` | `@size`, `@seconds` | Every workflow is its own model in the video generator, in motion control mode. `@image` gets the character, `@video` the motion video. |
+| Lip sync | `@image`, `@audio`, `@prompt` | `@size`, `@seconds` | Every workflow is its own model in the video generator, in lip sync mode. `@image` gets the portrait, `@audio` the speech, `@seconds` the length of the audio. |
 | Animate image | `@image`, `@prompt` | `@size`, `@seconds`, `@last` | With loop on, `@last` gets the source image again. |
 | Extend video | `@video`, `@prompt` | `@seconds` | `@seconds` is the length to add. The result is placed as a new video, so it should hold the original plus the new part. |
 | Upscale video | `@video` | | ComfyArt resizes the result to the size you picked. The result node needs a `video` or `images` input. |
 | Remove video background | `@video` | | |
-| Image to 3D | `@image` | | Appears as an extra model in the image toolbar's 3D menu. The result must be a GLB file, e.g. from Save GLB. |
-| Multi-view to 3D | `@front` | `@left`, `@back`, `@right` | Replaces the built-in model. The selected images go to the markers in that order, and their number must match. The result must be a GLB file. |
-| Music | `@prompt` | `@lyrics`, `@seconds` | Appears as an extra model in the audio dialog. `@prompt` gets the style. Empty lyrics are sent as `[instrumental]`. When several nodes need the same text or length, link them to one String or Float node and mark that node. |
-| Voiceover | `@prompt` | | Replaces the built-in model. The workflow picks its own voice, so the voice setting is not passed. |
+| Image to 3D | `@image` | | Every workflow is its own model in the image toolbar's 3D menu. The result must be a GLB file, e.g. from Save GLB. |
+| Multi-view to 3D | `@front` | `@left`, `@back`, `@right` | The most recent upload replaces the built-in model. The selected images go to the markers in that order, and their number must match. The result must be a GLB file. |
+| Music | `@prompt` | `@lyrics`, `@seconds` | Every workflow is its own model in the audio dialog. `@prompt` gets the style. Empty lyrics are sent as `[instrumental]`. When several nodes need the same text or length, link them to one String or Float node and mark that node. |
+| Voiceover | `@prompt` | | Every workflow is its own voice in the voice list. The workflow decides how it sounds. |
 | Voice clone | `@audio`, `@prompt` | | `@audio` gets the selected recording, `@prompt` the text to read. |
-| Sound effect | `@prompt` | `@seconds` | Replaces the built-in model. |
+| Sound effect | `@prompt` | `@seconds` | The most recent upload replaces the built-in model. |
 
 If ComfyArt has an image to pass (a first frame, a last frame, a style reference) and the workflow has no marker for it, the run fails with a message instead of ignoring the image.
 
@@ -95,4 +103,4 @@ If ComfyArt has an image to pass (a first frame, a last frame, a style reference
 
 1. Open your edit workflow in ComfyUI.
 2. Title the Load Image node `@image` and the node with the edit instruction `@prompt`.
-3. Export in API format, upload it, and pick it for **Quick edit / edit text**.
+3. Export in API format and upload it under **Quick edit / edit text**. Quick edit, edit text, compose and mockup blending then run it.

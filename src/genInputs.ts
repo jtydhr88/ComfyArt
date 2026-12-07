@@ -13,14 +13,14 @@ export type Target = 'ref' | 'first' | 'base' | 'last' | 'motion' | 'speech'
 export const canvasPickAtom = atom<{ id: TLShapeId; to: Target } | null>('canvas pick', null)
 
 export function maxRefsOf(shape: GeneratorShape) {
-  if (isMediaRefs(shape)) return Object.values(videoRefSlots()).reduce((a, b) => a + b)
+  if (isMediaRefs(shape)) return Object.values(videoRefSlots(shape.props.workflow)).reduce((a, b) => a + b)
   return isVideo(shape.props.workflow) ? 1 : refLimit(modelOf(shape.props.workflow) ?? agentModels(false)[0])
 }
 
 export function acceptsKind(shape: GeneratorShape, to: Target, kind: RefKind) {
   if (to === 'motion') return kind === 'video'
   if (to === 'speech') return kind === 'audio'
-  if (to === 'ref' && isMediaRefs(shape)) return videoRefSlots()[kind] > 0
+  if (to === 'ref' && isMediaRefs(shape)) return videoRefSlots(shape.props.workflow)[kind] > 0
   return kind === 'image'
 }
 
@@ -32,12 +32,12 @@ export async function fillTarget(editor: Editor, id: TLShapeId, to: Target, srcs
   if (to === 'ref') {
     const refs = refsOf(shape)
     const added = srcs.filter((x) => !refs.includes(x) && acceptsKind(shape, to, refKind(x)))
-    return setMeta({ refs: isMediaRefs(shape) ? capRefs([...refs, ...added]) : [...refs, ...added].slice(-maxRefsOf(shape)) })
+    return setMeta({ refs: isMediaRefs(shape) ? capRefs([...refs, ...added], shape.props.workflow) : [...refs, ...added].slice(-maxRefsOf(shape)) })
   }
   if (!src) return
   if (to === 'motion') {
     const { seconds, w: vw, h: vh } = await mediaMeta(src, 'video')
-    const props = { ...shape.props, ratio: nearestRatio(vw / vh, VIDEO_RATIOS), duration: clampDuration(durationRange(shape.props.workflow, 'motion'), Math.floor(seconds)) }
+    const props = { ...shape.props, ratio: nearestRatio(vw / vh, VIDEO_RATIOS), duration: clampDuration(durationRange(shape.props.workflow), Math.floor(seconds)) }
     const [w, h] = targetSize(props)
     editor.updateShape<GeneratorShape>({ id, type: GENERATOR, props: { ...props, w, h } })
     return setMeta({ motion: src })
