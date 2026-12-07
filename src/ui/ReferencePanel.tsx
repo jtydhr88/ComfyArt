@@ -4,7 +4,7 @@ import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 import { draftAtom, extraRefsAtom, srcOf } from '../agent'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
-import { type ErrorSink, errorText, placeMedia, toMedia } from '../jobs'
+import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
 import { ask, stripThink } from '../llm'
 import { downloadUrl } from '../psd'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
@@ -69,11 +69,11 @@ async function moodboard(editor: Editor, refs: Reference[]) {
     return spot
   })
   const frameId = createShapeId()
-  const center = editor.getViewportPageBounds().center
   const w = cols.length * (MOOD_W + MOOD_GAP) + MOOD_GAP
   const h = Math.max(...cols)
+  const [x, y] = freeSpot(editor, w, h)
   editor.run(() => {
-    editor.createShape({ id: frameId, type: 'frame', x: center.x - w / 2, y: center.y - h / 2, props: { w, h, name: t('referencePanel.moodBoard') } })
+    editor.createShape({ id: frameId, type: 'frame', x, y, props: { w, h, name: t('referencePanel.moodBoard') } })
     media.forEach((m, i) => placeMedia(editor, m, t('common.reference'), spots[i].x, spots[i].y, MOOD_W, frameId))
   })
   editor.select(frameId)
