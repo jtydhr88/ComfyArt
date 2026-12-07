@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { atom, useEditor, useValue, type TLShape } from 'tldraw'
 
 import { uploadImage } from '../comfy'
-import { errorText, placeMedia, toMedia } from '../jobs'
+import { errorText, freeSpot, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
 import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ActionTools } from './ActionTools'
@@ -56,8 +56,10 @@ export function EmbedToolbar({ onError }: { onError: (msg: string) => void }) {
     const snap = snapshots.get(shape.id)
     if (!snap) return
     const ref = await uploadImage(await snap(), `${p.name}-view.png`)
+    const m = await toMedia(ref, 'image')
     const b = editor.getShapePageBounds(shape)!
-    editor.select(placeMedia(editor, await toMedia(ref, 'image'), t('embedToolbar.snapshot', p.name), b.maxX + 40, b.y, b.w))
+    const [x, y] = freeSpot(editor, b.w, b.w * m.h / m.w, [b.maxX + 40, b.y])
+    editor.select(placeMedia(editor, m, t('embedToolbar.snapshot', p.name), x, y, b.w))
   }
 
   return (
