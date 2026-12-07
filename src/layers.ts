@@ -10,7 +10,7 @@ import { canvasBlob } from './canvasBlob'
 const SOLID = 200
 const OPAQUE = 128
 
-interface Raw { media: Media; data: Uint8ClampedArray; cover: number; diff: number }
+interface Raw { media: Media; data: Uint8ClampedArray; cover: number; spread: number; diff: number }
 
 function loadImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
@@ -32,15 +32,17 @@ export function pixels(img: HTMLImageElement, w: number, h: number): Uint8Clampe
 
 function measure(media: Media, data: Uint8ClampedArray, orig: Uint8ClampedArray): Raw {
   let covered = 0
+  let visible = 0
   let solid = 0
   let diff = 0
   for (let i = 0; i < data.length; i += 4) {
     if (data[i + 3] > OPAQUE) covered++
+    if (data[i + 3] > 8) visible++
     if (data[i + 3] <= SOLID) continue
     solid++
     diff += (Math.abs(data[i] - orig[i]) + Math.abs(data[i + 1] - orig[i + 1]) + Math.abs(data[i + 2] - orig[i + 2])) / 3
   }
-  return { media, data, cover: covered / (data.length / 4), diff: solid ? diff / solid : 999 }
+  return { media, data, cover: covered / (data.length / 4), spread: visible / (data.length / 4), diff: solid ? diff / solid : 999 }
 }
 
 function overlap(a: Uint8ClampedArray, b: Uint8ClampedArray): number {
@@ -121,7 +123,7 @@ registerPlacer('layers', async (editor, holder, media, job, onError) => {
 
   const kept: Raw[] = []
   for (const r of [...raws].sort((a, b) => b.cover - a.cover)) {
-    if (r.cover > 0.9 || r.cover < 0.002 || r.diff > 60) continue
+    if (r.cover > 0.9 || r.spread > 0.9 || r.cover < 0.002 || r.diff > 60) continue
     if (kept.some((k) => overlap(r.data, k.data) > 0.9)) continue
     kept.push(r)
   }
