@@ -329,6 +329,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
         placeholder={t('genPanel.whatDoYouWantTo')}
         onChange={(prompt) => update({ prompt })}
         onSubmit={submit}
+        onDelete={() => editor.deleteShape(shape.id)}
       />}
       <div className="ca-gen__foot">
         <SettingsPill p={p} video={video} quality={!!model.steps} durations={durations} update={update} />

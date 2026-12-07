@@ -66,18 +66,20 @@ function Chip({ node, decorations }: ReactNodeViewProps) {
 
 const Chips = Mention.extend({ addNodeView: () => ReactNodeViewRenderer(Chip, { as: 'span', className: 'ca-mention-view' }) })
 
-export function PromptEditor({ value, slots, placeholder, onChange, onSubmit }: {
+export function PromptEditor({ value, slots, placeholder, onChange, onSubmit, onDelete }: {
   value: string
   slots: RefSlots | null
   placeholder: string
   onChange: (text: string) => void
   onSubmit: () => void
+  onDelete: () => void
 }) {
   const [menu, setMenu] = useState<Menu | null>(null)
   const pop = useRef<HTMLDivElement>(null)
   const [top, setTop] = useState<number | null>(null)
-  const live = useRef({ slots, menu, onChange, onSubmit })
-  live.current = { slots, menu, onChange, onSubmit }
+  const live = useRef({ slots, menu, onChange, onSubmit, onDelete })
+  live.current = { slots, menu, onChange, onSubmit, onDelete }
+  const typed = useRef(false)
 
   const prompt = useEditor({
     extensions: [
@@ -154,13 +156,20 @@ export function PromptEditor({ value, slots, placeholder, onChange, onSubmit }: 
     ],
     content: docOf(value),
     autofocus: 'end',
-    onUpdate: ({ editor }) => live.current.onChange(editor.getText({ blockSeparator: '\n' })),
+    onUpdate: ({ editor }) => {
+      typed.current = true
+      live.current.onChange(editor.getText({ blockSeparator: '\n' }))
+    },
     editorProps: {
       attributes: { class: 'ca-gen__prompt', spellcheck: 'false' },
       transformPastedHTML: (html) => /<!--StartFragment-->([\s\S]*)<!--EndFragment-->/.exec(html)?.[1] ?? html,
       transformPasted: (slice) => new Slice(chipify(slice.content), slice.openStart, slice.openEnd),
-      handleKeyDown: (_, e) => {
+      handleKeyDown: (view, e) => {
         e.stopPropagation()
+        if ((e.key === 'Delete' || e.key === 'Backspace') && !typed.current && view.state.doc.content.size <= 2) {
+          live.current.onDelete()
+          return true
+        }
         if (live.current.menu?.items.length || e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return false
         live.current.onSubmit()
         return true
