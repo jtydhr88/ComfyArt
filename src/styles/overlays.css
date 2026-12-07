@@ -307,6 +307,19 @@
 .ca-reframe__hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; border: 2px dashed var(--ca-border); border-radius: var(--ca-frame-r, 0); color: var(--ca-muted); font: 400 28px/1.4 var(--ca-font); text-align: center; pointer-events: none; }
 .ca-refbtn { white-space: nowrap; flex: none; }
 .ca-refbtn[data-on] { background: var(--ca-active); }
+.ca-modal__card.ca-workflows { width: 45vw; max-width: 45vw; height: 59vh; max-height: 59vh; }
+.ca-wf { display: flex; flex: 1; min-height: 0; }
+.ca-wf__nav { display: flex; flex-direction: column; flex: none; width: 156px; gap: 4px; padding: 12px 8px; border-right: .5px solid var(--ca-border); overflow-y: auto; }
+.ca-wf__tab { display: block; width: 100%; padding: 8px 10px 8px 16px; border: none; border-radius: 8px; background: transparent; color: var(--ca-muted); font: 400 13px/20px var(--ca-font); text-align: left; cursor: pointer; }
+.ca-wf__tab:hover { background: var(--ca-hover); color: var(--ca-text); }
+.ca-wf__tab.is-on { background: var(--ca-field); color: var(--ca-text); }
+.ca-wf__main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; gap: 12px; padding: 16px 20px; overflow-y: auto; }
+.ca-wf__foot { flex: none; padding: 10px 20px 14px; border-top: .5px solid var(--ca-border); }
+.ca-wf__help { display: flex; flex-direction: column; gap: 14px; }
+.ca-wf__help-title { font-size: 14px; font-weight: 500; }
+.ca-wf__help-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--ca-field); font-size: 13px; line-height: 1.6; }
+.ca-wf__help-card > div:first-child { flex: 1; }
+.ca-wf__code { padding: 1px 5px; border-radius: 5px; background: var(--ca-hover); font-family: var(--ca-font); }
 .ca-workflows__group { display: flex; flex-direction: column; gap: 6px; }
 .ca-workflows__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; font-size: 13px; }
 .ca-workflows__row > select { justify-self: end; width: 100%; max-width: 240px; }
