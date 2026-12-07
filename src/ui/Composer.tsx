@@ -10,7 +10,7 @@ import { imageUrl } from '../comfy'
 import { VIDEO_RATIOS } from '../genOptions'
 import { errorText } from '../jobs'
 import { KIND_LABELS, libraryAtom } from '../library'
-import { durationRange } from '../generate'
+import { durationRange, videoModesOf } from '../generate'
 import { agentModels, installedModels, modelOf } from '../models'
 import { GENERATOR, type GeneratorShape, type GeneratorShapeUtil } from '../shapes/GeneratorShape'
 import type { AudioShape } from '../shapes/EmbedShapes'
@@ -50,7 +50,7 @@ function RefThumb({ editor, s }: { editor: Editor; s: RefShape }) {
 function DirectPills({ editor, video }: { editor: Editor; video: boolean }) {
   const key = video ? 'video' : 'image'
   const settings = useValue('direct settings', () => directSettingsAtom.get()[key], [key])
-  const models = useValue('direct models', () => installedModels(video), [video])
+  const models = useValue('direct models', () => installedModels(video).filter((m) => !video || videoModesOf(m.id).includes('frames')), [video])
   const workflow = settings.workflow || agentModels(video)[0].id
   const p: GeneratorShape['props'] = { ...editor.getShapeUtil<GeneratorShapeUtil>(GENERATOR).getDefaultProps(), ratio: video ? VIDEO_RATIOS[0] : '1:1', ...settings, workflow }
   const model = modelOf(workflow)!
