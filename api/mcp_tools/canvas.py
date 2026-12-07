@@ -281,10 +281,12 @@ SPECS: dict[str, dict] = {
         "Connect the user's own ComfyUI workflow to a ComfyArt feature (image generation, edit, inpaint, "
         "upscale, video, music, speech, sfx...). action rules: how to mark the nodes, read it first. list: each feature's "
         "markers and uploaded files, newest first, with the model ids of features that list every workflow as a model "
-        "and the file in use for the others. check: validate workflow (API-format JSON object) or file for a feature "
-        "and report what to fix. install: save workflow as name for feature (refused while check has errors). The user "
-        "removes workflows in the Custom workflows panel.",
-        {"action": {"type": "string", "enum": ["rules", "list", "check", "install"]},
+        "and the picked file (in_use, null = built in) for the others. check: validate workflow (API-format JSON "
+        "object) or file for a feature and report what to fix. install: save workflow as name for feature (refused "
+        "while check has errors); for the features without a model list it is picked right away. assign: pick file "
+        "for one of those features, or file \"\" to go back to built in. The user removes workflows in the Custom "
+        "workflows panel; removing the picked one goes back to built in.",
+        {"action": {"type": "string", "enum": ["rules", "list", "check", "install", "assign"]},
          "feature": {"type": "string"}, "workflow": {"type": "object"}, "file": {"type": "string"},
          "name": {"type": "string"}},
         ["action"]),

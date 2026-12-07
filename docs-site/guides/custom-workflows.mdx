@@ -62,9 +62,9 @@ Where an uploaded workflow shows up depends on the feature:
 
 - **Text to image, video generation, reference to video, motion control, lip sync, image to 3D and music**: every workflow is its own model, named after its file. Pick it in the model list when you generate.
 - **Voiceover**: every workflow is its own voice, listed with the built-in voices.
-- **Every other feature**: the most recent upload replaces the built-in workflow. The panel marks it **In use**.
+- **Every other feature**: pick the workflow in the dropdown on the feature's row, **Built in** by default. A new upload is picked right away.
 
-Delete a workflow with the button next to it. When a feature has none left, it runs the built-in workflow again.
+Delete a workflow with the button next to it. Deleting the picked one sends the feature back to **Built in**.
 
 ## Markers per feature
 
@@ -91,11 +91,11 @@ Delete a workflow with the button next to it. When a feature has none left, it r
 | Upscale video | `@video` | | ComfyArt resizes the result to the size you picked. The result node needs a `video` or `images` input. |
 | Remove video background | `@video` | | |
 | Image to 3D | `@image` | | Every workflow is its own model in the image toolbar's 3D menu. The result must be a GLB file, e.g. from Save GLB. |
-| Multi-view to 3D | `@front` | `@left`, `@back`, `@right` | The most recent upload replaces the built-in model. The selected images go to the markers in that order, and their number must match. The result must be a GLB file. |
+| Multi-view to 3D | `@front` | `@left`, `@back`, `@right` | The picked workflow replaces the built-in model. The selected images go to the markers in that order, and their number must match. The result must be a GLB file. |
 | Music | `@prompt` | `@lyrics`, `@seconds` | Every workflow is its own model in the audio dialog. `@prompt` gets the style. Empty lyrics are sent as `[instrumental]`. When several nodes need the same text or length, link them to one String or Float node and mark that node. |
 | Voiceover | `@prompt` | | Every workflow is its own voice in the voice list. The workflow decides how it sounds. |
 | Voice clone | `@audio`, `@prompt` | | `@audio` gets the selected recording, `@prompt` the text to read. |
-| Sound effect | `@prompt` | `@seconds` | The most recent upload replaces the built-in model. |
+| Sound effect | `@prompt` | `@seconds` | The picked workflow replaces the built-in model. |
 
 If ComfyArt has an image to pass (a first frame, a last frame, a style reference) and the workflow has no marker for it, the run fails with a message instead of ignoring the image.
 

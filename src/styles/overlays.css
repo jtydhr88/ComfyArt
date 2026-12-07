@@ -308,7 +308,9 @@
 .ca-refbtn { white-space: nowrap; flex: none; }
 .ca-refbtn[data-on] { background: var(--ca-active); }
 .ca-workflows__group { display: flex; flex-direction: column; gap: 6px; }
-.ca-workflows__row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 8px; font-size: 13px; }
+.ca-workflows__row { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: 4px 8px; font-size: 13px; }
+.ca-workflows__row > select { width: 160px; }
+.ca-workflows__row > button { grid-column: 3; }
 .ca-workflows__file { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-left: 12px; font-size: 12px; }
 .ca-workflows__warn { flex-basis: 100%; font-size: 12px; color: var(--ca-error-text); }
 .ca-instances { width: min(520px, calc(100vw - 32px)); }

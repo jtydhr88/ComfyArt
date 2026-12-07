@@ -1,16 +1,18 @@
 import { atom } from 'tldraw'
 
-import { api, deleteUserFile, readUserJson, writeUserText, type PromptGraph, type RefKind } from './comfy'
+import { api, deleteUserFile, readUserJson, writeUserJson, writeUserText, type PromptGraph, type RefKind } from './comfy'
 import { asApiWorkflow, checkWorkflow, CUSTOM_ACTIONS, dropEmptySlots, fillWorkflow, outputOf, parseApiWorkflow, rulesText, SLOT_MARKERS, specOf, type CustomAction, type CustomValues, type Markers } from './customMarkers'
 import { t } from './i18n'
 
 const DIR = 'comfyart/workflows'
+const CONFIG = 'comfyart/workflow-config.json'
 const CUSTOM = 'custom:'
 
 export const PICKED_ACTIONS: CustomAction[] = ['generate', 'video', 'refVideo', 'motion', 'lipsync', 'model3d', 'music', 'speech']
 
 export interface CustomFile { file: string; markers: Markers; errors: string[] }
 export const customFilesAtom = atom<Partial<Record<CustomAction, CustomFile[]>>>('custom workflows', {})
+export const toolWorkflowsAtom = atom<Partial<Record<CustomAction, string>>>('tool workflows', {})
 
 type Link = [string, number]
 
@@ -41,8 +43,21 @@ async function loadFiles(action: CustomAction): Promise<CustomFile[]> {
 
 export async function loadCustomWorkflows(only?: CustomAction) {
   const actions = only ? [only] : CUSTOM_ACTIONS.map((a) => a.id)
-  const rows = await Promise.all(actions.map(async (action) => [action, await loadFiles(action)] as const))
-  customFilesAtom.set({ ...customFilesAtom.get(), ...Object.fromEntries(rows) })
+  const [rows, picked] = await Promise.all([
+    Promise.all(actions.map(async (action) => [action, await loadFiles(action)] as const)),
+    readUserJson<Partial<Record<CustomAction, string>>>(CONFIG, {}),
+  ])
+  const files = { ...customFilesAtom.get(), ...Object.fromEntries(rows) }
+  customFilesAtom.set(files)
+  toolWorkflowsAtom.set(Object.fromEntries(Object.entries(picked).filter(([action, file]) => !PICKED_ACTIONS.includes(action as CustomAction) && files[action as CustomAction]?.some((f) => f.file === file))))
+}
+
+export async function setToolWorkflow(action: CustomAction, file: string | null) {
+  const next = { ...toolWorkflowsAtom.get() }
+  if (file) next[action] = file
+  else delete next[action]
+  toolWorkflowsAtom.set(next)
+  await writeUserJson(CONFIG, next)
 }
 
 export function refVideoSlots(file: string): Record<RefKind, number> {
@@ -56,10 +71,12 @@ export async function addCustomWorkflow(action: CustomAction, name: string, grap
   const file = name.replace(/[\\/:*?"<>|]/g, '_').replace(/(\.api)?\.json$/i, '') + '.json'
   await writeUserText(`${DIR}/${action}/${file}`, JSON.stringify(graph, null, 2))
   await loadCustomWorkflows(action)
+  if (!PICKED_ACTIONS.includes(action)) await setToolWorkflow(action, file)
   return file
 }
 
 export async function deleteCustomWorkflow(action: CustomAction, file: string) {
+  if (toolWorkflowsAtom.get()[action] === file) await setToolWorkflow(action, null)
   await deleteUserFile(`${DIR}/${action}/${file}`)
   await loadCustomWorkflows(action)
 }
@@ -68,7 +85,7 @@ export interface CustomBuilt { graph: PromptGraph; result: string }
 type Adapt = (graph: PromptGraph, markers: Markers, result: string) => void
 
 export async function customGraph(action: CustomAction, values: CustomValues, adapt?: Adapt): Promise<CustomBuilt | null> {
-  const file = customFiles(action)[0]?.file
+  const file = toolWorkflowsAtom.get()[action]
   return file ? customFileGraph(action, file, values, adapt) : null
 }
 
@@ -246,7 +263,7 @@ export async function customWorkflowCommand(args: Args): Promise<object> {
         const files = customFiles(id).map((f) => f.file)
         return {
           id, required: required.map((m) => `@${m}`), optional: optional.map((m) => `@${m}`), files,
-          ...(PICKED_ACTIONS.includes(id) ? { models: files.map((f) => customId(id, f)) } : { in_use: files[0] ?? null }),
+          ...(PICKED_ACTIONS.includes(id) ? { models: files.map((f) => customId(id, f)) } : { in_use: toolWorkflowsAtom.get()[id] ?? null }),
         }
       }),
     }
@@ -265,5 +282,17 @@ export async function customWorkflowCommand(args: Args): Promise<object> {
     const file = await addCustomWorkflow(feature, String(args.name), graph)
     return { installed: true, file, ...(PICKED_ACTIONS.includes(feature) ? { model: customId(feature, file) } : { in_use: true }), warnings }
   }
-  throw new Error('action must be rules, list, check or install')
+  if (args.action === 'assign') {
+    const feature = featureOf(args)
+    if (PICKED_ACTIONS.includes(feature)) throw new Error(`${feature} lists every workflow as a model; pick it with the model argument instead`)
+    if (!args.file) {
+      await setToolWorkflow(feature, null)
+      return { feature, in_use: null }
+    }
+    const { errors } = checkWorkflow(await workflowOf(feature, { file: args.file }), feature)
+    if (errors.length) return { assigned: false, errors }
+    await setToolWorkflow(feature, String(args.file))
+    return { feature, in_use: args.file }
+  }
+  throw new Error('action must be rules, list, check, install or assign')
 }
