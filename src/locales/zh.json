@@ -428,6 +428,7 @@
   "customWorkflows.group.video": "视频",
   "customWorkflows.intro": "让这些功能跑你自己的 ComfyUI 工作流：给要填的节点改标题（@image、@prompt…），导出 API 格式后上传。",
   "customWorkflows.missingMarkers": "缺少标题为 {0} 的节点。",
+  "customWorkflows.sizeMarkers": "@size（或 @width + @height）",
   "customWorkflows.model3dGone": "这个工作流已不在 comfyart/workflows/model3d/ 里了，请换一个模型。",
   "customWorkflows.musicGone": "这个工作流已不在 comfyart/workflows/music/ 里了，请换一个模型。",
   "customWorkflows.needsAudioLoader": "{0} 标在了节点 {1} 上，它必须是 Load Audio 节点。",

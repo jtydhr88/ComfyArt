@@ -154,7 +154,7 @@ export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
   const warnings: string[] = []
   const has = (m: Marker) => !!markers[m] || (m === 'size' && !!markers.width && !!markers.height)
   const missing = spec.required.filter((m) => !has(m))
-  if (missing.length) errors.push(t('customWorkflows.missingMarkers', missing.map((m) => (m === 'size' ? '@size (or @width + @height)' : `@${m}`)).join(', ')))
+  if (missing.length) errors.push(t('customWorkflows.missingMarkers', missing.map((m) => (m === 'size' ? t('customWorkflows.sizeMarkers') : `@${m}`)).join(', ')))
   const titles = new Map<string, string[]>()
   for (const [id, node] of Object.entries(graph) as [string, PromptGraph[string]][]) {
     for (const tag of titleTags(node)) titles.set(tag, [...(titles.get(tag) ?? []), id])

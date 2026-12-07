@@ -428,6 +428,7 @@
   "customWorkflows.group.video": "Video",
   "customWorkflows.intro": "Run your own ComfyUI workflows for these features. Title the nodes ComfyArt should fill (@image, @prompt...), export in API format and upload.",
   "customWorkflows.missingMarkers": "Missing nodes titled {0}.",
+  "customWorkflows.sizeMarkers": "@size (or @width + @height)",
   "customWorkflows.model3dGone": "This workflow is no longer in comfyart/workflows/model3d/; pick another model.",
   "customWorkflows.musicGone": "This workflow is no longer in comfyart/workflows/music/; pick another model.",
   "customWorkflows.needsAudioLoader": "{0} is on node {1}; it must be a Load Audio node.",
