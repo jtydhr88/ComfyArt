@@ -26,6 +26,7 @@ export interface ModelDef {
   single?: boolean
   mentions?: MentionStyle
   durations?: [number, number]
+  noBase?: boolean
 }
 
 export const IMAGE_MODELS: ModelDef[] = [
@@ -83,7 +84,7 @@ export function isVideo(workflow: string) {
 function customModels(video: boolean): ModelDef[] {
   return (video ? CUSTOM_VIDEO : ['generate' as const]).flatMap((action) => customFiles(action).map(({ file, markers }) => ({
     id: customId(action, file), label: customLabel(file), desc: video ? t('customWorkflows.customVideoDesc', t(`customWorkflows.action.${action}`)) : t('customWorkflows.customModelDesc'),
-    files: [], lora: null, ...(video ? { video } : markers.image ? { refs: 'custom' as const } : {}),
+    files: [], lora: null, ...(video ? { video } : { ...(markers.image ? { refs: 'custom' as const } : {}), ...(markers.base ? {} : { noBase: true }) }),
   })))
 }
 
