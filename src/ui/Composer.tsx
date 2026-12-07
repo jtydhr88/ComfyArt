@@ -117,8 +117,8 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
     if (!text || agentOff) return
     draftAtom.set('')
     extraRefsAtom.set([])
-    kitsAtom.set([])
     if (mode === 'agent') {
+      kitsAtom.set([])
       skillAtom.set(null)
       docsAtom.set([])
     }
@@ -131,7 +131,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
 
   const filtered = slash ? skills.filter((s) => s.name.includes(slash[1])) : skills
   const mentions = at ? images.filter((s) => imageName(editor, s).toLowerCase().includes(at[1].toLowerCase())).slice(0, 8) : []
-  const kitMentions = at ? library.filter((k) => k.name.toLowerCase().includes(at[1].toLowerCase()) && !kits.some((x) => x.id === k.id)).slice(0, 8) : []
+  const kitMentions = at && mode === 'agent' ? library.filter((k) => k.name.toLowerCase().includes(at[1].toLowerCase()) && !kits.some((x) => x.id === k.id)).slice(0, 8) : []
   const clearAt = () => draftAtom.set(draft.slice(0, at!.index) + (at!.index ? ' ' : ''))
   const modeInfo = MODES.find(([m]) => m === mode)!
 
@@ -167,9 +167,9 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
           ))}
         </div>
       )}
-      {(refs.length > 0 || skill || kits.length > 0 || (mode === 'agent' && docs.length > 0)) && (
+      {(refs.length > 0 || skill || (mode === 'agent' && (kits.length > 0 || docs.length > 0))) && (
         <div className="ca-composer__chips">
-          {kits.map((k) => (
+          {mode === 'agent' && kits.map((k) => (
             <span key={k.id} className="ca-chip">
               <span className="ca-icon">{Icons.assets}</span>{k.name}
               <button type="button" title={t('common.remove')} onClick={() => kitsAtom.set(kits.filter((x) => x.id !== k.id))}>{Icons.close}</button>
