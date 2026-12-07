@@ -39,7 +39,7 @@ export function InstancesDialog({ onClose }: { onClose: () => void }) {
         ))}
         <div className="ca-instances__add">
           <input className="ca-panel__input" value={label} placeholder={t('instances.name')} onChange={(e) => setLabel(e.target.value)} onKeyDown={stop} />
-          <input className="ca-panel__input" value={host} placeholder="192.168.0.140" onChange={(e) => setHost(e.target.value)} onKeyDown={stop} />
+          <input className="ca-panel__input" value={host} placeholder="192.168.1.20" onChange={(e) => setHost(e.target.value)} onKeyDown={stop} />
           <input className="ca-panel__input" type="number" min={1} max={65535} value={port} onChange={(e) => setPort(Number(e.target.value) || 8188)} onKeyDown={stop} />
         </div>
         {error && <div className="ca-instances__error">{error}</div>}
