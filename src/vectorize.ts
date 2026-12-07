@@ -2,7 +2,7 @@ import type { Editor, TLImageShape } from 'tldraw'
 
 import { loadImage } from './adjust'
 import { api, uploadImage, viewUrl } from './comfy'
-import { GAP, placeMedia } from './jobs'
+import { freeSpot, GAP, placeMedia } from './jobs'
 import { t } from './i18n'
 
 const RASTER_STEP = 512
@@ -40,7 +40,8 @@ export async function vectorize(editor: Editor, shape: TLImageShape) {
   const name = `${(asset.props.name || 'image').replace(/\.\w+$/, '')}.svg`
   const ref = await uploadImage(new Blob([svg], { type: 'image/svg+xml' }), name)
   const b = editor.getShapePageBounds(shape)!
-  const id = placeMedia(editor, { ref, src: viewUrl(ref), w: c.width, h: c.height, kind: 'image' }, t('vectorize.vector', asset.props.name), b.maxX + GAP, b.y, b.w)
+  const [x, y] = freeSpot(editor, b.w, b.w * c.height / c.width, [b.maxX + GAP, b.y])
+  const id = placeMedia(editor, { ref, src: viewUrl(ref), w: c.width, h: c.height, kind: 'image' }, t('vectorize.vector', asset.props.name), x, y, b.w)
   editor.select(id)
   return id
 }

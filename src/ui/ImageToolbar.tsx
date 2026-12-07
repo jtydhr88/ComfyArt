@@ -10,7 +10,7 @@ import { editElements } from '../elements'
 import { createMockup } from '../mockup'
 import { genInfoOf, regenerate, remix } from '../generate'
 import { originalOf, restoreOriginal } from '../imageOps'
-import { errorText } from '../jobs'
+import { errorText, freeSpot } from '../jobs'
 import { TEXT, type TextShape } from '../shapes/TextShape'
 import { vectorize } from '../vectorize'
 import { toolActions } from '../customActions'
@@ -163,7 +163,8 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
       const text = await extractText(editor, shape)
       if (!text) throw new Error(t('imageToolbar.noTextDetected'))
       const b = editor.getShapePageBounds(shape)!
-      editor.createShape<TextShape>({ type: TEXT, x: b.maxX + 40, y: b.y, props: { text, size: 24, autoSize: false, w: b.w } })
+      const [x, y] = freeSpot(editor, b.w, b.h, [b.maxX + 40, b.y])
+      editor.createShape<TextShape>({ type: TEXT, x, y, props: { text, size: 24, autoSize: false, w: b.w } })
       void copyText(text).catch(() => undefined)
     } catch (e) {
       onError(errorText(e))
