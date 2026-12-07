@@ -31,10 +31,22 @@ async def _await_ask(chat_id: str, state, spec: dict, *,
     except asyncio.TimeoutError:
         if keep_pending_on_timeout:
             bot_asks.abandon_ask(ask.id)
+            ask.future.add_done_callback(lambda f: _settle_late(chat_id, state, block, ask.id, f.result()))
             return {"status": "pending", "ask_id": ask.id}
         bot_asks.resolve_ask(ask.id, "expired")
         outcome = {"status": "expired"}
 
+    _settle(chat_id, state, block, ask.id, outcome)
+    return outcome
+
+
+def _settle_late(chat_id: str, state, block: dict, ask_id: str, outcome: dict) -> None:
+    if outcome["status"] == "answered" and "always" in (outcome.get("selected") or []):
+        broadcast("chat_updated", {"chat": chat_store.update_chat(chat_id, run_mode="auto")})
+    _settle(chat_id, state, block, ask_id, outcome)
+
+
+def _settle(chat_id: str, state, block: dict, ask_id: str, outcome: dict) -> None:
     block["status"] = outcome["status"]
     if outcome.get("selected") is not None:
         block["selected"] = outcome["selected"]
@@ -43,11 +55,10 @@ async def _await_ask(chat_id: str, state, spec: dict, *,
     chat_store.update_message(chat_id, state.message_id, blocks=state.blocks)
     broadcast("turn_ask_resolved", {
         "chat_id": chat_id, "message_id": state.message_id,
-        "ask_id": ask.id, "status": outcome["status"],
+        "ask_id": ask_id, "status": outcome["status"],
         "selected": outcome.get("selected"),
         "other_text": outcome.get("other_text"),
     })
-    return outcome
 
 
 async def ask_user(args: dict) -> dict:
@@ -91,7 +102,7 @@ async def maybe_ask_run_approval(action: str) -> dict | None:
         }, timeout=bot_asks.RUN_APPROVAL_WAIT_S, keep_pending_on_timeout=True)
     selected = outcome.get("selected") or []
     if outcome["status"] == "answered" and "always" in selected:
-        chat_store.update_chat(chat_id, run_mode="auto")
+        broadcast("chat_updated", {"chat": chat_store.update_chat(chat_id, run_mode="auto")})
         return None
     if outcome["status"] == "answered" and "run" in selected:
         return None
