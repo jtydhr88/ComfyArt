@@ -61,7 +61,10 @@ export class PenTool extends StateNode {
   private sync(closed: boolean) {
     const { x, y, w, h, d } = nodesToPath(this.nodes, closed)
     const props = { w, h, d, ...(closed ? { fill: CLOSED_FILL } : {}) }
-    if (this.shape) return this.editor.updateShape<VectorShape>({ id: this.shape, type: VECTOR, x, y, props })
+    if (this.shape) {
+      const p = this.editor.getPointInParentSpace(this.shape, { x, y })
+      return this.editor.updateShape<VectorShape>({ id: this.shape, type: VECTOR, x: p.x, y: p.y, props })
+    }
     this.shape = createShapeId()
     this.editor.createShape<VectorShape>({ id: this.shape, type: VECTOR, x, y, props: { ...props, kind: 'path', fill: OPEN_FILL, stroke: '#333333', strokeWidth: 2 } })
   }
