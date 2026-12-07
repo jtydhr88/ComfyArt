@@ -60,10 +60,10 @@ export function ExportDialog({ editor, onError }: { editor: Editor; onError: (ms
       if (format === 'pptx' || format === 'pptx-text') {
         await exportPptx(editor, ids, format === 'pptx-text', scale, name)
       } else if (format === 'pdf') {
-        const { blob, width, height } = await exportImage(editor, ids, { format: 'jpeg', scale, background: true })
+        const { blob, width, height } = await exportImage(editor, ids, { format: 'jpeg', scale, pixelRatio: 1, background: true })
         download(pdfFromJpeg(new Uint8Array(await blob.arrayBuffer()), Math.round(width), Math.round(height)), `${name}.pdf`)
       } else {
-        const { blob } = await exportImage(editor, ids, { format, scale, background: background || format === 'jpeg' })
+        const { blob } = await exportImage(editor, ids, { format, scale, pixelRatio: 1, background: background || format === 'jpeg' })
         download(blob, `${name}.${format === 'jpeg' ? 'jpg' : format}`)
       }
       close()
