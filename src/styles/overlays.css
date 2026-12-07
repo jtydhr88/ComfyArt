@@ -313,10 +313,11 @@
 .ca-wf__tab { display: block; width: 100%; padding: 8px 10px 8px 16px; border: none; border-radius: 8px; background: transparent; color: var(--ca-muted); font: 400 13px/20px var(--ca-font); text-align: left; cursor: pointer; }
 .ca-wf__tab:hover { background: var(--ca-hover); color: var(--ca-text); }
 .ca-wf__tab.is-on { background: var(--ca-field); color: var(--ca-text); }
-.ca-wf__main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; gap: 12px; padding: 16px 20px; overflow-y: auto; }
+.ca-wf__main { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; gap: 12px; padding: 0 20px 16px; overflow-y: auto; }
+.ca-wf__main .ca-gen__label { margin: 0 0 8px; font-size: 18px; }
 .ca-wf__foot { flex: none; padding: 10px 20px 14px; border-top: .5px solid var(--ca-border); }
 .ca-wf__help { display: flex; flex-direction: column; gap: 14px; }
-.ca-wf__help-title { font-size: 14px; font-weight: 500; }
+.ca-wf__help-title { font-size: 18px; font-weight: 500; }
 .ca-wf__help-card { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 10px; background: var(--ca-field); font-size: 13px; line-height: 1.6; }
 .ca-wf__help-card > div:first-child { flex: 1; }
 .ca-wf__code { padding: 1px 5px; border-radius: 5px; background: var(--ca-hover); font-family: var(--ca-font); }
