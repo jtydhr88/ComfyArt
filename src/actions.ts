@@ -55,7 +55,7 @@ export const cutout = (e: Editor, s: TLImageShape, err: ErrorSink) =>
   run(e, s, t('common.removeBackground'), err, (src) => cutoutGraph(src.image))
 
 export const vectorize = (e: Editor, s: TLImageShape, err: ErrorSink) =>
-  run(e, s, t('imageToolbar.vectorize'), err, (src) => vectorizeGraph(src.image))
+  run(e, s, t('imageToolbar.vectorize'), err, (src) => vectorizeGraph(src.image), { placer: 'svg' })
 
 export const quickEdit = (e: Editor, s: TLImageShape, prompt: string, err: ErrorSink) =>
   run(e, s, t('common.quickEdit'), err, (src) => editGraph(src.image, prompt))

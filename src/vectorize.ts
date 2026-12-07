@@ -1,13 +1,29 @@
 import type { Editor, TLImageShape } from 'tldraw'
 
 import { loadImage } from './adjust'
-import { api, uploadImage, viewUrl } from './comfy'
-import { freeSpot, GAP, placeMedia } from './jobs'
+import { api, promptHistory, uploadImage, viewUrl } from './comfy'
+import { defaultPlacer, freeSpot, GAP, placeMedia, registerPlacer } from './jobs'
 import { t } from './i18n'
+import { onComfyEvent } from './ws'
 
 const RASTER_STEP = 512
 const RASTER_MAX = 4096
 const rasters = new Map<string, Promise<string>>()
+const capped = new Map<string, string>()
+
+onComfyEvent('progress', (d: { prompt_id?: string; node?: string; value?: number; max?: number }) => {
+  if (!d?.prompt_id || !d.node || !d.max || Number(d.value) < d.max) return
+  capped.set(d.prompt_id, d.node)
+  if (capped.size > 50) capped.delete(capped.keys().next().value!)
+})
+
+registerPlacer('svg', async (editor, holder, media, job, onError) => {
+  const node = capped.get(job.id)
+  capped.delete(job.id)
+  const placed = await defaultPlacer(editor, holder, media, job, onError)
+  if (node && (await promptHistory(job.id))?.prompt?.[2]?.[node]?.class_type === 'UnlimitedSVGImageToSVG') onError(t('vectorize.truncated'))
+  return placed
+})
 
 export function svgRaster(src: string, w: number, h: number, scale: number): Promise<string> {
   const px = Math.min(RASTER_MAX, RASTER_STEP * 2 ** Math.max(0, Math.ceil(Math.log2(Math.max(w, h) * scale / RASTER_STEP))))

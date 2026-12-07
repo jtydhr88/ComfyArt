@@ -1219,6 +1219,7 @@
   "upscaleMenu.enhanceDetails": "Enhance Details",
   "upscaleMenu.faithfulToOriginal": "Faithful to Original",
   "upscaleMenu.realisticPortrait": "Realistic Portrait",
+  "vectorize.truncated": "AI vectorize stopped at its length limit, so parts of the image are missing. Simplify the image (remove the background or crop it) and try again, or use Quick Trace.",
   "vectorize.vector": "{0} · Vector",
   "videoEdit.failedToLoadVideo": "Failed to load video",
   "videoEditor.addCaption": "Add Caption",

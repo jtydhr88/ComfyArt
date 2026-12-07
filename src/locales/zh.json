@@ -1219,6 +1219,7 @@
   "upscaleMenu.enhanceDetails": "增强细节",
   "upscaleMenu.faithfulToOriginal": "忠于原图",
   "upscaleMenu.realisticPortrait": "写实人像",
+  "vectorize.truncated": "AI 矢量化写到长度上限就停了，有些地方没画完。把图简化一下再试（比如先去背景或裁小一点），或者改用快速描摹。",
   "vectorize.vector": "{0} · 矢量",
   "videoEdit.failedToLoadVideo": "视频加载失败",
   "videoEditor.addCaption": "添加字幕",

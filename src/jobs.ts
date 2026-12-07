@@ -127,7 +127,7 @@ export function rowSpots(editor: Editor, holder: TLShape, sizes: [number, number
   })
 }
 
-const defaultPlacer: Placer = async (editor, holder, media, job) => {
+export const defaultPlacer: Placer = async (editor, holder, media, job) => {
   const w = (holder.props as { w: number }).w
   const seconds = await runSeconds(job.id).catch(() => undefined)
   const gen = { ...infoOf(holder, job), ...(seconds ? { seconds } : {}) }
