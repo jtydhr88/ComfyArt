@@ -81,9 +81,9 @@ export function isVideo(workflow: string) {
 }
 
 function customModels(video: boolean): ModelDef[] {
-  return (video ? CUSTOM_VIDEO : ['generate' as const]).flatMap((action) => customFiles(action).map(({ file }) => ({
+  return (video ? CUSTOM_VIDEO : ['generate' as const]).flatMap((action) => customFiles(action).map(({ file, markers }) => ({
     id: customId(action, file), label: customLabel(file), desc: video ? t('customWorkflows.customVideoDesc', t(`customWorkflows.action.${action}`)) : t('customWorkflows.customModelDesc'),
-    files: [], lora: null, ...(video ? { video } : { refs: 'custom' as const }),
+    files: [], lora: null, ...(video ? { video } : markers.image ? { refs: 'custom' as const } : {}),
   })))
 }
 
