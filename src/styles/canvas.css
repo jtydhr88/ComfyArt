@@ -215,6 +215,7 @@
   color: inherit;
   font: inherit;
 }
+select.ca-panel__input { appearance: none; padding-right: 30px; background-image: var(--ca-chevron); background-repeat: no-repeat; background-position: right 8px center; background-size: 16px; text-overflow: ellipsis; }
 .ca-panel__row { display: grid; grid-template-columns: max-content 1fr 40px; align-items: center; gap: 8px; color: var(--ca-muted); }
 .ca-panel__row input { width: 100%; accent-color: var(--ca-strong); }
 .ca-panel__val { text-align: right; color: var(--ca-text); font-variant-numeric: tabular-nums; }

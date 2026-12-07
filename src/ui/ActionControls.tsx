@@ -33,7 +33,7 @@ function Toggle({ label, checked, onChange }: ToggleProps) {
 function Select({ label, value, options, onChange }: SelectProps) {
   const known = options.some((o) => o.value === value)
   return (
-    <select className="ca-panel__input" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)}>
+    <select className="ca-panel__input" aria-label={label} title={options.find((o) => o.value === value)?.label ?? value} value={value} onChange={(e) => onChange(e.target.value)}>
       {!known && <option value={value}>{value}</option>}
       {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
     </select>

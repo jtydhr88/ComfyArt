@@ -53,7 +53,7 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
               <div key={id} className="ca-workflows__row">
                 <span className="ca-menu__grow">{t(`customWorkflows.action.${id}`)}</span>
                 {!PICKED_ACTIONS.includes(id) && !!files[id]?.length && (
-                  <select className="ca-panel__input" aria-label={t('customWorkflows.runs', t(`customWorkflows.action.${id}`))} value={picked[id] ?? ''} onChange={(e) => run(setToolWorkflow(id, e.target.value || null))}>
+                  <select className="ca-panel__input" aria-label={t('customWorkflows.runs', t(`customWorkflows.action.${id}`))} title={picked[id] ? customLabel(picked[id]) : t('customWorkflows.builtIn')} value={picked[id] ?? ''} onChange={(e) => run(setToolWorkflow(id, e.target.value || null))}>
                     <option value="">{t('customWorkflows.builtIn')}</option>
                     {files[id]!.map(({ file }) => <option key={file} value={file}>{customLabel(file)}</option>)}
                   </select>

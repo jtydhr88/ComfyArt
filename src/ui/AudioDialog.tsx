@@ -88,7 +88,7 @@ export function AudioDialog({ editor, onError }: { editor: Editor; onError: (msg
           <>
             {!action && <textarea className="ca-panel__prompt ca-panel__prompt--boxed" value={lyrics} placeholder={t('audio.lyricsPlaceholder')} onChange={(e) => setLyrics(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />}
             <div className="ca-rename__field"><span>{t('audio.model')}</span>
-              <select className="ca-panel__input" value={model.id} onChange={(e) => pickModel(e.target.value)}>
+              <select className="ca-panel__input" title={model.label} value={model.id} onChange={(e) => pickModel(e.target.value)}>
                 {models.map((m) => <option key={m.id} value={m.id} title={m.desc}>{m.label}</option>)}
               </select>
             </div>
@@ -100,7 +100,7 @@ export function AudioDialog({ editor, onError }: { editor: Editor; onError: (msg
           <label className="ca-panel__row"><span>{t('audio.duration')}</span><input type="range" min={5} max={model.maxSeconds} step={5} value={musicSeconds} onChange={(e) => setSeconds(Number(e.target.value))} /><span className="ca-panel__val">{clock(musicSeconds)}</span></label>
         ) : tab === 'speech' ? (
           <div className="ca-rename__field"><span>{t('audio.voice')}</span>
-            <select className="ca-panel__input" value={voice} onChange={(e) => setVoice(e.target.value)}>
+            <select className="ca-panel__input" title={voice === CLONE ? t('audio.cloneSelected') : customLabel(customOf(voice)?.file ?? voice)} value={voice} onChange={(e) => setVoice(e.target.value)}>
               {reference && <option value={CLONE}>{t('audio.cloneSelected')}</option>}
               {list.map((v) => <option key={v} value={v}>{customLabel(customOf(v)?.file ?? v)}</option>)}
             </select>

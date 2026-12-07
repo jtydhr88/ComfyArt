@@ -16,6 +16,7 @@
   --ca-error-bg: #fee2e2;
   --ca-error-text: #991b1b;
   --ca-dim: rgba(255,255,255,.7);
+  --ca-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-opacity='.5' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -34,6 +35,7 @@
   --ca-error-bg: #4a1d1d;
   --ca-error-text: #fca5a5;
   --ca-dim: rgba(0,0,0,.6);
+  --ca-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-opacity='.6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E");
 }
 
 html, body, #root { margin: 0; height: 100%; }
