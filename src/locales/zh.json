@@ -448,6 +448,7 @@
   "customWorkflows.title": "自定义工作流",
   "customWorkflows.helpTitle": "让自己的工作流跑起来",
   "customWorkflows.tab.image": "图像生成",
+  "customWorkflows.tab.edit": "图像编辑",
   "customWorkflows.tab.tools": "图像工具",
   "customWorkflows.tab.video": "视频生成",
   "customWorkflows.tab.model": "3D",

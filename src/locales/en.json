@@ -448,6 +448,7 @@
   "customWorkflows.title": "Custom workflows",
   "customWorkflows.helpTitle": "Run your own workflows",
   "customWorkflows.tab.image": "Image",
+  "customWorkflows.tab.edit": "Image edit",
   "customWorkflows.tab.tools": "Image tools",
   "customWorkflows.tab.video": "Video",
   "customWorkflows.tab.model": "3D",

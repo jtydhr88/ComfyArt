@@ -12,10 +12,11 @@ import { t } from '../i18n'
 export const workflowsOpenAtom = atom('workflows open', false)
 
 const DOCS = 'https://comfyart.org/guides/custom-workflows'
-type Tab = 'image' | 'tools' | 'video' | 'model' | 'audio' | 'help'
+type Tab = 'image' | 'edit' | 'tools' | 'video' | 'model' | 'audio' | 'help'
 const TABS: { id: Tab; groups: CustomGroup[] }[] = [
   { id: 'image', groups: ['image'] },
-  { id: 'tools', groups: ['edit', 'tools'] },
+  { id: 'edit', groups: ['edit'] },
+  { id: 'tools', groups: ['tools'] },
   { id: 'video', groups: ['video'] },
   { id: 'model', groups: ['model'] },
   { id: 'audio', groups: ['audio'] },
