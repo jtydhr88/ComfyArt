@@ -90,7 +90,7 @@ export function CommentPanel({ onError }: { onError: (msg: string) => void }) {
         onChange={(e) => set({ text: e.target.value, done: false })}
         onKeyDown={(e) => {
           e.stopPropagation()
-          if (isEnter(e) && !e.shiftKey && onImage) {
+          if (isEnter(e) && (e.ctrlKey || e.metaKey) && onImage) {
             e.preventDefault()
             run()
           }
