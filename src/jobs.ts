@@ -136,9 +136,10 @@ export const defaultPlacer: Placer = async (editor, holder, media, job) => {
   const ids: TLShapeId[] = []
   editor.run(() => {
     editor.deleteShape(holder.id)
-    rowSpots(editor, holder, media.map((m) => [w, w * m.h / m.w]), [b.minX, b.minY]).forEach((p, i) => {
-      const id = placeMedia(editor, media[i], job.name, p.x, p.y, w, holder.parentId)
-      editor.updateShape({ id, type: editor.getShape(id)!.type, meta: { gen: gen as any } })
+    const spots = [{ x: holder.x, y: holder.y }, ...rowSpots(editor, holder, media.slice(1).map((m) => [w, w * m.h / m.w]), [b.minX + w + GAP, b.minY])]
+    media.forEach((m, i) => {
+      const id = placeMedia(editor, m, job.name, spots[i].x, spots[i].y, w, holder.parentId)
+      editor.updateShape({ id, type: editor.getShape(id)!.type, meta: { gen: gen as any }, ...(i ? {} : { index: holder.index }) })
       ids.push(id)
     })
   }, { history: 'ignore' })
@@ -181,11 +182,11 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     const stopped = !!(holder && jobOf(holder)?.stopping)
     const kept = holder ? await keepPartial(editor, holder, job).catch(() => 0) : 0
     const msg = (stopped ? t('jobs.interrupted') : errorText(e)) + (kept ? ` ${t('jobs.partialKept', kept)}` : '')
-    report(holderId, { srcs: [], error: msg })
     if (holder?.meta.temp) {
       editor.deleteShape(holderId)
       if (!stopped) void notify({ kind: 'task', title: t('jobs.failed', job.name), body: msg })
     } else if (holder) editor.updateShape({ id: holderId, type: holder.type, meta: { ...holder.meta, job: null, quiet: false } })
+    report(holderId, { srcs: [], error: msg })
     if (holder && !stopped) onError(msg)
   } finally {
     active.delete(job.id)
