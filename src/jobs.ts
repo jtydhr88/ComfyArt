@@ -4,6 +4,7 @@ import type { OutputKind } from './actionkit/types'
 import { hasResults } from './actionResults'
 import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, runSeconds, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
+import { notify } from './notices'
 import type { Built } from './workflows'
 import { t } from './i18n'
 
@@ -179,10 +180,12 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     const holder = editor.getShape(holderId)
     const stopped = !!(holder && jobOf(holder)?.stopping)
     const kept = holder ? await keepPartial(editor, holder, job).catch(() => 0) : 0
-    if (holder?.meta.temp) editor.deleteShape(holderId)
-    else if (holder) editor.updateShape({ id: holderId, type: holder.type, meta: { ...holder.meta, job: null, quiet: false } })
     const msg = (stopped ? t('jobs.interrupted') : errorText(e)) + (kept ? ` ${t('jobs.partialKept', kept)}` : '')
     report(holderId, { srcs: [], error: msg })
+    if (holder?.meta.temp) {
+      editor.deleteShape(holderId)
+      if (!stopped) void notify({ kind: 'task', title: t('jobs.failed', job.name), body: msg })
+    } else if (holder) editor.updateShape({ id: holderId, type: holder.type, meta: { ...holder.meta, job: null, quiet: false } })
     if (holder && !stopped) onError(msg)
   } finally {
     active.delete(job.id)

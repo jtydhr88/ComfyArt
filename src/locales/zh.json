@@ -728,6 +728,7 @@
   "jobs.stop": "停止生成",
   "jobs.lost": "生成任务已不在 ComfyUI 队列中（服务器可能已重启）",
   "jobs.noOutput": "工作流没有产生输出",
+  "jobs.failed": "{0} 失败",
   "jobs.partialKept": "已完成的 {0} 段已放在旁边。",
   "kitEditor.createProject": "使用此素材创建项目",
   "kitEditor.description": "描述",
