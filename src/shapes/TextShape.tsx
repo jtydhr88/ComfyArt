@@ -69,12 +69,13 @@ export function textStyle(p: TextShape['props']): React.CSSProperties {
 function Text({ shape }: { shape: TextShape }) {
   const editor = useEditor()
   const editing = useValue('editing', () => editor.getEditingShapeId() === shape.id, [editor, shape.id])
+  const culled = useValue('culled', () => editor.getCulledShapes().has(shape.id), [editor, shape.id])
   const box = useRef<HTMLDivElement>(null)
   const p = shape.props
 
   useLayoutEffect(() => {
     const el = box.current
-    if (!el) return
+    if (!el || culled) return
     const w = p.autoSize ? Math.ceil(el.scrollWidth) : p.w
     const h = Math.ceil(el.scrollHeight)
     if (Math.abs(w - p.w) > 0.5 || Math.abs(h - p.h) > 0.5) {
