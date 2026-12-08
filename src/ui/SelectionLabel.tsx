@@ -1,4 +1,4 @@
-import { useEditor, useValue } from 'tldraw'
+import { useEditor, useValue, type TLShapeId } from 'tldraw'
 
 import { targetSize } from '../generate'
 import { GENERATOR } from '../shapes/GeneratorShape'
@@ -6,6 +6,8 @@ import { isVideo } from '../models'
 import { Icons } from './icons'
 import { useSelectionRect } from './selection'
 import { t } from '../i18n'
+
+const LIFT = 22
 
 export function SelectionLabel() {
   const editor = useEditor()
@@ -25,9 +27,15 @@ export function SelectionLabel() {
     }
     return null
   }, [editor])
+  const underHeading = useValue('under frame heading', () => {
+    const shape = editor.getOnlySelectedShape()
+    const frame = shape && editor.getShape(shape.parentId as TLShapeId)
+    if (!shape || frame?.type !== 'frame') return false
+    return (editor.getShapePageBounds(shape)!.minY - editor.getShapePageBounds(frame)!.minY) * editor.getZoomLevel() < LIFT
+  }, [editor])
   if (!rect || !info) return null
   return (
-    <div className="ca-label" style={{ left: rect.l, top: rect.t - 22, width: rect.r - rect.l }}>
+    <div className="ca-label" style={{ left: rect.l, top: rect.t - LIFT - (underHeading ? LIFT : 0), width: rect.r - rect.l }}>
       <span className="ca-label__icon">{info.video ? Icons.video : Icons.image}</span>
       <span className="ca-label__name">{info.name}</span>
       <span className="ca-label__size">{info.size}</span>
