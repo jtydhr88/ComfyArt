@@ -128,7 +128,7 @@ async def test_generation_asks_first_when_the_chat_runs_in_ask_mode(bot_client):
         if asks:
             break
         await asyncio.sleep(0.01)
-    assert asks[0]["kind"] == "run_approval" and "a cat" in asks[0]["prompt"]
+    assert asks[0]["kind"] == "run_approval" and asks[0]["action"] == "generate_image" and asks[0]["target"] == "a cat"
     await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/asks/{asks[0]['ask_id']}/answer", json={"selected": ["cancel"]})
     result = (await (await call).json())["result"]
     assert '"declined"' in result["content"][0]["text"]
@@ -144,7 +144,7 @@ async def test_a_late_always_answer_closes_the_card_and_switches_the_chat_to_aut
     msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
     ACTIVE_TURNS[chat["id"]] = TurnState(TurnHandle(), chat["id"], msg["id"])
     BOT_CHAT_ID.set(chat["id"])
-    outcome = await bot_tools.maybe_ask_run_approval("Expand")
+    outcome = await bot_tools.maybe_ask_run_approval("expand_image")
     assert outcome["pending_approval"] is True
     await bot_client.post(f"/comfyart/bot/chats/{chat['id']}/asks/{outcome['ask_id']}/answer", json={"selected": ["always"]})
     resolved = [d for e, d in SENT if e == "comfyart-bot" and d["event"] == "turn_ask_resolved"]

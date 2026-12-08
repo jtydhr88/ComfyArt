@@ -19,11 +19,11 @@ def _schema(properties: dict, required: list[str] = ()) -> dict:
     return {"type": "object", "properties": properties, "required": list(required), "additionalProperties": False}
 
 
-def _relay(action: str, *, timeout: float = 20.0, approval: str = ""):
+def _relay(action: str, *, timeout: float = 20.0, approval: bool = False):
     async def handler(args: dict) -> dict:
         if approval:
             label = str(args.get("prompt") or args.get("to") or args.get("action") or "")[:80]
-            blocked = await maybe_ask_run_approval(f"{approval}{'：' + label if label else ''}")
+            blocked = await maybe_ask_run_approval(action, label)
             if blocked is not None:
                 return blocked
         result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
@@ -71,7 +71,7 @@ SPECS: dict[str, dict] = {
         {"prompt": {"type": "string"}, "model": {"type": "string"}, "ratio": {"type": "string"},
          "count": {"type": "integer"}, "refs": _IDS, "ref_modes": {"type": "array", "items": {"type": "string"}}, "base": {"type": "string"},
          "base_strength": {"type": "integer"}, **_PLACE},
-        ["prompt"], approval="生成图像"),
+        ["prompt"], approval=True),
     "generate_video": _tool(
         "Start generating a video. Returns ids at once; call wait_generation with them. first_frame / "
         "last_frame are image shape ids. References make a video that follows characters, products, scenes, "
@@ -87,61 +87,61 @@ SPECS: dict[str, dict] = {
          "duration": {"type": "integer"}, "first_frame": {"type": "string"}, "last_frame": {"type": "string"},
          "reference_images": _IDS, "reference_videos": _IDS, "reference_audios": _IDS,
          "motion_video": {"type": "string"}, "speech_audio": {"type": "string"}, **_PLACE},
-        ["prompt"], approval="生成视频"),
+        ["prompt"], approval=True),
     "edit_image": _tool(
         "Edit an image shape with an instruction (change, add or remove things, restyle). The result is "
         "placed next to it. Returns ids for wait_generation.",
-        {"id": _ID, "prompt": {"type": "string"}}, ["id", "prompt"], approval="编辑图片"),
+        {"id": _ID, "prompt": {"type": "string"}}, ["id", "prompt"], approval=True),
     "animate_image": _tool(
         "Turn an image shape into an animated image (a looping WebP of a few seconds, motion described by "
         "prompt), placed as an image. loop makes the last frame match the first. For a real video use "
         "generate_video with first_frame. Returns ids for wait_generation.",
         {"id": _ID, "prompt": {"type": "string"}, "loop": {"type": "boolean"}}, ["id", "prompt"],
-        approval="动态图片"),
+        approval=True),
     "upscale_image": _tool(
         "Upscale an image shape by factor 2 or 4. creative=true re-renders details (style optional).",
         {"id": _ID, "factor": {"type": "integer", "enum": [2, 4]}, "creative": {"type": "boolean"},
-         "style": {"type": "string"}}, ["id"], approval="放大"),
+         "style": {"type": "string"}}, ["id"], approval=True),
     "remove_background": _tool(
         "Cut the main subject out of an image shape onto a transparent background.",
-        {"id": _ID}, ["id"], approval="去背景"),
+        {"id": _ID}, ["id"], approval=True),
     "expand_image": _tool(
         "Outpaint an image shape: extend it by left/top/right/bottom pixels, filling the new area "
         "(prompt optional).",
         {"id": _ID, "left": _POINT, "top": _POINT, "right": _POINT, "bottom": _POINT, "prompt": {"type": "string"}},
-        ["id"], approval="扩图"),
+        ["id"], approval=True),
     "split_layers": _tool(
         "Split an image shape into separate transparent layers (layers: how many, default 4).",
-        {"id": _ID, "layers": {"type": "integer"}, "prompt": {"type": "string"}}, ["id"], approval="图层拆分"),
+        {"id": _ID, "layers": {"type": "integer"}, "prompt": {"type": "string"}}, ["id"], approval=True),
     "change_angle": _tool(
         "Re-render an image shape from another camera angle: horizontal -180..180 degrees, vertical "
         "-90..90 degrees, zoom 0.5..2.",
-        {"id": _ID, "horizontal": _POINT, "vertical": _POINT, "zoom": _POINT}, ["id"], approval="多角度"),
+        {"id": _ID, "horizontal": _POINT, "vertical": _POINT, "zoom": _POINT}, ["id"], approval=True),
     "replace_text": _tool(
         "Replace text rendered inside an image shape: from is the current text, to the new text.",
         {"id": _ID, "from": {"type": "string"}, "to": {"type": "string"}}, ["id", "from", "to"],
-        approval="编辑文字"),
+        approval=True),
     "edit_region": _tool(
         "Repaint only a region of an image shape following prompt; the rest stays untouched. x/y/width/"
         "height are in the image's own pixels (get_canvas pixels gives its size; comments sent by the "
         "user carry a ready region).",
         {"id": _ID, **_REGION, "prompt": {"type": "string"}}, ["id", "x", "y", "width", "height", "prompt"],
-        approval="局部重绘"),
+        approval=True),
     "erase_region": _tool(
         "Remove whatever is inside a region of an image shape and fill it with the surrounding "
         "background. Region in the image's own pixels.",
-        {"id": _ID, **_REGION}, ["id", "x", "y", "width", "height"], approval="擦除"),
+        {"id": _ID, **_REGION}, ["id", "x", "y", "width", "height"], approval=True),
     "move_object": _tool(
         "Move one object inside an image shape by dx/dy image pixels; the old spot is filled with "
         "background. Pick the object by object (a short English name like 'apple') or by x/y (a point "
         "on it, in the image's own pixels).",
         {"id": _ID, "object": {"type": "string"}, "x": _POINT, "y": _POINT, "dx": _POINT, "dy": _POINT},
         ["id", "dx", "dy"],
-        approval="移动对象"),
+        approval=True),
     "style_transfer": _tool(
         "Redraw an image shape in another style: style describes it in words, ref is an optional image "
         "shape id or URL whose style to copy.",
-        {"id": _ID, "style": {"type": "string"}, "ref": {"type": "string"}}, ["id"], approval="风格迁移"),
+        {"id": _ID, "style": {"type": "string"}, "ref": {"type": "string"}}, ["id"], approval=True),
     "vectorize_image": _tool(
         "Turn an image shape into an SVG vector image placed next to it. mode trace (default) traces "
         "color areas with VTracer (best for logos, icons, flat art) and returns the new shape id at "
@@ -150,14 +150,14 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "mode": {"type": "string", "enum": ["trace", "ai"]}}, ["id"], timeout=SLOW_S),
     "upscale_video": _tool(
         "Upscale a video shape to target 1080p, 2K or 4K (long side).",
-        {"id": _ID, "target": {"type": "string", "enum": ["1080p", "2K", "4K"]}}, ["id"], approval="视频放大"),
+        {"id": _ID, "target": {"type": "string", "enum": ["1080p", "2K", "4K"]}}, ["id"], approval=True),
     "remove_video_background": _tool(
         "Cut the main subject out of a video shape onto a black background.",
-        {"id": _ID}, ["id"], approval="视频去背景"),
+        {"id": _ID}, ["id"], approval=True),
     "extend_video": _tool(
         "Continue a video shape by duration seconds (5, 10 or 15) following prompt.",
         {"id": _ID, "prompt": {"type": "string"}, "duration": {"type": "integer"}}, ["id", "prompt"],
-        approval="视频延长"),
+        approval=True),
     "edit_video": _tool(
         "Cut several video shapes into one new video, like a video editor: clips play in order, each "
         "{id, start, end} in seconds of its own source video (speed and volume optional). transitions[i] "
@@ -167,7 +167,7 @@ SPECS: dict[str, dict] = {
         "clip's size, 24 fps. Returns ids for wait_generation.",
         {"clips": {"type": "array", "items": {"type": "object"}}, "transitions": {"type": "array", "items": {"type": "object"}},
          "music": {"type": "object"}, "captions": {"type": "array", "items": {"type": "object"}}},
-        ["clips"], approval="剪辑视频"),
+        ["clips"], approval=True),
     "generate_music": _tool(
         "Generate a piece of music as an audio element on the canvas. model: a music model id from list_models "
         "(default the first). prompt: English description of genre, mood, instruments, tempo and vocal type. "
@@ -176,11 +176,11 @@ SPECS: dict[str, dict] = {
         "MiniMax Music 3 and YuE2 read them from the prompt. Returns ids for wait_generation.",
         {"prompt": {"type": "string"}, "lyrics": {"type": "string"}, "duration": {"type": "integer"}, "model": {"type": "string"},
          "bpm": {"type": "integer"}, "language": {"type": "string"}, "key": {"type": "string"}},
-        ["prompt"], approval="生成配乐"),
+        ["prompt"], approval=True),
     "generate_sound_effect": _tool(
         "Generate a short sound effect (an audio element) from an English description. duration in "
         "seconds (default 8; Stable Audio is trained on clips up to 47 s). Returns ids for wait_generation.",
-        {"prompt": {"type": "string"}, "duration": {"type": "integer"}}, ["prompt"], approval="生成音效"),
+        {"prompt": {"type": "string"}, "duration": {"type": "integer"}}, ["prompt"], approval=True),
     "text_to_speech": _tool(
         "Read text aloud as an audio element. voice is a built-in voice id (zf_/zm_ Chinese female/male, "
         "af_/am_ American, bf_/bm_ British, jf_/jm_ Japanese; default zf_xiaoxiao; on Comfy Cloud the Qwen3-TTS speakers "
@@ -188,18 +188,18 @@ SPECS: dict[str, dict] = {
         "(an audio shape id) to clone that recording's voice. voice can also be one of the user's speech workflows "
         "(custom:speech:<file>, see custom_workflow list); when there are any, the newest is the default. "
         "Returns ids for wait_generation.",
-        {"text": {"type": "string"}, "voice": {"type": "string"}, "reference": _ID}, ["text"], approval="生成配音"),
+        {"text": {"type": "string"}, "voice": {"type": "string"}, "reference": _ID}, ["text"], approval=True),
     "edit_elements": _tool(
         "Turn the text inside an image shape into editable text: OCR finds each line, the text is erased "
         "from the picture, and a new artboard holds the clean background plus one editable text shape "
         "per line (same position, size, color). Then change the texts with update_shapes. Returns ids "
         "for wait_generation; the returned shape is the background image inside the new artboard.",
-        {"id": _ID}, ["id"], approval="编辑元素"),
+        {"id": _ID}, ["id"], approval=True),
     "create_mockup": _tool(
         "Turn a product photo (image shape) into a mockup: its surface (depth, outline, shading) is "
         "analysed so a design can be printed onto it. Returns ids for wait_generation; the placed shape "
         "is the mockup. Then call place_design.",
-        {"id": _ID}, ["id"], approval="制作样机"),
+        {"id": _ID}, ["id"], approval=True),
     "place_design": _tool(
         "Print a design onto a mockup shape. design: an image shape id or URL. x/y: design center as "
         "0-1 of the mockup width/height; scale: design width as a fraction of the mockup width; "
@@ -215,7 +215,7 @@ SPECS: dict[str, dict] = {
         "the user's model3d workflows (custom:model3d:<file>, see custom_workflow list). views: 1-4 image "
         "shape ids of the same object as front, left, back and right, in that order; when given, Pixal3D "
         "multi-view builds one model from all of them and id and model are ignored.",
-        {"id": _ID, "model": {"type": "string"}, "views": _IDS}, approval="转 3D"),
+        {"id": _ID, "model": {"type": "string"}, "views": _IDS}, approval=True),
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
         "(inline CSS/JS, images by absolute URL). width/height in canvas units.",
@@ -229,7 +229,7 @@ SPECS: dict[str, dict] = {
          "slides": {"type": "array", "items": _schema({"title": {"type": "string"},
                                                        "bullets": {"type": "array", "items": {"type": "string"}},
                                                        "image": {"type": "string"}}, ["title"])}},
-        ["slides"], approval="制作 PPT"),
+        ["slides"], approval=True),
     "add_text": _tool(
         "Add an editable text shape. font_size in px, color as hex, font family name (brand fonts work), "
         "width wraps the text. x/y are page coordinates, or relative to frame when frame is given.",
@@ -301,7 +301,7 @@ SPECS: dict[str, dict] = {
         "next to the first input, or in this chat's frame. Returns ids for wait_generation.",
         {"action": {"type": "string"}, "inputs": {"type": "object"}, "params": {"type": "object"},
          "prompt": {"type": "string"}},
-        ["action"], approval="运行自定义动作"),
+        ["action"], approval=True),
     "custom_action": _tool(
         "Create and manage custom actions: wrap any ComfyUI workflow as a new ComfyArt tool or model with "
         "its own inputs, settings and outputs. op rules: how, read it first. inspect: list the "

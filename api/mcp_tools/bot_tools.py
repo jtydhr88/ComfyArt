@@ -78,23 +78,21 @@ async def ask_user(args: dict) -> dict:
             "other_text": outcome.get("other_text") or ""}
 
 
-async def maybe_ask_run_approval(action: str) -> dict | None:
+async def maybe_ask_run_approval(action: str, target: str = "") -> dict | None:
     chat_id, state = bot_turn_state()
     if not chat_id or state is None:
         return None
     chat = chat_store.get_chat(chat_id)
     if not chat or chat.get("run_mode") != "ask":
         return None
-    outcome = bot_asks.take_run_approval_answer(chat_id, action)
+    prompt = f"{action}: {target}" if target else action
+    outcome = bot_asks.take_run_approval_answer(chat_id, prompt)
     if outcome is None:
         outcome = await _await_ask(chat_id, state, {
-            "prompt": action,
-            "options": [
-                {"id": "run", "label": "运行"},
-                {"id": "always", "label": "总是运行",
-                 "description": "运行并把这个对话切回自动"},
-                {"id": "cancel", "label": "取消"},
-            ],
+            "prompt": prompt,
+            "action": action,
+            "target": target,
+            "options": [{"id": "run"}, {"id": "always"}, {"id": "cancel"}],
             "min_selections": 1,
             "max_selections": 1,
             "allow_other": False,
@@ -109,7 +107,7 @@ async def maybe_ask_run_approval(action: str) -> dict | None:
     if outcome["status"] == "pending":
         return {"started": False, "pending_approval": True,
                 "ask_id": outcome.get("ask_id"),
-                "note": f"the user has not answered '{action}' yet — the "
+                "note": f"the user has not answered '{prompt}' yet — the "
                         "question stays open in the chat panel. Nothing ran. "
                         "Tell the user it is waiting for their approval; once "
                         "they answer, call this tool again with the same "

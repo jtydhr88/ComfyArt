@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Editor } from 'tldraw'
 
-import { answerAsk, outputsOf, toolLabel, toolName, type BotBlock, type BotMessage } from '../bot'
+import { answerAsk, askTitle, outputsOf, toolLabel, toolName, type BotBlock, type BotMessage } from '../bot'
 import { draftAtom } from '../agent'
 import { actionsAtom } from '../customActions'
 import { errorText } from '../jobs'
@@ -13,6 +13,8 @@ import { CopyButton } from './CopyButton'
 import { t } from '../i18n'
 
 const GEN_TOOLS = new Set(['generate_image', 'generate_video', 'edit_image', 'animate_image', 'upscale_image', 'remove_background', 'expand_image', 'split_layers', 'change_angle', 'replace_text', 'edit_region', 'erase_region', 'move_object', 'style_transfer', 'extend_video', 'upscale_video', 'remove_video_background', 'generate_music', 'generate_sound_effect', 'text_to_speech', 'image_to_3d', 'edit_elements', 'create_mockup', 'create_slides', 'run_action'])
+
+const RUN_OPTIONS: Record<string, string> = { run: 'chatMessage.run', always: 'chatMessage.alwaysRun', cancel: 'common.cancel' }
 
 export function textOf(m: BotMessage): string {
   return m.blocks.filter((b) => b.type === 'text').map((b) => b.text ?? '').join('').trim()
@@ -70,13 +72,15 @@ function Ask({ b }: { b: BotBlock }) {
   const [other, setOther] = useState('')
   const [error, setError] = useState('')
   const multi = (b.max_selections ?? 1) > 1
-  const options = b.options ?? []
+  const run = b.kind === 'run_approval'
+  const options = (b.options ?? []).map((o) => (run ? { ...o, label: t(RUN_OPTIONS[o.id] ?? o.label), description: o.id === 'always' ? t('chatMessage.alwaysRunHint') : o.description } : o))
+  const title = askTitle(b)
   if (b.status !== 'pending') {
     const labels = (b.selected ?? []).map((id) => options.find((o) => o.id === id)?.label ?? id)
     return (
       <div className="ca-chat__memo">
         <span className="ca-icon">{Icons.check}</span>
-        {b.prompt} → {b.status === 'answered' ? [...labels, b.other_text].filter(Boolean).join(t('common.listSep')) : b.status === 'expired' ? t('chatMessage.timedOut') : t('chatMessage.canceled')}
+        {title} →{b.status === 'answered' ? [...labels, b.other_text].filter(Boolean).join(t('common.listSep')) : b.status === 'expired' ? t('chatMessage.timedOut') : t('chatMessage.canceled')}
       </div>
     )
   }
@@ -84,15 +88,15 @@ function Ask({ b }: { b: BotBlock }) {
   const submit = (selected: string[]) => void answerAsk(b.ask_id!, selected, other.trim()).catch((e) => setError(errorText(e)))
   return (
     <div className="ca-ask">
-      <div className="ca-ask__title">{b.prompt}{multi && <span className="ca-menu__key">{t('chatMessage.multipleChoice')}</span>}</div>
+      <div className="ca-ask__title">{title}{multi && <span className="ca-menu__key">{t('chatMessage.multipleChoice')}</span>}</div>
       <div className="ca-panel__chips">
         {options.map((o) => (
-          <button key={o.id} type="button" className="ca-panel__chip" title={o.description} data-on={picked.includes(o.id) || undefined} onClick={() => (b.kind === 'run_approval' ? submit([o.id]) : toggle(o.id))}>{o.label}</button>
+          <button key={o.id} type="button" className="ca-panel__chip" title={o.description} data-on={picked.includes(o.id) || undefined} onClick={() => (run ? submit([o.id]) : toggle(o.id))}>{o.label}</button>
         ))}
       </div>
       {b.allow_other && <input className="ca-panel__input" value={other} placeholder={t('chatMessage.orWriteYourOwn')} onChange={(e) => setOther(e.target.value)} onKeyDown={(e) => e.stopPropagation()} />}
       {error && <div className="ca-chat__hint">{error}</div>}
-      {b.kind !== 'run_approval' && (
+      {!run && (
         <div className="ca-panel__foot">
           <button type="button" className="ca-panel__primary" disabled={!picked.length && !other.trim()} onClick={() => submit(picked)}>{t('chatMessage.submit')}</button>
         </div>

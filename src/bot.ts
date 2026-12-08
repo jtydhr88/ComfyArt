@@ -25,6 +25,8 @@ export interface BotBlock {
   max_selections?: number
   allow_other?: boolean
   kind?: string
+  action?: string
+  target?: string
   selected?: string[]
   other_text?: string
   label?: string
@@ -95,6 +97,7 @@ export const TOOL_LABELS: Record<string, string> = {
 
 export const toolName = (name = '') => name.replace(/^mcp__\w+__/, '')
 export const toolLabel = (name?: string) => TOOL_LABELS[toolName(name)] ?? toolName(name)
+export const askTitle = (b: BotBlock) => (b.kind === 'run_approval' && b.action ? `${toolLabel(b.action)}${b.target ? `${t('chatMessage.colon')}${b.target}` : ''}` : b.prompt)
 
 export const providersAtom = atom<ProviderInfo[]>('bot providers', [])
 export const botEnabledAtom = atom<boolean | null>('bot enabled', null)
@@ -267,7 +270,7 @@ const reducers: Record<string, (e: any) => void> = {
   turn_tool_result: (e) => patchMessages(e.chat_id, e.message_id, (m) => appendBlock(m, { type: 'tool_result', name: e.name, text: e.text, status: e.status, id: e.id, duration_ms: e.duration_ms })),
   turn_ask: (e) => {
     patchMessages(e.chat_id, e.message_id, (m) => appendBlock(m, { type: 'ask', status: 'pending', ...e }))
-    if (chatsAtom.get().some((c) => c.id === e.chat_id)) void notify({ kind: 'suggestion', title: t('bot.agentIsWaitingForYour'), body: e.prompt, chat: e.chat_id })
+    if (chatsAtom.get().some((c) => c.id === e.chat_id)) void notify({ kind: 'suggestion', title: t('bot.agentIsWaitingForYour'), body: askTitle(e), chat: e.chat_id })
   },
   turn_ask_resolved: (e) => patchMessages(e.chat_id, e.message_id, (m) => ({
     ...m, blocks: m.blocks.map((b) => (b.type === 'ask' && b.ask_id === e.ask_id ? { ...b, status: e.status, selected: e.selected ?? b.selected, other_text: e.other_text ?? b.other_text } : b)),
