@@ -129,12 +129,14 @@ async function objectLayers(src: string, w: number, h: number, texts: TextLayer[
     for (let p = 0; p < data.length; p += 4) {
       if (m[p] < 128 || textMask[p + 3] || union[p + 3]) continue
       data.set(orig.subarray(p, p + 3), p)
-      data[p + 3] = union[p + 3] = 255
+      data[p + 3] = 255
       count++
     }
     if (count < MIN_OBJECT * w * h) continue
     const layer = await cropLayer(data, w, h)
-    if (layer) layers.push(layer)
+    if (!layer) continue
+    for (let p = 3; p < data.length; p += 4) if (data[p]) union[p] = 255
+    layers.push(layer)
   }
   return { layers, union }
 }
