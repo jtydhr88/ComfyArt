@@ -97,7 +97,7 @@ async def maybe_ask_run_approval(action: str, target: str = "") -> dict | None:
             "max_selections": 1,
             "allow_other": False,
             "kind": bot_asks.RUN_APPROVAL_KIND,
-        }, timeout=bot_asks.RUN_APPROVAL_WAIT_S, keep_pending_on_timeout=True)
+        }, timeout=bot_asks.run_approval_wait_s(), keep_pending_on_timeout=True)
     selected = outcome.get("selected") or []
     if outcome["status"] == "answered" and "always" in selected:
         broadcast("chat_updated", {"chat": chat_store.update_chat(chat_id, run_mode="auto")})

@@ -136,10 +136,16 @@ async def test_generation_asks_first_when_the_chat_runs_in_ask_mode(bot_client):
     ACTIVE_TURNS.clear()
 
 
+def test_a_run_approval_keeps_the_turn_open_as_long_as_a_question():
+    from ComfyArt.bot import bot_asks
+    assert bot_asks.run_approval_wait_s() == bot_asks.ASK_TIMEOUT_S
+    assert bot_asks.tool_call_timeout_s("generate_image", 60.0) == bot_asks.ANSWER_TOOL_TIMEOUT_S
+
+
 async def test_a_late_always_answer_closes_the_card_and_switches_the_chat_to_auto(bot_client, monkeypatch):
     from ComfyArt.api.mcp_tools._context import BOT_CHAT_ID
     from ComfyArt.bot import bot_asks
-    monkeypatch.setattr(bot_asks, "RUN_APPROVAL_WAIT_S", 0.05)
+    monkeypatch.setattr(bot_asks, "run_approval_wait_s", lambda: 0.05)
     chat = chat_store.create_chat(user="default", project="p", provider="codex", run_mode="ask")
     msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
     ACTIVE_TURNS[chat["id"]] = TurnState(TurnHandle(), chat["id"], msg["id"])

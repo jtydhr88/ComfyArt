@@ -74,7 +74,7 @@ def unverified_write_notice(blocks: list[dict]) -> dict | None:
 RUNNER = TurnRunner(
     label="ComfyArt", mcp_name="comfyart", store=chat_store, broadcast=broadcast, spawn=spawn,
     mcp_endpoint=_mcp_endpoint, comfy_mcp_argv=_comfy_mcp_argv, provider_model=provider_model,
-    replay_text=blocks_text, finish_notice=unverified_write_notice,
+    replay_text=blocks_text, finish_notice=unverified_write_notice, long_run_approvals=True,
 )
 ACTIVE_TURNS = RUNNER.active
 QUEUED = RUNNER.queued
