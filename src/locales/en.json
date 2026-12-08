@@ -108,6 +108,7 @@
   "batchRename.preview": "Preview: {0}",
   "batchRename.rename": "Rename",
   "batchRename.startAt": "Start at",
+  "bot.addImage": "Add image",
   "bot.addShape": "Add shape",
   "bot.addText": "Add text",
   "bot.adjustElements": "Adjust elements",

@@ -4,7 +4,8 @@ import { settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
 import { placeHtml } from './embeds'
 import { genInfoOf } from './generate'
-import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset } from './jobs'
+import { isViewUrl, refFromUrl } from './comfy'
+import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, memoryAtom, remember } from './memory'
 import { buildSlides } from './slides'
@@ -161,6 +162,20 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
       editor.reparentShapes([id], shapeOf(editor, args.frame).id)
       editor.updateShape({ id, type: VECTOR, x: Number(args.x ?? GAP), y: Number(args.y ?? GAP) })
     }
+    return { id }
+  },
+  add_image: async (editor, args, _onError, chat) => {
+    const url = String(args.url ?? '')
+    if (!isViewUrl(url)) throw new Error('url must be an /api/view URL, e.g. a brand kit logo from brand_kits or an image url from get_canvas')
+    const frame = args.frame ? shapeOf(editor, args.frame) : null
+    if (frame && frame.type !== 'frame') throw new Error(`${frame.id} is not a frame`)
+    const m = await toMedia(refFromUrl(url), 'image')
+    const w = Number(args.width) || m.w
+    const center = editor.getViewportPageBounds().center
+    const x = Number(args.x ?? (frame ? GAP : center.x - w / 2))
+    const y = Number(args.y ?? (frame ? GAP : center.y - (w * m.h) / m.w / 2))
+    const id = placeMedia(editor, m, String(args.name ?? m.ref.filename), x, y, w, frame?.id)
+    if (chat && !frame && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
     return { id }
   },
   create_frame: (editor, args) => {

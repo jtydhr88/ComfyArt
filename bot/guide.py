@@ -27,7 +27,8 @@ AGENT_GUIDE = (
     "(voiceover, or voice cloning from an audio shape), image_to_3d.\n"
     "- For a task with several steps, show the plan with update_plan and "
     "keep it current as steps finish.\n"
-    "- Layout: create_frame for artboards, add_text, add_shape, update_shapes "
+    "- Layout: create_frame for artboards, add_text, add_shape, add_image "
+    "(an existing image file such as a brand kit logo), update_shapes "
     "to move, resize or restyle, delete_shapes, focus to show the user. "
     "place_html puts a complete web page you write on the canvas; "
     "create_slides builds a deck of 16:9 frames.\n"
@@ -90,6 +91,7 @@ CORE_MCP_TOOLS = [
     "create_slides",
     "add_text",
     "add_shape",
+    "add_image",
     "create_frame",
     "update_shapes",
     "delete_shapes",

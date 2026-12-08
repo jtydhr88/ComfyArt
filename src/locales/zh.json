@@ -108,6 +108,7 @@
   "batchRename.preview": "预览：{0}",
   "batchRename.rename": "重命名",
   "batchRename.startAt": "起始值",
+  "bot.addImage": "添加图片",
   "bot.addShape": "添加形状",
   "bot.addText": "添加文字",
   "bot.adjustElements": "调整元素",

@@ -81,6 +81,7 @@ export const TOOL_LABELS: Record<string, string> = {
   create_slides: t('bot.createPpt'),
   add_text: t('bot.addText'),
   add_shape: t('bot.addShape'),
+  add_image: t('bot.addImage'),
   create_frame: t('bot.createArtboard'),
   update_shapes: t('bot.adjustElements'),
   delete_shapes: t('bot.deleteElements'),

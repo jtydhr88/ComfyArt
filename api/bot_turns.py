@@ -57,7 +57,7 @@ def blocks_text(blocks: list[dict]) -> str:
 _WRITE_TOOL_RE = re.compile(
     r"\b(generate_image|generate_video|edit_image|animate_image|upscale_image|"
     r"remove_background|expand_image|split_layers|place_html|create_slides|"
-    r"add_text|add_shape|create_frame|update_shapes|delete_shapes|run_action)\b")
+    r"add_text|add_shape|add_image|create_frame|update_shapes|delete_shapes|run_action)\b")
 
 
 def unverified_write_notice(blocks: list[dict]) -> dict | None:

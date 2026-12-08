@@ -244,6 +244,14 @@ SPECS: dict[str, dict] = {
          "width": _POINT, "height": _POINT, "sides": {"type": "integer"}, "fill": {"type": "string"},
          "stroke": {"type": "string"}, "frame": _PLACE["frame"]},
         ["kind"]),
+    "add_image": _tool(
+        "Put an existing image file on the canvas as an image shape, such as a brand kit logo from "
+        "brand_kits or an image url from get_canvas. url is an /api/view URL. width in canvas units "
+        "(default: the image's pixel width; height follows the image). x/y are page coordinates, or "
+        "relative to frame when frame is given.",
+        {"url": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT,
+         "frame": _PLACE["frame"]},
+        ["url"]),
     "create_frame": _tool(
         "Create an artboard frame (name, width, height). children: shape ids to move inside it.",
         {"name": {"type": "string"}, "width": _POINT, "height": _POINT, "x": _POINT, "y": _POINT,
