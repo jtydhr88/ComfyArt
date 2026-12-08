@@ -46,7 +46,7 @@ body { background: var(--ca-float); }
 .ca-skillcard:hover { background: var(--ca-hover); }
 .ca-skillcard__icon { display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; flex: none; border-radius: 10px; background: var(--ca-field); overflow: hidden; }
 .ca-skillcard__icon img { width: 100%; height: 100%; object-fit: cover; }
-.ca-skillcard__name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-skillcard__name { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 20px; }
 
 .ca-projects { max-width: 1600px; margin: 0 auto; padding: 32px 48px 96px; box-sizing: border-box; }
 .ca-projects__head { display: flex; align-items: center; gap: 8px; margin-bottom: 24px; }

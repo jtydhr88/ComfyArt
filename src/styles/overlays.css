@@ -52,7 +52,7 @@
 
 .ca-notice__bell { position: relative; }
 .ca-notice__bell .ca-badge { position: absolute; top: 0; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; font-size: 10px; line-height: 16px; border-radius: 8px; }
-.ca-notice { width: 340px; display: flex; flex-direction: column; gap: 8px; }
+.ca-notice { width: 380px; display: flex; flex-direction: column; gap: 8px; }
 .ca-notice__list { max-height: 420px; overflow: auto; display: flex; flex-direction: column; }
 .ca-notice__item { align-items: flex-start; height: auto; padding: 8px; cursor: pointer; }
 .ca-notice__item[data-unread] .ca-notice__title::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 6px; border-radius: 3px; background: var(--ca-blue); vertical-align: middle; }
@@ -150,7 +150,7 @@
 .ca-lib__cover img { width: 100%; height: 100%; object-fit: cover; }
 .ca-lib__images { flex-wrap: wrap; }
 
-.ca-ref__add { flex: 1; }
+.ca-ref__add { flex: 1; white-space: nowrap; }
 .ca-ref__add:disabled { opacity: .4; cursor: default; }
 .ca-ref { display: flex; flex-direction: column; gap: 8px; padding-bottom: 12px; border-bottom: .5px solid var(--ca-border); }
 .ca-ref__img { position: relative; border-radius: 10px; overflow: hidden; background: var(--ca-field); }

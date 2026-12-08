@@ -229,6 +229,7 @@ select.ca-panel__input { appearance: none; padding-right: 30px; background-image
   background: transparent;
   color: inherit;
   font: inherit;
+  white-space: nowrap;
   cursor: pointer;
 }
 .ca-panel__chip:hover { background: var(--ca-hover); }

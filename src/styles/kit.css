@@ -46,6 +46,7 @@
 
 .ca-fonts { width: 320px; gap: 8px; }
 .ca-fonts .ca-panel__chips { flex-wrap: nowrap; }
+.ca-fonts .ca-panel__chip { padding: 0 8px; }
 .ca-fonts__search { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 10px; border-radius: 8px; background: var(--ca-field); }
 .ca-fonts__search .ca-icon { width: 16px; height: 16px; color: var(--ca-muted); }
 .ca-fonts__search input { flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: inherit; font: inherit; }
