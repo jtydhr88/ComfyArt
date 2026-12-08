@@ -74,9 +74,10 @@ export function ScheduleDialog({ editor, onError }: { editor: Editor; onError: (
   const save = (list: Schedule[]) => void saveSchedules(list).catch(fail)
   const mine = schedules.filter((s) => s.project === currentProject())
   const others = schedules.length - mine.length
+  const title = !editing ? t('composer.scheduledTask') : schedules.some((s) => s.id === editing.id) ? t('scheduleDialog.editScheduledTask') : t('scheduleDialog.newSchedule')
 
   return (
-    <Modal title={editing ? t('scheduleDialog.editScheduledTask') : t('composer.scheduledTask')} className="ca-rename ca-memory" onClose={close}>
+    <Modal title={title} className="ca-rename ca-memory" onClose={close}>
       {editing && (
         <Form
           key={editing.id}
