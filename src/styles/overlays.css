@@ -282,6 +282,7 @@
 .ca-agentpick { width: 260px; }
 .ca-agentpick__models { display: flex; flex-direction: column; flex-shrink: 0; max-height: 240px; overflow-y: auto; }
 .ca-agentpick__models .ca-menu__grow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-agentpick > .ca-notice__push { color: inherit; }
 .ca-details__steps li { margin-bottom: 6px; }
 .ca-details__step { display: flex; gap: 8px; color: var(--ca-text); }
 .ca-details__detail { font-size: 12px; line-height: 18px; white-space: pre-wrap; word-break: break-all; max-height: 120px; overflow: auto; }
