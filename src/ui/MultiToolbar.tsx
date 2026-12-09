@@ -8,6 +8,7 @@ import { openCanvasChat } from '../canvasChat'
 import { errorText, mediaAsset } from '../jobs'
 import { download, downloadUrl, exportPsd } from '../psd'
 import { VECTOR } from '../shapes/VectorShape'
+import { exportBounds } from './Effects'
 import { exportAtom } from './ExportDialog'
 import { Icons } from './icons'
 import { modeAtom } from './mode'
@@ -87,7 +88,7 @@ export function MultiToolbar({ onError }: { onError: (msg: string) => void }) {
       }
     }
     const rest = shapes.filter((s) => !(s.props as { assetId?: string }).assetId).map((s) => s.id)
-    if (rest.length) download((await editor.toImage(rest, { format: 'png', background: false })).blob, `${name}.png`)
+    if (rest.length) download((await editor.toImage(rest, { format: 'png', background: false, bounds: exportBounds(editor, rest) })).blob, `${name}.png`)
   }
 
   return (

@@ -5,7 +5,7 @@ import { alphaOf } from './palette'
 import type { RichDoc } from './richText'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
-import { effectPad } from './ui/Effects'
+import { effectBounds, effectPad } from './ui/Effects'
 
 const SLIDE_W = 13.333
 const PT_PER_IN = 72
@@ -33,12 +33,6 @@ function leaves(editor: Editor, ids: TLShapeId[]): TLShape[] {
   }
   ids.forEach(walk)
   return out
-}
-
-function boundsOf(editor: Editor, ids: TLShapeId[]) {
-  const b = ids.map((id) => editor.getShapePageBounds(id)!)
-  const [x, y] = [Math.min(...b.map((r) => r.x)), Math.min(...b.map((r) => r.y))]
-  return { x, y, w: Math.max(...b.map((r) => r.maxX)) - x, h: Math.max(...b.map((r) => r.maxY)) - y }
 }
 
 const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
@@ -124,19 +118,20 @@ async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLSha
 
 export async function exportPptx(editor: Editor, ids: TLShapeId[], editable: boolean, scale: number, name: string) {
   const groups = slidesOf(editor, ids)
-  const first = boundsOf(editor, groups[0])
+  const first = effectBounds(editor, groups[0])
   const slideH = SLIDE_W * first.h / first.w
   const pptx = new PptxGenJS()
   pptx.defineLayout({ name: 'COMFYART', width: SLIDE_W, height: slideH })
   pptx.layout = 'COMFYART'
   for (const group of groups) {
-    const { x: x0, y: y0, w, h } = boundsOf(editor, group)
+    const box = effectBounds(editor, group)
+    const { x: x0, y: y0, w, h } = box
     const k = Math.min(SLIDE_W / w, slideH / h)
     const [ox, oy] = [(SLIDE_W - w * k) / 2, (slideH - h * k) / 2]
     const place = (b: Box): Place => ({ x: ox + (b.x - x0) * k, y: oy + (b.y - y0) * k, w: b.w * k, h: b.h * k })
     const slide = pptx.addSlide()
     if (!editable) {
-      slide.addImage({ data: await dataUrl((await editor.toImage(group, { format: 'png', scale, background: true })).blob), x: ox, y: oy, w: w * k, h: h * k })
+      slide.addImage({ data: await dataUrl((await editor.toImage(group, { format: 'png', scale, background: true, bounds: box })).blob), x: ox, y: oy, w: w * k, h: h * k })
       continue
     }
     const frame = group.length === 1 ? editor.getShape(group[0]) : null
