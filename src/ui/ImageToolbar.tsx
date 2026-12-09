@@ -9,7 +9,7 @@ import { openCanvasChat } from '../canvasChat'
 import { editElements } from '../elements'
 import { createMockup } from '../mockup'
 import { genInfoOf, regenerate, remix } from '../generate'
-import { bakeImage, originalOf, restoreOriginal } from '../imageOps'
+import { bakeImage, originalOf, quarterTurned, restoreOriginal } from '../imageOps'
 import { errorText, freeSpot } from '../jobs'
 import { TEXT, type TextShape } from '../shapes/TextShape'
 import { vectorize } from '../vectorize'
@@ -91,7 +91,7 @@ function TransformMenu({ editor, shape }: { editor: Editor; shape: TLImageShape 
   const deg = Math.round((((shape.rotation * 180) / Math.PI) % 360 + 360) % 360)
   const [text, setText] = useState(String(deg))
   useEffect(() => setText(String(deg)), [deg])
-  const bake = () => void bakeImage(editor, shape.id).catch((e) => reportError(errorText(e)))
+  const bake = () => { if (quarterTurned(editor, shape.id)) void bakeImage(editor, shape.id).catch((e) => reportError(errorText(e))) }
   const rotateTo = (d: number) => { editor.rotateShapesBy([shape.id], (d * Math.PI) / 180 - shape.rotation); bake() }
   const flip = (dir: 'horizontal' | 'vertical') => { editor.flipShapes([shape.id], dir); bake() }
   const commit = () => (Number.isFinite(Number(text)) && text.trim() ? rotateTo(Number(text)) : setText(String(deg)))

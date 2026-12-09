@@ -1,10 +1,10 @@
-import { approximately, Box, canonicalizeRotation, createShapeId, HALF_PI, type Editor, type TLShapeId, type TLUiOverrides } from 'tldraw'
+import { Box, createShapeId, type Editor, type TLUiOverrides } from 'tldraw'
 
 import { imageUnder } from './actions'
 import { openCanvasChat } from './canvasChat'
 import { createGenerator } from './generate'
 import { gestureKeys } from './gestures'
-import { bakeImage } from './imageOps'
+import { bakeImage, quarterTurned } from './imageOps'
 import { errorText } from './jobs'
 import { COMMENT, COMMENT_SIZE } from './shapes/CommentShape'
 import { DOODLE } from './shapes/DoodleShape'
@@ -26,13 +26,6 @@ const KBD: Record<string, string> = {
 }
 
 const BAKED = ['flip-horizontal', 'flip-vertical', 'rotate-cw', 'rotate-ccw', 'ca-rotate-90']
-
-const STEPPED = ['rotate-cw', 'rotate-ccw']
-
-function quarterTurned(editor: Editor, id: TLShapeId) {
-  const r = canonicalizeRotation(editor.getShape(id)?.rotation ?? 0) % HALF_PI
-  return approximately(r, 0) || approximately(r, HALF_PI)
-}
 
 const UNBOUND_TOOLS = ['eraser', 'draw', 'laser', 'highlight', 'text', 'rectangle', 'ellipse']
 
@@ -84,7 +77,7 @@ export const overrides: TLUiOverrides = {
         onSelect(source) {
           const images = editor.getSelectedShapes().filter((s) => s.type === 'image').map((s) => s.id)
           action.onSelect(source)
-          for (const image of images) if (!STEPPED.includes(id) || quarterTurned(editor, image)) void bakeImage(editor, image).catch((e) => reportError(errorText(e)))
+          for (const image of images) if (quarterTurned(editor, image)) void bakeImage(editor, image).catch((e) => reportError(errorText(e)))
         },
       }
     }

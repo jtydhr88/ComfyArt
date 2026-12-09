@@ -1,4 +1,4 @@
-import { approximately, AssetRecordType, HALF_PI, type Editor, type JsonObject, type TLAssetId, type TLImageShape, type TLShapeId } from 'tldraw'
+import { approximately, AssetRecordType, canonicalizeRotation, HALF_PI, type Editor, type JsonObject, type TLAssetId, type TLImageShape, type TLShapeId } from 'tldraw'
 
 import { loadImage, type Adjust } from './adjust'
 import { uploadImage, viewUrl } from './comfy'
@@ -58,6 +58,11 @@ export async function applyAdjust(editor: Editor, shape: TLImageShape, adjust: A
   const current = editor.getShape<TLImageShape>(shape.id) ?? shape
   const assetId = createAsset(editor, src, canvas.width, canvas.height, source.props.name)
   editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId }, meta: { ...current.meta, adjusted: { source: source.id, adjust } as unknown as JsonObject } })
+}
+
+export function quarterTurned(editor: Editor, id: TLShapeId) {
+  const r = canonicalizeRotation(editor.getShape(id)?.rotation ?? 0) % HALF_PI
+  return approximately(r, 0) || approximately(r, HALF_PI)
 }
 
 export async function bakeImage(editor: Editor, id: TLShapeId) {
