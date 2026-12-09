@@ -1,4 +1,4 @@
-import { createShapeId, type Editor, type TLFrameShape, type TLShape, type TLShapeId } from 'tldraw'
+import { Box, createShapeId, type Editor, type TLFrameShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
@@ -106,7 +106,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
     const ids = Array.isArray(args.ids) && args.ids.length ? args.ids.map((id: string) => shapeOf(editor, id).id) : [...editor.getCurrentPageShapeIds()]
     if (!ids.length) throw new Error('the page is empty')
     const shapes = toPageShapes(editor, ids)
-    const bounds = shapes.map((s) => editor.getShapePageBounds(s)!).reduce((a, b) => a.union(b))
+    const bounds = Box.Common(shapes.map((s) => editor.getShapePageBounds(s)!))
     const maxPx = Math.min(2048, Number(args.max_px) || VIEW_MAX_PX)
     const { blob, width, height } = await exportImage(editor, ids, { format: 'png', background: true, scale: Math.min(1, maxPx / Math.max(bounds.w, bounds.h)) })
     return { width, height, bounds: { x: Math.round(bounds.x), y: Math.round(bounds.y), width: Math.round(bounds.w), height: Math.round(bounds.h) }, png: await blobBase64(blob) }
