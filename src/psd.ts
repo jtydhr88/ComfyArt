@@ -1,6 +1,6 @@
 import { mediaAsset } from './jobs'
 import { writePsd, type Layer } from 'ag-psd'
-import type { Editor, TLShape } from 'tldraw'
+import { approximately, type Editor, type TLImageShape, type TLShape } from 'tldraw'
 
 import { effectBounds, effectPad } from './ui/Effects'
 
@@ -44,7 +44,8 @@ export async function exportPsd(editor: Editor, shapes: TLShape[], name: string)
   const children: Layer[] = []
   for (const shape of ordered) {
     const asset = assetOf(editor, shape)
-    const direct = asset && !shape.rotation && !effectPad(shape)
+    const { crop, flipX, flipY } = shape.props as Partial<TLImageShape['props']>
+    const direct = asset && !crop && !flipX && !flipY && approximately(editor.getShapePageTransform(shape).rotation(), 0) && !effectPad(shape)
     const b = direct ? editor.getShapePageBounds(shape)! : effectBounds(editor, [shape.id])
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(b.w * scale))
