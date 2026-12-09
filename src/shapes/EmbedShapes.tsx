@@ -3,7 +3,7 @@ import { BaseBoxShapeUtil, HTMLContainer, T, useEditor, useValue, type Editor, t
 import { Icons } from '../ui/icons'
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
-import { allowedViews, limiter, readImage, replaceViews, viewCache, viewHref } from '../htmlViews'
+import { allowedViews, limiter, readImage, replaceViews, viewCache, viewHref, withPolicy } from '../htmlViews'
 import { mediaAsset } from '../jobs'
 import { itemImages, libraryAtom } from '../library'
 
@@ -234,7 +234,7 @@ export function HtmlFrame({ editor, html, title, className }: { editor: Editor; 
   const key = `${allowed}\n${html}`
   const urls = allowed ? allowed.split('\n') : []
   const hrefs = urls.map((u) => viewHref(u, location.href))
-  const inlined = (data: (string | null | undefined)[]) => replaceViews(html, new Map(urls.flatMap((u, i) => (data[i] ? [[u, data[i]] as const] : []))))
+  const inlined = (data: (string | null | undefined)[]) => withPolicy(replaceViews(html, new Map(urls.flatMap((u, i) => (data[i] ? [[u, data[i]] as const] : [])))))
   const [doc, setDoc] = useState<{ key: string; out: string } | null>(null)
   const cached = useMemo(() => inlined(hrefs.map(views.peek)), [key])
   useEffect(() => {

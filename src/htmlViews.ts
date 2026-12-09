@@ -13,6 +13,10 @@ export function replaceViews(html: string, map: Map<string, string>) {
   return html.replace(VIEW_URL, (m) => map.get(m) ?? m)
 }
 
+const POLICY = `<meta http-equiv="Content-Security-Policy" content="connect-src data: blob:">`
+
+export const withPolicy = (html: string) => html.replace(/^\s*(<!doctype[^>]*>)?/i, (m) => m + POLICY)
+
 export async function readImage(r: Response, max = MAX_INLINE): Promise<Blob | null> {
   const type = r.headers.get('content-type') ?? ''
   if (!r.ok || !r.body || !type.startsWith('image/') || Number(r.headers.get('content-length')) > max) {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { allowedViews, isListedView, limiter, MAX_INLINE, readImage, replaceViews, viewCache, viewHref } from '../src/htmlViews.ts'
+import { allowedViews, isListedView, limiter, MAX_INLINE, readImage, replaceViews, viewCache, viewHref, withPolicy } from '../src/htmlViews.ts'
 
 const BASE = 'http://127.0.0.1:8188/comfyart/'
 const canvas = '/api/view?filename=cat.png&subfolder=&type=input'
@@ -37,6 +37,13 @@ test('a URL that prefixes another is replaced only where it stands alone', () =>
   const html = `<img src="${short}"><img src="${long}">`
   assert.equal(replaceViews(html, new Map([[short, 'data:A']])), `<img src="data:A"><img src="${long}">`)
   assert.equal(replaceViews(html, new Map([[short, 'data:A'], [long, 'data:B']])), '<img src="data:A"><img src="data:B">')
+})
+
+test('the connect policy goes first but after the doctype', () => {
+  const meta = '<meta http-equiv="Content-Security-Policy" content="connect-src data: blob:">'
+  assert.equal(withPolicy('<!DOCTYPE html>\n<html><body>x</body></html>'), `<!DOCTYPE html>${meta}\n<html><body>x</body></html>`)
+  assert.equal(withPolicy('  <!doctype html><p>x'), `  <!doctype html>${meta}<p>x`)
+  assert.equal(withPolicy('<html><body>x</body></html>'), `${meta}<html><body>x</body></html>`)
 })
 
 test('responses that are not images are not inlined', async () => {
