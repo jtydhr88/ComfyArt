@@ -158,6 +158,7 @@ export async function loadChats() {
 export async function openChat(id: string | null) {
   chatIdAtom.set(id)
   if (!id) return messagesAtom.set([])
+  newRunModeAtom.set('auto')
   const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${id}`)
   if (chatIdAtom.get() !== id) return
   upsertChat(chat)
