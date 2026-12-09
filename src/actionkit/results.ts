@@ -38,6 +38,8 @@ function kindOf(item: Record<string, unknown> & { filename: string }, key: strin
   return EXTENSIONS.find(([pattern]) => pattern.test(item.filename))?.[1] ?? null
 }
 
+export const isTemp = (file: Pick<ResultFile, 'type'>): boolean => file.type === 'temp'
+
 export function readResults(output: unknown, expected: OutputKind): Results {
   if (!isRecord(output)) return { files: [], texts: [] }
   const want: FileKind | 'text' = expected === 'images' ? 'image' : expected
