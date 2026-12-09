@@ -66,6 +66,35 @@ function Chip({ node, decorations }: ReactNodeViewProps) {
 
 const Chips = Mention.extend({ addNodeView: () => ReactNodeViewRenderer(Chip, { as: 'span', className: 'ca-mention-view' }) })
 
+let typeAhead: { text: string; stop: () => void } | null = null
+
+export function holdTypingForPrompt() {
+  typeAhead?.stop()
+  const held = {
+    text: '',
+    stop: () => {
+      document.removeEventListener('keydown', onKey, true)
+      clearTimeout(timer)
+      if (typeAhead === held) typeAhead = null
+    },
+  }
+  const onKey = (e: KeyboardEvent) => {
+    if ([...e.key].length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return
+    e.preventDefault()
+    e.stopPropagation()
+    held.text += e.key
+  }
+  const timer = setTimeout(held.stop, 1000)
+  document.addEventListener('keydown', onKey, true)
+  typeAhead = held
+}
+
+function takeTypeAhead() {
+  const text = typeAhead?.text ?? ''
+  typeAhead?.stop()
+  return text
+}
+
 export function PromptEditor({ value, slots, placeholder, onChange, onSubmit, onDelete }: {
   value: string
   slots: RefSlots | null
@@ -156,6 +185,10 @@ export function PromptEditor({ value, slots, placeholder, onChange, onSubmit, on
     ],
     content: docOf(value),
     autofocus: 'end',
+    onFocus: ({ editor }) => {
+      const text = takeTypeAhead()
+      if (text) editor.commands.insertContent(text)
+    },
     onUpdate: ({ editor }) => {
       typed.current = true
       live.current.onChange(editor.getText({ blockSeparator: '\n' }))

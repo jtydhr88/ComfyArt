@@ -11,6 +11,7 @@ import { TEXT } from './shapes/TextShape'
 import { VECTOR, vectorKindAtom } from './shapes/VectorShape'
 import { dockVideoAtom } from './ui/Dock'
 import { arrange } from './ui/MultiToolbar'
+import { holdTypingForPrompt } from './ui/PromptEditor'
 import { shortcutsAtom } from './ui/Shortcuts'
 
 const KBD: Record<string, string> = {
@@ -33,8 +34,8 @@ function comment(editor: Editor) {
 
 function keys(editor: Editor): Record<string, [string, () => void]> {
   return {
-    'ca-gen-image': ['a', () => { dockVideoAtom.set(false); createGenerator(editor) }],
-    'ca-gen-video': ['s', () => { dockVideoAtom.set(true); createGenerator(editor, true) }],
+    'ca-gen-image': ['a', () => { dockVideoAtom.set(false); createGenerator(editor); holdTypingForPrompt() }],
+    'ca-gen-video': ['s', () => { dockVideoAtom.set(true); createGenerator(editor, true); holdTypingForPrompt() }],
     'ca-comment': ['c', () => comment(editor)],
     'ca-doodle': ['d', () => editor.setCurrentTool(DOODLE)],
     'ca-pen': ['p', () => editor.setCurrentTool(PEN)],
