@@ -56,7 +56,7 @@ def _tempo(samples: np.ndarray, speed: float) -> np.ndarray:
     return np.concatenate(parts, axis=1) if parts else samples[:, :0]
 
 
-def _place(mix: np.ndarray, samples: np.ndarray, start: float, volume: float, fade_in: float, fade_out: float):
+def _place(mix: np.ndarray, samples: np.ndarray, start: float, length: int, volume: float, fade_in: float, fade_out: float):
     n = samples.shape[1]
     if not n:
         return
@@ -65,8 +65,7 @@ def _place(mix: np.ndarray, samples: np.ndarray, start: float, volume: float, fa
         k = min(n, round(fade_in * RATE))
         gain[:k] *= np.linspace(0, 1, k, dtype=np.float32)
     if fade_out > 0:
-        k = min(n, round(fade_out * RATE))
-        gain[n - k:] *= np.linspace(1, 0, k, dtype=np.float32)
+        gain *= np.minimum(1, (length - np.arange(n, dtype=np.float32)) / (fade_out * RATE))
     at = round(start * RATE)
     end = min(mix.shape[1], at + n)
     if end > at:
@@ -84,6 +83,7 @@ def mix_audio(sources: list[tuple[str, dict]], total: float) -> np.ndarray | Non
             continue
         if abs(speed - 1) > 1e-3:
             samples = _tempo(samples, speed)
-        _place(mix, samples[:, : round(duration * RATE)], float(clip["start"]), float(clip.get("volume", 1)), float(clip.get("fadeIn", 0)), float(clip.get("fadeOut", 0)))
+        length = round(duration * RATE)
+        _place(mix, samples[:, :length], float(clip["start"]), length, float(clip.get("volume", 1)), float(clip.get("fadeIn", 0)), float(clip.get("fadeOut", 0)))
         placed = True
     return np.clip(mix, -1, 1) if placed else None

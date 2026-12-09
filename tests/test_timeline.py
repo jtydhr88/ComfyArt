@@ -126,6 +126,28 @@ def test_music_fades_out_over_muted_clips(fresh_user_dir):
     assert 0.08 < level(1.5) < 0.22
     assert level(1.93) < 0.05
 
+
+def test_short_music_fades_out_at_the_timeline_end(fresh_user_dir):
+    make_clip(fresh_user_dir / "output" / "a.mp4", (255, 0, 0), seconds=2)
+    make_clip(fresh_user_dir / "output" / "song.mp4", (0, 0, 0), seconds=6, tone=660.0)
+
+    def render(fade_out):
+        spec = {"width": 64, "height": 48, "fps": 24, "duration": 10,
+                "video": [{"src": "a.mp4 [output]", "start": 0, "duration": 2, "muted": True, "volume": 0}],
+                "audio": [{"src": "song.mp4 [output]", "start": 0, "duration": 10, "offset": 0, "volume": 1, "fadeOut": fade_out}]}
+        ui = Timeline().render(json.dumps(spec), "music")["ui"]
+        with av.open(str(fresh_user_dir / "output" / ui["images"][0]["filename"])) as c:
+            samples = np.concatenate([f.to_ndarray() for f in c.decode(audio=0)], axis=1)[0]
+        return lambda t: np.abs(samples[round(t * 48000):round((t + 0.05) * 48000)]).max()
+
+    level = render(2)
+    assert level(5.5) > 0.25
+    assert level(7.0) < 0.01
+    level = render(20)
+    assert 0.12 < level(0.1) < 0.18
+    assert 0.055 < level(5.5) < 0.08
+
+
 def test_webm_export(fresh_user_dir):
     make_clip(fresh_user_dir / "output" / "a.mp4", (255, 0, 0), seconds=1)
     spec = {"width": 64, "height": 48, "fps": 24, "format": "webm", "video": [{"src": "a.mp4 [output]", "start": 0, "duration": 1}]}
