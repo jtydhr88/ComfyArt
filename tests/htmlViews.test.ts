@@ -27,6 +27,20 @@ test('add_image takes only canvas and library view URLs', () => {
   assert.equal(isListedView(`http://evil.test${canvas}`, allowed, BASE), false)
 })
 
+test('agent refs take URLs from any page, the library and skills but no other file', () => {
+  const otherPage = '/api/view?filename=ComfyArt_00012_.png&subfolder=comfyart&type=output'
+  const skill = '/api/view?filename=skill-poster-grid.png&subfolder=&type=input'
+  const agent = new Set([canvas, otherPage, skill].map((u) => viewHref(u, BASE)))
+  for (const u of [canvas, otherPage, skill, `http://127.0.0.1:8188${otherPage}`]) assert.equal(isListedView(u, agent, BASE), true, u)
+  for (const u of [
+    '/api/view?filename=ComfyArt_00013_.png&subfolder=comfyart&type=output',
+    '/view?filename=ComfyArt_00012_.png&subfolder=comfyart&type=output',
+    '/api/userdata/comfyart%2Fsettings.json',
+    'https://evil.test/a.png?filename=secret.png&subfolder=&type=output',
+    'https://example.com/cat.png',
+  ]) assert.equal(isListedView(u, agent, BASE), false, u)
+})
+
 test('the same path on another origin is not inlined', () => {
   assert.deepEqual(allowedViews(`<img src="http://evil.test${canvas}">`, allowed, BASE), [])
 })

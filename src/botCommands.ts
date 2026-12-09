@@ -6,11 +6,12 @@ import { generateAudio, imageTo3d, musicModels, viewsTo3d, voices } from './asse
 import { editElements } from './elements'
 import { bakeToImage, createMockup } from './mockup'
 import { api } from './comfy'
-import { LAYOUT_HANDLERS, shapeOf, type Args, type Handler } from './botLayout'
+import { agentViews, LAYOUT_HANDLERS, shapeOf, UNLISTED_IMAGE, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
 import { capRefs, clampDuration, createGenerator, durationRange, generate, videoModesOf } from './generate'
 import { customOf, customWorkflowCommand } from './customWorkflows'
 import { EXTEND_DURATIONS, RATIOS, VIDEO_RATIOS } from './genOptions'
+import { isListedView } from './htmlViews'
 import { VIDEO_TARGETS, videoRefSlots } from './videoGraphs'
 import { type ErrorSink, errorText, fileSrc, GAP, resultsAtom } from './jobs'
 import { agentModels } from './models'
@@ -64,10 +65,13 @@ function toChat(editor: Editor, chat: string, holder: TLShapeId | undefined) {
   return result
 }
 
-function refUrls(editor: Editor, refs: unknown): string[] {
+function refUrls(editor: Editor, refs: unknown, allowed: Set<string>): string[] {
   if (!Array.isArray(refs)) return []
   return refs.map((r) => {
-    if (typeof r === 'string' && /^(\/|https?:)/.test(r)) return r
+    if (typeof r === 'string' && /^(\/|https?:)/.test(r)) {
+      if (!isListedView(r, allowed, location.href)) throw new Error(`${r}: ${UNLISTED_IMAGE}`)
+      return r
+    }
     const src = fileSrc(editor, shapeOf(editor, r))
     if (!src) throw new Error(`${r} has no image`)
     return src
@@ -103,12 +107,13 @@ function editOf(editor: Editor, args: Args): Edit {
   return { clips, transitions, subtitles, music }
 }
 
-function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
+async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
+  const listed = await agentViews(editor)
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
-  const media = video ? [...refUrls(editor, args.reference_images), ...refUrls(editor, args.reference_videos), ...refUrls(editor, args.reference_audios)] : []
-  const motion = video && args.motion_video ? refUrls(editor, [args.motion_video])[0] : null
-  const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio])[0] : null
+  const media = video ? [...refUrls(editor, args.reference_images, listed), ...refUrls(editor, args.reference_videos, listed), ...refUrls(editor, args.reference_audios, listed)] : []
+  const motion = video && args.motion_video ? refUrls(editor, [args.motion_video], listed)[0] : null
+  const speech = video && args.speech_audio ? refUrls(editor, [args.speech_audio], listed)[0] : null
   if ((motion || speech) && !args.first_frame) throw new Error(`${motion ? 'motion_video' : 'speech_audio'} needs first_frame: the image of the person`)
   const mode = motion ? 'motion' : speech ? 'lipsync' : media.length ? 'refs' : null
   const runs = (id: string) => videoModesOf(id).includes(mode ?? 'frames')
@@ -125,8 +130,8 @@ function startGenerator(editor: Editor, video: boolean, args: Args, onError: Err
   const props = video
     ? { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? ratios[0], duration: clampDuration(durationRange(model.id), Number(args.duration)) }
     : { prompt: String(args.prompt), workflow: model.id, ratio: args.ratio ?? '1:1', count: Math.min(4, Math.max(1, Number(args.count) || 1)) }
-  const refs = !video ? refUrls(editor, args.refs) : mode === 'refs' ? capRefs(media, model.id) : []
-  const first = video && mode !== 'refs' && args.first_frame ? refUrls(editor, [args.first_frame])[0] : null
+  const refs = !video ? refUrls(editor, args.refs, listed) : mode === 'refs' ? capRefs(media, model.id) : []
+  const first = video && mode !== 'refs' && args.first_frame ? refUrls(editor, [args.first_frame], listed)[0] : null
   const meta = {
     quiet: true,
     ...(video ? { videoMode: mode ?? 'frames' } : {}),
@@ -135,8 +140,8 @@ function startGenerator(editor: Editor, video: boolean, args: Args, onError: Err
     ...(speech ? { speech } : {}),
     ...(refs.length ? { refs } : {}),
     ...(!video && modes.length ? { refModes: Object.fromEntries(refs.flatMap((src, i) => (modes[i] ? [[src, modes[i]]] : []))) } : {}),
-    ...(!video && args.base ? { base: refUrls(editor, [args.base])[0], strength: Number(args.base_strength) || 60 } : {}),
-    ...(video && !mode && args.last_frame ? { lastFrame: refUrls(editor, [args.last_frame])[0] } : {}),
+    ...(!video && args.base ? { base: refUrls(editor, [args.base], listed)[0], strength: Number(args.base_strength) || 60 } : {}),
+    ...(video && !mode && args.last_frame ? { lastFrame: refUrls(editor, [args.last_frame], listed)[0] } : {}),
   }
   const id = createGenerator(editor, video, props, false)
   editor.updateShape<GeneratorShape>({ id, type: GENERATOR, meta })
@@ -223,7 +228,7 @@ const HANDLERS: Record<string, Handler> = {
     const target = args.object ? { text: String(args.object) } : { x: Number(args.x), y: Number(args.y) }
     return started(editor, actions.moveTarget(editor, imageOf(editor, args.id), target, Number(args.dx) || 0, Number(args.dy) || 0, onError))
   },
-  style_transfer: (editor, args, onError) => started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), args.ref ? refUrls(editor, [args.ref])[0] : null, onError)),
+  style_transfer: async (editor, args, onError) => started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), args.ref ? refUrls(editor, [args.ref], await agentViews(editor))[0] : null, onError)),
   vectorize_image: async (editor, args, onError) => (args.mode === 'ai'
     ? started(editor, actions.vectorize(editor, imageOf(editor, args.id), onError))
     : { id: await vectorize(editor, imageOf(editor, args.id)) }),
@@ -261,7 +266,7 @@ const HANDLERS: Record<string, Handler> = {
     editor.updateShape<MockupShape>({
       id: shape.id as MockupShape['id'], type: MOCKUP,
       props: {
-        ...(args.design ? { design: refUrls(editor, [args.design])[0] } : {}),
+        ...(args.design ? { design: refUrls(editor, [args.design], await agentViews(editor))[0] } : {}),
         x: num(args.x, p.x), y: num(args.y, p.y), scale: num(args.scale, p.scale),
         rotation: (num(args.rotation, (p.rotation * 180) / Math.PI) * Math.PI) / 180, warp: num(args.warp, p.warp),
       },
