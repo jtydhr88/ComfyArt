@@ -2,6 +2,11 @@ import { useEditor, useValue } from 'tldraw'
 
 import { effectsOf } from './AdjustPanel'
 
+export function effectPad(shape: { meta: Record<string, unknown> }) {
+  const { shadow, blur } = effectsOf(shape)
+  return Math.ceil((shadow ? Math.max(Math.abs(shadow.x), Math.abs(shadow.y)) + shadow.blur * 1.5 : 0) + blur * 3)
+}
+
 export function Effects() {
   const editor = useEditor()
   const css = useValue('effects css', () => editor.getCurrentPageShapes().flatMap((s) => {

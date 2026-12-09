@@ -5,6 +5,7 @@ import { alphaOf } from './palette'
 import type { RichDoc } from './richText'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
+import { effectPad } from './ui/Effects'
 
 const SLIDE_W = 13.333
 const PT_PER_IN = 72
@@ -77,6 +78,12 @@ async function render(editor: Editor, ids: TLShapeId[], scale: number) {
 }
 
 async function addObject(editor: Editor, pptx: PptxGenJS, slide: Slide, s: TLShape, at: Place, k: number, scale: number) {
+  const pad = effectPad(s)
+  if (pad) {
+    const bounds = editor.getShapePageBounds(s)!.clone().expandBy(pad)
+    const data = await dataUrl((await editor.toImage([s.id], { format: 'png', scale, background: false, padding: 0, bounds })).blob)
+    return slide.addImage({ data, x: at.x - pad * k, y: at.y - pad * k, w: at.w + pad * 2 * k, h: at.h + pad * 2 * k })
+  }
   if (s.rotation) return slide.addImage({ data: await render(editor, [s.id], scale), ...at })
   if (s.type === 'image' && !(s as TLImageShape).props.crop) {
     const asset = editor.getAsset((s as TLImageShape).props.assetId!)

@@ -2,6 +2,8 @@ import { mediaAsset } from './jobs'
 import { writePsd, type Layer } from 'ag-psd'
 import type { Editor, TLShape } from 'tldraw'
 
+import { effectPad } from './ui/Effects'
+
 const MAX_SIDE = 8000
 
 function load(src: string): Promise<HTMLImageElement> {
@@ -41,16 +43,17 @@ export async function exportPsd(editor: Editor, shapes: TLShape[], name: string)
   const ordered = editor.getCurrentPageShapesSorted().filter((s) => shapes.some((x) => x.id === s.id))
   const children: Layer[] = []
   for (const shape of ordered) {
-    const b = editor.getShapePageBounds(shape)!
+    const pad = effectPad(shape)
+    const b = editor.getShapePageBounds(shape)!.clone().expandBy(pad)
     const asset = assetOf(editor, shape)
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(b.w * scale))
     canvas.height = Math.max(1, Math.round(b.h * scale))
     const ctx = canvas.getContext('2d')!
-    if (asset && !shape.rotation) {
+    if (asset && !shape.rotation && !pad) {
       ctx.drawImage(await load(asset.props.src!), 0, 0, canvas.width, canvas.height)
     } else {
-      const { blob } = await editor.toImage([shape.id], { format: 'png', scale, background: false, padding: 0 })
+      const { blob } = await editor.toImage([shape.id], { format: 'png', scale, background: false, padding: 0, bounds: b })
       ctx.drawImage(await load(URL.createObjectURL(blob)), 0, 0, canvas.width, canvas.height)
     }
     children.push({
