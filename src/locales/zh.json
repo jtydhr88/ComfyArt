@@ -590,6 +590,7 @@
   "genSettings.cameraMotion": "运镜",
   "genSettings.count": "数量",
   "genSettings.imageSettings": "图像设置",
+  "genSettings.matchSource": "跟随原图",
   "genSettings.quality": "质量",
   "genSettings.resolution": "分辨率",
   "genSettings.summary": "{0} · {1} 张{2}",

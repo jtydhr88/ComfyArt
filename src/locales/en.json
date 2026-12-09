@@ -590,6 +590,7 @@
   "genSettings.cameraMotion": "Camera motion",
   "genSettings.count": "Count",
   "genSettings.imageSettings": "Image Settings",
+  "genSettings.matchSource": "Match source",
   "genSettings.quality": "Quality",
   "genSettings.resolution": "Resolution",
   "genSettings.summary": "{0} · {1} image(s){2}",

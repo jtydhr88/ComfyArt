@@ -47,7 +47,7 @@ function RefThumb({ editor, s }: { editor: Editor; s: RefShape }) {
   return kind === 'video' ? <video src={srcOf(editor, s) ?? ''} muted preload="metadata" /> : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />
 }
 
-function DirectPills({ editor, video }: { editor: Editor; video: boolean }) {
+function DirectPills({ editor, video, matchSource }: { editor: Editor; video: boolean; matchSource: boolean }) {
   const key = video ? 'video' : 'image'
   const settings = useValue('direct settings', () => directSettingsAtom.get()[key], [key])
   const models = useValue('direct models', () => installedModels(video).filter((m) => !video || videoModesOf(m.id).includes('frames')), [video])
@@ -60,7 +60,7 @@ function DirectPills({ editor, video }: { editor: Editor; video: boolean }) {
   }
   return (
     <>
-      <SettingsPill p={p} video={video} quality={!!model.steps} durations={durationRange(workflow)} update={update} />
+      <SettingsPill p={p} video={video} quality={!!model.steps} durations={durationRange(workflow)} update={update} ratio={matchSource ? t('genSettings.matchSource') : undefined} />
       <ModelPill models={models} model={model} onPick={(id) => update({ workflow: id })} />
     </>
   )
@@ -302,7 +302,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
             ))}
           </div>
         </Popover>
-        {mode !== 'agent' && <DirectPills editor={editor} video={mode === 'video'} />}
+        {mode !== 'agent' && <DirectPills editor={editor} video={mode === 'video'} matchSource={mode === 'image' && refs.length > 1 && each.targets(refs).length > 0} />}
         {mode === 'agent' && !agentOff && <AgentPicker onError={onError} />}
         {mode === 'agent' && !agentOff && <RefFrameButton editor={editor} />}
         {mode === 'agent' && <ModelPrefs onError={onError} />}

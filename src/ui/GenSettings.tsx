@@ -44,23 +44,23 @@ export function DurationSlider({ range, value, onChange }: { range: [number, num
   )
 }
 
-export function settingsSummary(p: GeneratorShape['props'], video: boolean, durations: [number, number]) {
+export function settingsSummary(p: GeneratorShape['props'], video: boolean, durations: [number, number], ratio = p.ratio) {
   if (video) {
     const res = videoResolution(p.resolution)
     const size = res === 'custom' ? targetSize(p).join('×') : `${p.ratio} · ${res}`
     return `${size} · ${clampDuration(durations, p.duration)}s${p.style ? ` · ${SHOTS.find(([k]) => k === p.style)?.[1]}` : ''}`
   }
-  const size = p.resolution === 'custom' ? `${p.cw}×${p.ch}` : `${p.resolution} · ${p.ratio}`
+  const size = p.resolution === 'custom' ? `${p.cw}×${p.ch}` : `${p.resolution} · ${ratio}`
   return t('genSettings.summary', size, p.count, p.transparent ? t('genSettings.transparent') : '')
 }
 
 type Update = (patch: Partial<GeneratorShape['props']>) => void
 
-export function SettingsPill({ p, video, quality, durations, update }: { p: GeneratorShape['props']; video: boolean; quality: boolean; durations: [number, number]; update: Update }) {
+export function SettingsPill({ p, video, quality, durations, update, ratio }: { p: GeneratorShape['props']; video: boolean; quality: boolean; durations: [number, number]; update: Update; ratio?: string }) {
   const [open, setOpen] = useState(false)
   return (
     <Popover open={open} onOpenChange={setOpen} side="top" trigger={({ open: o, toggle }) => (
-      <button type="button" className="ca-gen__pill" data-open={o || undefined} onClick={toggle}><span className="ca-gen__pilltext">{settingsSummary(p, video, durations)}</span><span className="ca-gen__chev">{Icons.chevron}</span></button>
+      <button type="button" className="ca-gen__pill" data-open={o || undefined} onClick={toggle}><span className="ca-gen__pilltext">{settingsSummary(p, video, durations, ratio)}</span><span className="ca-gen__chev">{Icons.chevron}</span></button>
     )}>
       <GenSettings p={p} video={video} quality={quality} durations={durations} update={update} />
     </Popover>
