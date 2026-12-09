@@ -166,7 +166,7 @@ function Content() {
       <TldrawUiMenuGroup id="ca-transform">
         <Item id="flip-horizontal" label={t('common.flipHorizontal')} />
         <Item id="flip-vertical" label={t('common.flipVertical')} />
-        <Item id="rotate-cw" label={t('canvasMenu.rotate90')} />
+        <Item id="ca-rotate-90" label={t('canvasMenu.rotate90')} />
         <Item id="ca-hide" label={`${t('sidePanel.show')} / ${t('sidePanel.hide')}`} />
         <Item id="toggle-lock" label={t('canvasMenu.lockUnlock')} />
       </TldrawUiMenuGroup>

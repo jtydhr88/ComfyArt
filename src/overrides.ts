@@ -25,7 +25,7 @@ const KBD: Record<string, string> = {
   'zoom-to-100': 'cmd+0,ctrl+0',
 }
 
-const BAKED = ['flip-horizontal', 'flip-vertical', 'rotate-cw', 'rotate-ccw']
+const BAKED = ['flip-horizontal', 'flip-vertical', 'rotate-cw', 'rotate-ccw', 'ca-rotate-90']
 
 const UNBOUND_TOOLS =['eraser', 'draw', 'laser', 'highlight', 'text', 'rectangle', 'ellipse']
 
@@ -61,6 +61,7 @@ export const overrides: TLUiOverrides = {
     for (const [id, kbd] of Object.entries(KBD)) actions[id] = { ...actions[id], kbd }
     actions['select-geo-tool'] = { ...actions['select-geo-tool'], kbd: undefined }
     for (const [id, [kbd, onSelect]] of Object.entries({ ...keys(editor), ...gestureKeys(editor) })) actions[id] = { id, kbd, onSelect }
+    actions['ca-rotate-90'] = { id: 'ca-rotate-90', onSelect: () => { editor.rotateShapesBy(editor.getSelectedShapeIds(), Math.PI / 2) } }
     for (const id of BAKED) {
       const action = actions[id]
       if (!action) continue
