@@ -99,7 +99,7 @@ function editOf(editor: Editor, args: Args): Edit {
     const shape = shapeOf(editor, args.music.id)
     if (shape.type !== AUDIO) throw new Error(`${shape.id} is a ${shape.type}, not an audio element`)
     const src = fileSrc(editor, shape)!
-    music = { src, name: String((shape.props as { name?: string }).name ?? ''), start: Number(args.music.start) || 0, volume: args.music.volume == null ? 1 : Number(args.music.volume) }
+    music = { src, name: String((shape.props as { name?: string }).name ?? ''), start: Number(args.music.start) || 0, volume: args.music.volume == null ? 1 : Number(args.music.volume), fadeOut: Math.max(0, Number(args.music.fade_out) || 0) }
   }
   const subtitles = (Array.isArray(args.captions) ? args.captions : []).map((c: Args, i: number) => ({
     id: `c${i}`, text: String(c.text), start: Number(c.start) || 0, end: Number(c.end), size: Number(c.size) || 56, color: String(c.color ?? '#FFFFFF'),

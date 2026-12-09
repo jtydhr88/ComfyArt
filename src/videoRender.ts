@@ -39,7 +39,7 @@ function spec(edit: Edit) {
     }
   })
   const m = edit.music
-  const audio = m ? [{ src: annotated(m.src), start: 0, duration: total, offset: m.start, speed: 1, volume: m.volume }] : []
+  const audio = m ? [{ src: annotated(m.src), start: 0, duration: total, offset: m.start, speed: 1, volume: m.volume, fadeOut: m.fadeOut ?? 0 }] : []
   return { total, video, audio }
 }
 

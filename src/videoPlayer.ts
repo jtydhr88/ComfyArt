@@ -95,7 +95,8 @@ export class Player {
       return
     }
     bind(this.music, m.src)
-    this.musicGain.gain.value = m.volume
+    const fade = m.fadeOut ? Math.min(1, Math.max(0, layout(edit).total - this.time) / m.fadeOut) : 1
+    this.musicGain.gain.value = m.volume * fade
     const at = m.start + this.time
     const inside = Number.isFinite(this.music.duration) ? at < this.music.duration : true
     if (Math.abs(this.music.currentTime - at) > DRIFT || !playing) this.music.currentTime = at

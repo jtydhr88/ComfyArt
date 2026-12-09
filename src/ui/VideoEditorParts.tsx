@@ -62,6 +62,7 @@ export function MusicPanel({ music, beats, onChange, onRemove }: { music: Music;
       <div className="ca-chat__hint">{music.name}{beats ? ` · ${t('videoEditor.bpm', Math.round(beats.bpm))}` : ''}</div>
       <label className="ca-panel__row"><span>{t('videoEditor.volume')}</span><input type="range" min={0} max={200} value={Math.round(music.volume * 100)} onChange={(e) => onChange({ ...music, volume: Number(e.target.value) / 100 })} /><span className="ca-panel__val">{Math.round(music.volume * 100)}</span></label>
       <label className="ca-num"><span>{t('videoEditor.musicStart')}</span><input type="number" min={0} step={0.01} value={music.start} onChange={(e) => onChange({ ...music, start: Math.max(0, Number(e.target.value)) })} /></label>
+      <label className="ca-num"><span>{t('videoEditor.musicFadeOut')}</span><input type="number" min={0} step={0.1} value={music.fadeOut ?? 0} onChange={(e) => onChange({ ...music, fadeOut: Math.max(0, Number(e.target.value)) })} /></label>
       <button type="button" className="ca-panel__chip" onClick={onRemove}>{t('videoEditor.removeMusic')}</button>
     </>
   )

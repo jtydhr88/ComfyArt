@@ -1262,6 +1262,7 @@
   "videoEditor.addMusic": "Add Music",
   "videoEditor.removeMusic": "Remove Music",
   "videoEditor.musicStart": "Start at (s)",
+  "videoEditor.musicFadeOut": "Fade out (s)",
   "videoEditor.bpm": "{0} BPM",
   "videoEditor.snapToBeats": "Snap to Beats",
   "videoEditor.moveLeft": "Move Left",

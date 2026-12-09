@@ -3,7 +3,7 @@ export interface Clip { src: string; start: number; end: number; speed: number; 
 export type TransitionType = 'none' | 'fade' | 'black' | 'white'
 export interface Transition { type: TransitionType; duration: number }
 export interface Subtitle { id: string; start: number; end: number; text: string; size: number; color: string }
-export interface Music { src: string; name: string; start: number; volume: number }
+export interface Music { src: string; name: string; start: number; volume: number; fadeOut?: number }
 export interface Edit { clips: Clip[]; transitions: Transition[]; subtitles: Subtitle[]; music: Music | null }
 export interface Source { name: string; duration: number; width: number; height: number; thumbs: string[] }
 

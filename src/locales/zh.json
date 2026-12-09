@@ -1262,6 +1262,7 @@
   "videoEditor.addMusic": "添加配乐",
   "videoEditor.removeMusic": "移除配乐",
   "videoEditor.musicStart": "从第几秒开始",
+  "videoEditor.musicFadeOut": "结尾淡出（秒）",
   "videoEditor.bpm": "{0} BPM",
   "videoEditor.snapToBeats": "吸附节拍",
   "videoEditor.moveLeft": "左移",
