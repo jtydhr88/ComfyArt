@@ -222,7 +222,8 @@ const dataUrl = (blob: Blob, fallback: string) => new Promise<string>((resolve) 
 async function inlineViews(html: string) {
   const urls = [...new Set(html.match(VIEW_URL))].filter((u) => new URL(u.replaceAll('&amp;', '&'), location.href).origin === location.origin)
   const data = await Promise.all(urls.map((u) => fetch(u.replaceAll('&amp;', '&')).then((r) => r.ok ? r.blob().then((b) => dataUrl(b, u)) : u, () => u)))
-  return urls.reduce((out, u, i) => out.replaceAll(u, data[i]), html)
+  const map = new Map(urls.map((u, i) => [u, data[i]]))
+  return html.replace(VIEW_URL, (m) => map.get(m) ?? m)
 }
 
 export function HtmlFrame({ html, title, className }: { html: string; title: string; className?: string }) {
