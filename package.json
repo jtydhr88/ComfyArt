@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/comfyGestures.test.ts tests/mentions.test.ts"
+    "test": "node --test tests/comfyGestures.test.ts tests/htmlViews.test.ts tests/mentions.test.ts"
   },
   "dependencies": {
     "@tiptap/core": "^3.32.0",

@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { BaseBoxShapeUtil, HTMLContainer, T, useEditor, useValue, type RecordProps, type TLShape, type TLShapeId } from 'tldraw'
+import { BaseBoxShapeUtil, HTMLContainer, T, useEditor, useValue, type Editor, type RecordProps, type TLShape, type TLShapeId } from 'tldraw'
 import { Icons } from '../ui/icons'
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
+import { allowedViews, readImage, replaceViews, viewHref } from '../htmlViews'
+import { mediaAsset } from '../jobs'
+import { itemImages, libraryAtom } from '../library'
 
 export const LOTTIE = 'ca-lottie'
 export const MODEL = 'ca-model'
@@ -210,8 +213,6 @@ export class AudioShapeUtil extends BaseBoxShapeUtil<AudioShape> {
   override getIndicatorPath(shape: TLShape) { return boxPath(shape) }
 }
 
-const VIEW_URL = /(?<=["'(=\s])(?:https?:\/\/[^\s"'()<>/]+)?\/(?:api\/)?view\?[^\s"'()<>]+/g
-
 const dataUrl = (blob: Blob, fallback: string) => new Promise<string>((resolve) => {
   const r = new FileReader()
   r.onload = () => resolve(String(r.result))
@@ -219,21 +220,25 @@ const dataUrl = (blob: Blob, fallback: string) => new Promise<string>((resolve) 
   r.readAsDataURL(blob)
 })
 
-async function inlineViews(html: string) {
-  const urls = [...new Set(html.match(VIEW_URL))].filter((u) => new URL(u.replaceAll('&amp;', '&'), location.href).origin === location.origin)
-  const data = await Promise.all(urls.map((u) => fetch(u.replaceAll('&amp;', '&')).then((r) => r.ok ? r.blob().then((b) => dataUrl(b, u)) : u, () => u)))
-  const map = new Map(urls.map((u, i) => [u, data[i]]))
-  return html.replace(VIEW_URL, (m) => map.get(m) ?? m)
+function viewSources(editor: Editor) {
+  const canvas = editor.getCurrentPageShapes().flatMap((s) => (s.type === 'image' ? mediaAsset(editor, s)?.props.src ?? [] : []))
+  const library = libraryAtom.get().flatMap((x) => [...itemImages(x), ...(x.cover ? [x.cover] : [])])
+  return new Set([...canvas, ...library].map((src) => viewHref(src, location.href)).filter(Boolean))
 }
 
-export function HtmlFrame({ html, title, className }: { html: string; title: string; className?: string }) {
-  const [doc, setDoc] = useState<{ html: string; out: string } | null>(null)
+export function HtmlFrame({ editor, html, title, className }: { editor: Editor; html: string; title: string; className?: string }) {
+  const views = useValue('html views', () => allowedViews(html, viewSources(editor), location.href).join('\n'), [editor, html])
+  const key = `${views}\n${html}`
+  const [doc, setDoc] = useState<{ key: string; out: string } | null>(null)
   useEffect(() => {
     let live = true
-    void inlineViews(html).then((out) => { if (live) setDoc({ html, out }) })
+    const urls = views ? views.split('\n') : []
+    void Promise.all(urls.map((u) => fetch(viewHref(u, location.href)).then(readImage).then((b) => (b ? dataUrl(b, u) : u), () => u))).then((data) => {
+      if (live) setDoc({ key, out: replaceViews(html, new Map(urls.map((u, i) => [u, data[i]]))) })
+    })
     return () => { live = false }
-  }, [html])
-  return <iframe className={className} title={title} sandbox="allow-scripts" srcDoc={doc?.html === html ? doc.out : ''} />
+  }, [key])
+  return <iframe className={className} title={title} sandbox="allow-scripts" srcDoc={doc?.key === key ? doc.out : ''} />
 }
 
 export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
@@ -245,7 +250,7 @@ export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
     const editing = this.editor.getEditingShapeId() === shape.id
     return (
       <HTMLContainer className="ca-embed" style={{ pointerEvents: editing ? 'all' : 'none' }}>
-        <HtmlFrame className="ca-embed__html" title={shape.props.name} html={shape.props.html} />
+        <HtmlFrame editor={this.editor} className="ca-embed__html" title={shape.props.name} html={shape.props.html} />
       </HTMLContainer>
     )
   }

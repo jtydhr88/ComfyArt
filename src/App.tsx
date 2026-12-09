@@ -315,7 +315,7 @@ export function App({ id }: { id: string }) {
       {editor && <BatchRename editor={editor} />}
       {editor && <Lightbox editor={editor} />}
       {editor && <Slideshow editor={editor} />}
-      <HtmlPreview />
+      {editor && <HtmlPreview editor={editor} />}
       {editor && <InfoDialog editor={editor} onError={setError} />}
       {editor && <TaskDetails editor={editor} />}
       {editor && <ScheduleDialog editor={editor} onError={setError} />}

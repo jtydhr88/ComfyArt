@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react'
-import { atom, useEditor, useValue, type TLShape } from 'tldraw'
+import { atom, useEditor, useValue, type Editor, type TLShape } from 'tldraw'
 
 import { uploadImage } from '../comfy'
 import { errorText, freeSpot, placeMedia, toMedia } from '../jobs'
@@ -18,12 +18,12 @@ const EMBEDS = [LOTTIE, MODEL, HTML, AUDIO]
 
 export const htmlPreviewAtom = atom<string | null>('html preview', null)
 
-export function HtmlPreview() {
+export function HtmlPreview({ editor }: { editor: Editor }) {
   const html = useValue(htmlPreviewAtom)
   if (html === null) return null
   return (
     <div className="ca-modal ca-htmlpreview" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) htmlPreviewAtom.set(null) }}>
-      <HtmlFrame title={t('embedToolbar.preview')} html={html} />
+      <HtmlFrame editor={editor} title={t('embedToolbar.preview')} html={html} />
       <button type="button" className="ca-panel__icon ca-htmlpreview__close" title={t('embedToolbar.closePreview')} onClick={() => htmlPreviewAtom.set(null)}>{Icons.close}</button>
     </div>
   )
