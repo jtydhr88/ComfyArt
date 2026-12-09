@@ -42,7 +42,7 @@ function replaceImage(editor: Editor, shape: TLImageShape) {
     const m = await toMedia(ref, 'image')
     const assetId = AssetRecordType.createId()
     editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', props: { name: file.name, src: viewUrl(ref), w: m.w, h: m.h, mimeType: file.type || 'image/png', isAnimated: false }, meta: {} }])
-    editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId, h: shape.props.w * m.h / m.w, crop: null } })
+    editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId, h: shape.props.w * m.h / m.w, crop: null }, meta: { ...(editor.getShape(shape.id) ?? shape).meta, adjusted: null, original: null } })
   }
   input.click()
 }

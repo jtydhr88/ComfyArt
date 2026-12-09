@@ -84,7 +84,7 @@ export async function bakeImage(editor: Editor, id: TLShapeId) {
   editor.updateShape<TLImageShape>({
     id, type: 'image', x: at.x, y: at.y, rotation: 0,
     props: { assetId, w: b.w, h: b.h, crop: null, flipX: false, flipY: false },
-    meta: { ...current.meta, adjusted: null, original: originalOf(current) ?? asset.props.src },
+    meta: { ...current.meta, adjusted: null, original: originalOf(current) ?? sourceAsset(editor, current)?.props.src ?? asset.props.src },
   })
 }
 
