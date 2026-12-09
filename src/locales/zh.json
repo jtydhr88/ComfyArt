@@ -716,6 +716,7 @@
   "inpaintPanel.lasso": "套索",
   "inpaintPanel.photorealistic": "写实摄影",
   "inpaintPanel.realistic": "真实",
+  "inpaintPanel.selectAreaFirst": "先在图上涂出或框出要重绘的区域",
   "inpaintPanel.skin": "皮肤",
   "inpaintPanel.smart": "智能",
   "inpaintPanel.subject": "主体",

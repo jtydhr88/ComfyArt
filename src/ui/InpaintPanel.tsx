@@ -48,6 +48,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
   const [prompt, setPrompt] = useState('')
   const [style, setStyle] = useState('')
   const [version, setVersion] = useState(0)
+  const [empty, setEmpty] = useState(true)
   const [busy, setBusy] = useState(false)
   const [offset, setOffset] = useState<[number, number]>([0, 0])
   const [img, setImg] = useState<HTMLImageElement | null>(null)
@@ -66,6 +67,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
     undo.current = []
     setPrompt('')
     setOffset([0, 0])
+    setEmpty(true)
     setTool(mode === 'move' ? 'lasso' : 'brush')
     setVersion((v) => v + 1)
     if (mode === 'move' && asset.props.src) void loadImage(asset.props.src).then(setImg).catch((e) => onError(String(e)))
@@ -119,6 +121,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
   const ctx = m.getContext('2d', { willReadFrequently: true })!
   const scale = m.width / (rect.r - rect.l)
   const redraw = () => setVersion((v) => v + 1)
+  const changed = () => { setEmpty(!actions.maskBounds(m)); redraw() }
   const snapshot = () => {
     undo.current = [...undo.current.slice(1 - UNDO), ctx.getImageData(0, 0, m.width, m.height)]
   }
@@ -147,7 +150,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
       const tmp = actions.lumaToAlpha(found, m.width, m.height)
       snapshot()
       ctx.drawImage(tmp, 0, 0)
-      redraw()
+      changed()
     } catch (e) {
       onError(errorText(e))
     } finally {
@@ -196,7 +199,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
       } else pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)))
       ctx.fill()
     }
-    redraw()
+    changed()
   }
   const invert = () => {
     snapshot()
@@ -206,12 +209,12 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
       px.data[i + 3] = 255 - px.data[i + 3]
     }
     ctx.putImageData(px, 0, 0)
-    redraw()
+    changed()
   }
-  const clear = () => { snapshot(); ctx.clearRect(0, 0, m.width, m.height); redraw() }
+  const clear = () => { snapshot(); ctx.clearRect(0, 0, m.width, m.height); changed() }
   const back = () => {
     const last = undo.current.pop()
-    if (last) { ctx.putImageData(last, 0, 0); redraw() }
+    if (last) { ctx.putImageData(last, 0, 0); changed() }
   }
   const run = () => {
     if (move) void actions.moveObject(editor, shape, m, offset[0], offset[1], onError)
@@ -258,6 +261,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
           <button type="button" className="ca-panel__chip" onClick={back}>{t('common.undo')}</button>
         </div>
         {move && <div className="ca-chat__hint">{tool === 'drag' ? t('inpaintPanel.dragTheSelectionToThe') : t('inpaintPanel.firstCircleTheObjectTo')}</div>}
+        {!move && empty && <div className="ca-chat__hint">{t('inpaintPanel.selectAreaFirst')}</div>}
         {!move && <label className="ca-panel__row"><span>{t('inpaintPanel.feather')}</span><input type="range" min={0} max={40} value={feather} onChange={(e) => setFeather(Number(e.target.value))} /><span className="ca-panel__val">{feather}</span></label>}
         {!move && (
           <Chips value={style} options={INPAINT_STYLES.map(([label, value]) => [value, label] as const)} onPick={setStyle} />
@@ -271,7 +275,7 @@ export function InpaintPanel({ onError }: { onError: (msg: string) => void }) {
         />}
         <div className="ca-panel__foot">
           <button type="button" className="ca-panel__secondary" onClick={exitMode}>{t('common.cancel')}</button>
-          <button type="button" className="ca-panel__primary" disabled={busy || (move ? !offset[0] && !offset[1] : !prompt.trim())} onClick={run}>{t('common.generate')}</button>
+          <button type="button" className="ca-panel__primary" disabled={busy || empty || (move ? !offset[0] && !offset[1] : !prompt.trim())} onClick={run}>{t('common.generate')}</button>
         </div>
       </div>
     </>

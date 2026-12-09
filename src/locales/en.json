@@ -716,6 +716,7 @@
   "inpaintPanel.lasso": "Lasso",
   "inpaintPanel.photorealistic": "Photorealistic",
   "inpaintPanel.realistic": "Realistic",
+  "inpaintPanel.selectAreaFirst": "Paint or draw the area to redraw on the image first",
   "inpaintPanel.skin": "Skin",
   "inpaintPanel.smart": "Smart",
   "inpaintPanel.subject": "Subject",
