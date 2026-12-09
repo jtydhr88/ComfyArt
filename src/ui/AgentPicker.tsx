@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { atom, useValue } from 'tldraw'
 
-import { chatIdAtom, chatsAtom, defaultProvider, loadProviders, messagesAtom, newProviderAtom, openChat, providersAtom, saveSettings, settingsAtom, updateChat } from '../bot'
+import { chatIdAtom, chatsAtom, defaultProvider, loadProviders, messagesAtom, newProviderAtom, newRunModeAtom, openChat, providersAtom, saveSettings, settingsAtom, updateChat } from '../bot'
 import { errorText } from '../jobs'
 import { Icons } from './icons'
 import { Popover } from './Popover'
@@ -16,6 +16,7 @@ export function AgentPicker({ onError }: { onError: (msg: string) => void }) {
   const chat = useValue('current chat', () => chatsAtom.get().find((c) => c.id === chatIdAtom.get()) ?? null, [])
   const started = useValue('chat started', () => messagesAtom.get().length > 0, [])
   const pending = useValue(newProviderAtom)
+  const runMode = useValue(newRunModeAtom)
   const providerId = chat?.provider ?? (pending || defaultProvider())
   const provider = providers.find((p) => p.id === providerId)
   const modelKey = `bot-model-${providerId}`
@@ -72,11 +73,14 @@ export function AgentPicker({ onError }: { onError: (msg: string) => void }) {
         <label className="ca-notice__push">
           <input
             type="checkbox"
-            checked={chat?.run_mode === 'ask'}
-            disabled={!chat}
-            onChange={(e) => chat && void updateChat(chat.id, { run_mode: e.target.checked ? 'ask' : 'auto' }).catch(fail)}
+            checked={(chat?.run_mode ?? runMode) === 'ask'}
+            onChange={(e) => {
+              const mode = e.target.checked ? 'ask' : 'auto'
+              if (chat) void updateChat(chat.id, { run_mode: mode }).catch(fail)
+              else newRunModeAtom.set(mode)
+            }}
           />
-          <span>{t('agentPicker.askBeforeGenerating', chat ? '' : t('agentPicker.availableAfterTheFirstMessage'))}</span>
+          <span>{t('agentPicker.askBeforeGenerating')}</span>
         </label>
         <button type="button" className="ca-menu__item" onClick={() => { setOpen(false); botSettingsOpenAtom.set(true) }}>
           <span className="ca-icon">{Icons.adjust}</span><span className="ca-menu__grow">{t('agentPicker.agentSettings')}</span>

@@ -107,6 +107,7 @@ export const chatsAtom = atom<BotChat[]>('bot chats', [])
 export const chatIdAtom = atom<string | null>('bot chat id', null)
 export const messagesAtom = atom<BotMessage[]>('bot messages', [])
 export const newProviderAtom = atom<string>('bot new provider', '')
+export const newRunModeAtom = atom<BotChat['run_mode']>('bot new run mode', 'auto')
 
 let project = ''
 let me = ''
@@ -174,7 +175,8 @@ async function ensureChat(): Promise<BotChat> {
   if (current) return current
   const provider = newProviderAtom.get() || defaultProvider()
   if (!provider) throw new Error(t('bot.noAgentAvailableConfigureOne'))
-  const { chat } = await json<{ chat: BotChat }>('/comfyart/bot/chats', send({ project, provider }))
+  const { chat } = await json<{ chat: BotChat }>('/comfyart/bot/chats', send({ project, provider, run_mode: newRunModeAtom.get() }))
+  newRunModeAtom.set('auto')
   upsertChat(chat)
   chatIdAtom.set(chat.id)
   messagesAtom.set([])
