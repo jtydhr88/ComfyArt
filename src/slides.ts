@@ -1,7 +1,7 @@
 import { createShapeId, type Editor, type TLShapeId } from 'tldraw'
 
 import { createGenerator, generate } from './generate'
-import type { ErrorSink } from './jobs'
+import { freeSpot, type ErrorSink } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 
@@ -34,8 +34,7 @@ function textHeight(text: string, size: number, weight: number, width: number, l
 
 export function buildSlides(editor: Editor, title: string, slides: Slide[], onError: ErrorSink): TLShapeId[] {
   const center = editor.getViewportPageBounds().center
-  const x = center.x - SLIDE_W / 2
-  const y0 = center.y - SLIDE_H / 2
+  const [x, y0] = freeSpot(editor, SLIDE_W, slides.length * (SLIDE_H + SLIDE_GAP) - SLIDE_GAP, [center.x - SLIDE_W / 2, center.y - SLIDE_H / 2])
   const generators: TLShapeId[] = []
   const frames: TLShapeId[] = []
   editor.run(() => {
