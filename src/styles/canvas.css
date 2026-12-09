@@ -130,7 +130,7 @@
   font: inherit;
   cursor: pointer;
 }
-.ca-gen__chip { height: 36px; border-radius: 999px; }
+.ca-gen__chip { height: 36px; border-radius: 999px; white-space: nowrap; }
 .ca-gen__ratio {
   display: flex;
   flex-direction: column;
