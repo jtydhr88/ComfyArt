@@ -163,7 +163,8 @@ SPECS: dict[str, dict] = {
         "{id, start, end} in seconds of its own source video (speed and volume optional; volume 0 drops the clip's own sound). transitions[i] "
         "is the cut between clip i and i+1: {type: none|fade|black|white, duration}; default a hard cut. "
         "music: {id of an audio element, start (seconds into the song), volume, fade_out (seconds)} plays from "
-        "the first frame under the clips and fades out over the last fade_out seconds. captions: [{text, start, end}] in seconds of the result. The output keeps the first "
+        "the first frame under the clips and fades out over the last fade_out seconds. fade_out fades only the music: "
+        "clips keep their own sound at full volume to the end, so give each clip volume 0 when only the music should play. captions: [{text, start, end}] in seconds of the result. The output keeps the first "
         "clip's size, 24 fps. Returns ids for wait_generation.",
         {"clips": {"type": "array", "items": {"type": "object"}}, "transitions": {"type": "array", "items": {"type": "object"}},
          "music": {"type": "object"}, "captions": {"type": "array", "items": {"type": "object"}}},
