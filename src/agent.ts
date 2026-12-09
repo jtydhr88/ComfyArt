@@ -132,11 +132,12 @@ function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: Er
   const settings = directSettingsAtom.get()[video ? 'video' : 'image']
   const picked = settings.ratio ?? (video ? VIDEO_RATIOS[0] : '1:1')
   const target = refs.find((r) => r.id === run.near)
-  const ratio = video && refs[0] ? nearestRatio(refs[0].props.w / refs[0].props.h, VIDEO_RATIOS) : target ? nearestRatio(target.props.w / target.props.h, RATIOS) : picked
+  const first = target ?? refs[0]
+  const ratio = video && first ? nearestRatio(first.props.w / first.props.h, VIDEO_RATIOS) : target ? nearestRatio(target.props.w / target.props.h, RATIOS) : picked
   const media = video && run.refs.some((r) => r.type !== 'image')
   const near = run.near && editor.getShapePageBounds(run.near)
   const holder = createGenerator(editor, video, { ...settings, prompt: run.prompt, ratio }, false, near ? [near.x, near.maxY + RESULT_GAP] : undefined)
-  const srcs = media ? capRefs(run.refs.flatMap((r) => srcOf(editor, r) ?? []), editor.getShape<GeneratorShape>(holder)!.props.workflow) : refs.flatMap((r) => srcOf(editor, r) ?? []).slice(0, video ? 1 : undefined)
+  const srcs = media ? capRefs(run.refs.flatMap((r) => srcOf(editor, r) ?? []), editor.getShape<GeneratorShape>(holder)!.props.workflow) : (video && target ? [target] : refs).flatMap((r) => srcOf(editor, r) ?? []).slice(0, video ? 1 : undefined)
   if (srcs.length) editor.updateShape<GeneratorShape>({ id: holder, type: GENERATOR, meta: media ? { refs: srcs, videoMode: 'refs' } : video ? { firstFrame: srcs[0], videoMode: 'frames' } : { refs: srcs } })
   void generate(editor, editor.getShape<GeneratorShape>(holder)!, onError)
   const model = modelOf(editor.getShape<GeneratorShape>(holder)!.props.workflow)?.label
