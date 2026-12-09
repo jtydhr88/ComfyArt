@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   DefaultColorStyle,
   DefaultDashStyle,
@@ -20,6 +20,8 @@ const DASHES = [['solid', t('nativeStyleBar.solid')], ['dashed', t('nativeStyleB
 export function NativeStyleBar() {
   const editor = useEditor()
   const [colors, setColors] = useState(false)
+  const current = useRef<HTMLButtonElement>(null)
+  useEffect(() => { if (colors) current.current?.focus({ preventScroll: true }) }, [colors])
   const state = useValue('native styles', () => {
     const shapes = editor.getSelectedShapes()
     const selected = shapes.length > 0 && shapes.every((s) => NATIVE.includes(s.type))
@@ -51,15 +53,15 @@ export function NativeStyleBar() {
         open={colors}
         onOpenChange={setColors}
         side="top"
-        trigger={({ toggle }) => (
-          <button type="button" className="ca-doodle__swatch ca-native__swatch" title={t('common.color')} onClick={toggle}>
+        trigger={({ open, toggle }) => (
+          <button type="button" className="ca-doodle__swatch ca-native__swatch" title={t('common.color')} aria-expanded={open} onClick={toggle}>
             <span style={{ background: state.swatches.find(([name]) => name === state.color)?.[1] }} />
           </button>
         )}
       >
         <div className="ca-menu ca-native__colors">
           {state.swatches.map(([name, hex]) => (
-            <button key={name} type="button" className="ca-doodle__swatch ca-native__swatch" data-on={state.color === name || undefined} title={name} onClick={() => { set(DefaultColorStyle, name); setColors(false) }}>
+            <button key={name} ref={state.color === name ? current : undefined} type="button" className="ca-doodle__swatch ca-native__swatch" data-on={state.color === name || undefined} title={name} onClick={() => { set(DefaultColorStyle, name); setColors(false) }}>
               <span style={{ background: hex }} />
             </button>
           ))}
