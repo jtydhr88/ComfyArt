@@ -11,7 +11,8 @@ import { correct, forget, memoryAtom, remember } from './memory'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
-import { HTML, type HtmlShape } from './shapes/EmbedShapes'
+import { HTML, type HtmlShape, viewSources } from './shapes/EmbedShapes'
+import { isListedView } from './htmlViews'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
@@ -166,7 +167,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   add_image: async (editor, args, _onError, chat) => {
     const url = String(args.url ?? '')
-    if (!isViewUrl(url)) throw new Error('url must be an /api/view URL, e.g. a brand kit logo from brand_kits or an image url from get_canvas')
+    if (!isViewUrl(url) || !isListedView(url, viewSources(editor), location.href)) throw new Error('url must be an /api/view URL, e.g. a brand kit logo from brand_kits or an image url from get_canvas')
     const frame = args.frame ? shapeOf(editor, args.frame) : null
     if (frame && frame.type !== 'frame') throw new Error(`${frame.id} is not a frame`)
     const m = await toMedia(refFromUrl(url), 'image')

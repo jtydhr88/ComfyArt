@@ -223,7 +223,7 @@ const dataUrl = (blob: Blob) => new Promise<string | null>((resolve) => {
 const inline = limiter(4)
 const views = viewCache((href) => inline(() => fetch(href).then((r) => readImage(r))).then((b) => (b ? dataUrl(b) : null), () => null))
 
-function viewSources(editor: Editor) {
+export function viewSources(editor: Editor) {
   const canvas = editor.getCurrentPageShapes().flatMap((s) => (s.type === 'image' ? mediaAsset(editor, s)?.props.src ?? [] : []))
   const library = libraryAtom.get().flatMap((x) => [...itemImages(x), ...(x.cover ? [x.cover] : [])])
   return new Set([...canvas, ...library].map((src) => viewHref(src, location.href)).filter(Boolean))

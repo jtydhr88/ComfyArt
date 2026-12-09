@@ -3,8 +3,10 @@ export const MAX_INLINE = 10 * 1024 * 1024
 
 export const viewHref = (url: string, base: string) => URL.parse(url.replaceAll('&amp;', '&'), base)?.href ?? ''
 
+export const isListedView = (url: string, allowed: Set<string>, base: string) => allowed.has(viewHref(url, base))
+
 export function allowedViews(html: string, allowed: Set<string>, base: string): string[] {
-  return [...new Set(html.match(VIEW_URL))].filter((u) => allowed.has(viewHref(u, base)))
+  return [...new Set(html.match(VIEW_URL))].filter((u) => isListedView(u, allowed, base))
 }
 
 export function replaceViews(html: string, map: Map<string, string>) {

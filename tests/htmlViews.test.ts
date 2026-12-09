@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { allowedViews, limiter, MAX_INLINE, readImage, replaceViews, viewCache, viewHref } from '../src/htmlViews.ts'
+import { allowedViews, isListedView, limiter, MAX_INLINE, readImage, replaceViews, viewCache, viewHref } from '../src/htmlViews.ts'
 
 const BASE = 'http://127.0.0.1:8188/comfyart/'
 const canvas = '/api/view?filename=cat.png&subfolder=&type=input'
@@ -17,6 +17,14 @@ test('escaped and absolute spellings of a listed URL are inlined', () => {
   const absolute = `http://127.0.0.1:8188${canvas}`
   const html = `<img src="${escaped}"><div style="background:url(${absolute})"></div>`
   assert.deepEqual(allowedViews(html, allowed, BASE), [escaped, absolute])
+})
+
+test('add_image takes only canvas and library view URLs', () => {
+  assert.equal(isListedView(canvas, allowed, BASE), true)
+  assert.equal(isListedView(canvas.replaceAll('&', '&amp;'), allowed, BASE), true)
+  assert.equal(isListedView('/api/view?filename=secret.png&subfolder=&type=output', allowed, BASE), false)
+  assert.equal(isListedView('/api/view?filename=cat.png&subfolder=&type=temp', allowed, BASE), false)
+  assert.equal(isListedView(`http://evil.test${canvas}`, allowed, BASE), false)
 })
 
 test('the same path on another origin is not inlined', () => {
