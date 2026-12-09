@@ -194,7 +194,7 @@ export function PromptEditor({ value, slots, placeholder, onChange, onSubmit, on
     autofocus: 'end',
     onFocus: ({ editor }) => {
       const text = takeTypeAhead()
-      if (text) editor.commands.insertContent(text)
+      if (text) editor.commands.insertContent({ type: 'text', text })
     },
     onUpdate: ({ editor }) => {
       typed.current = true
