@@ -59,11 +59,11 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
                   </select>
                 )}
                 <button type="button" className="ca-panel__icon" title={`${t('customWorkflows.upload')} (comfyart/workflows/${id}/)`} onClick={() => { target.current = id; upload.current?.click() }}>{Icons.upload}</button>
-                {(files[id] ?? []).map(({ file, errors }) => (
+                {(files[id] ?? []).map(({ file, errors, warnings }) => (
                   <div key={file} className="ca-workflows__file">
                     <span className="ca-menu__grow">{customLabel(file)}</span>
                     <button type="button" className="ca-panel__icon" title={t('common.delete')} onClick={() => run(deleteCustomWorkflow(id, file))}>{Icons.trash}</button>
-                    {errors.length > 0 && <span className="ca-workflows__warn">{errors.join(' ')}</span>}
+                    {errors.length + warnings.length > 0 && <span className="ca-workflows__warn">{[...errors, ...warnings].join(' ')}</span>}
                   </div>
                 ))}
               </div>

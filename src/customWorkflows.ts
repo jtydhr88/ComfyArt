@@ -10,7 +10,7 @@ const CUSTOM = 'custom:'
 
 export const PICKED_ACTIONS: CustomAction[] = ['generate', 'video', 'refVideo', 'motion', 'lipsync', 'model3d', 'music', 'speech']
 
-export interface CustomFile { file: string; markers: Markers; errors: string[] }
+export interface CustomFile { file: string; markers: Markers; errors: string[]; warnings: string[] }
 export const customFilesAtom = atom<Partial<Record<CustomAction, CustomFile[]>>>('custom workflows', {})
 export const toolWorkflowsAtom = atom<Partial<Record<CustomAction, string>>>('tool workflows', {})
 
@@ -35,8 +35,8 @@ async function loadFiles(action: CustomAction): Promise<CustomFile[]> {
   const files = await Promise.all(infos.map(async ({ path }) => {
     const graph = await readCustomWorkflow(action, path)
     if (!graph) return null
-    const { markers, errors } = checkWorkflow(graph, action)
-    return { file: path, markers, errors }
+    const { markers, errors, warnings } = checkWorkflow(graph, action)
+    return { file: path, markers, errors, warnings }
   }))
   return files.filter((f) => !!f)
 }
