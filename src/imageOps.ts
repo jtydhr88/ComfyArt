@@ -64,7 +64,9 @@ export async function bakeImage(editor: Editor, id: TLShapeId) {
   const [x0, y0, x1, y1] = crop ? [crop.topLeft.x, crop.topLeft.y, crop.bottomRight.x, crop.bottomRight.y] : [0, 0, 1, 1]
   if (!flipX && !flipY && !shape.rotation && !x0 && !y0 && x1 === 1 && y1 === 1) return
   const img = await loadImage(asset.props.src!)
-  const [sx, sy, sw, sh] = [x0 * img.naturalWidth, y0 * img.naturalHeight, (x1 - x0) * img.naturalWidth, (y1 - y0) * img.naturalHeight]
+  const [u0, u1] = flipX ? [1 - x1, 1 - x0] : [x0, x1]
+  const [v0, v1] = flipY ? [1 - y1, 1 - y0] : [y0, y1]
+  const [sx, sy, sw, sh] = [Math.round(u0 * img.naturalWidth), Math.round(v0 * img.naturalHeight), (u1 - u0) * img.naturalWidth, (v1 - v0) * img.naturalHeight]
   const [cos, sin] = [Math.abs(Math.cos(shape.rotation)), Math.abs(Math.sin(shape.rotation))]
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(sw * cos + sh * sin))
