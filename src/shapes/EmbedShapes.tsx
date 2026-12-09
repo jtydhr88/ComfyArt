@@ -230,7 +230,8 @@ export function viewSources(editor: Editor) {
 }
 
 export function HtmlFrame({ editor, html, title, className }: { editor: Editor; html: string; title: string; className?: string }) {
-  const allowed = useValue('html views', () => allowedViews(html, viewSources(editor), location.href).join('\n'), [editor, html])
+  const sources = useValue('view sources', () => [...viewSources(editor)].sort().join('\n'), [editor])
+  const allowed = useMemo(() => allowedViews(html, new Set(sources.split('\n')), location.href).join('\n'), [html, sources])
   const key = `${allowed}\n${html}`
   const urls = allowed ? allowed.split('\n') : []
   const hrefs = urls.map((u) => viewHref(u, location.href))
