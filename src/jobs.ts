@@ -161,7 +161,7 @@ async function keepPartial(editor: Editor, holder: TLShape, job: Job): Promise<n
   if (!job.partial) return 0
   const outputs = (await promptHistory(job.id))?.outputs ?? {}
   const refs: ImageRef[] = job.partial.flatMap((node) => outputs[node]?.images ?? [])
-  const media = await Promise.all(refs.map(async (r) => toMedia(await keepRef(r), 'video')))
+  const media = await Promise.all(refs.map(async (r) => toMedia(await keepRef(r).catch(() => r), 'video')))
   const w = (holder.props as { w: number }).w
   const b = editor.getShapePageBounds(holder)!
   editor.run(() => {
@@ -179,7 +179,7 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
       new Promise<never>((_, reject) => dropped.set(job.id, () => reject(new Error(t('jobs.interrupted'))))),
     ])
     settled.add(job.id)
-    const media = await Promise.all(refs.map(async (r) => toMedia(await keepRef(r), refKind(viewUrl(r)) === 'video' ? 'video' : job.kind)))
+    const media = await Promise.all(refs.map(async (r) => toMedia(await keepRef(r).catch(() => r), refKind(viewUrl(r)) === 'video' ? 'video' : job.kind)))
     const holder = editor.getShape(holderId)
     if (!holder) return
     const placed = await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)

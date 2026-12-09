@@ -104,7 +104,8 @@ export function runGenerator(editor: Editor, shape: GeneratorShape, def: ActionD
 
 function kept(file: ResultFile): Promise<ImageRef> {
   const size = file.width && file.height ? { metadata: { width: file.width, height: file.height } } : {}
-  return keepRef({ filename: file.filename, subfolder: file.subfolder, type: file.type, ...size })
+  const ref: ImageRef = { filename: file.filename, subfolder: file.subfolder, type: file.type, ...size }
+  return keepRef(ref).catch(() => ref)
 }
 
 async function itemsOf(outputs: ActionOutput[], hist: Record<string, unknown>): Promise<Item[]> {
