@@ -39,14 +39,14 @@ function spec(edit: Edit) {
     }
   })
   const m = edit.music
-  const audio = m ? [{ src: annotated(m.src), start: 0, duration: total, offset: m.start, speed: 1, volume: m.volume, fadeOut: m.fadeOut ?? 0 }] : []
-  return { total, video, audio }
+  const audio = m ? [{ src: annotated(m.src), start: 0, duration: total, offset: m.start, speed: 1, volume: m.volume }] : []
+  return { total, video, audio, fadeOut: m?.fadeOut ?? 0 }
 }
 
 export async function timelineGraph(edit: Edit, width: number, height: number): Promise<Built> {
-  const { total, video, audio } = spec(edit)
+  const { total, video, audio, fadeOut } = spec(edit)
   const overlays = await Promise.all(edit.subtitles.filter((s) => s.text && s.end > s.start).map((s, i) => overlay(s, i, width, height)))
-  const timeline = { width, height, fps: RENDER_FPS, duration: total, format: 'mp4', video, audio, overlays }
+  const timeline = { width, height, fps: RENDER_FPS, duration: total, format: 'mp4', video, audio, overlays, fadeOut }
   return { graph: { r: { class_type: 'ComfyArtTimeline', inputs: { timeline: JSON.stringify(timeline), filename_prefix: 'comfyart/edit' } } }, result: 'r' }
 }
 

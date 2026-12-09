@@ -67,13 +67,15 @@ export class Player {
   private sync(frame: Frame, playing: boolean) {
     const edit = this.edit()
     const used = new Set<number>()
+    const m = edit.music
+    const fade = m?.fadeOut ? Math.min(1, Math.max(0, layout(edit).total - this.time) / m.fadeOut) : 1
     for (const l of frame.layers) {
       const v = this.videos[l.clip % 2]
       const clip = edit.clips[l.clip]
       used.add(l.clip % 2)
       bind(v, clip.src)
       v.playbackRate = clip.speed
-      this.gains[l.clip % 2].gain.value = clip.volume * l.alpha * (frame.dip ? 1 - frame.dip.alpha : 1)
+      this.gains[l.clip % 2].gain.value = clip.volume * l.alpha * (frame.dip ? 1 - frame.dip.alpha : 1) * fade
       if (Math.abs(v.currentTime - l.src) > DRIFT || !playing) v.currentTime = l.src
       if (playing && v.paused) void v.play()
       if (!playing && !v.paused) v.pause()
@@ -89,13 +91,11 @@ export class Player {
         if (Math.abs(v.currentTime - clip.start) > 0.04 && !v.seeking) v.currentTime = clip.start
       }
     })
-    const m = edit.music
     if (!m) {
       this.music.pause()
       return
     }
     bind(this.music, m.src)
-    const fade = m.fadeOut ? Math.min(1, Math.max(0, layout(edit).total - this.time) / m.fadeOut) : 1
     this.musicGain.gain.value = m.volume * fade
     const at = m.start + this.time
     const inside = Number.isFinite(this.music.duration) ? at < this.music.duration : true

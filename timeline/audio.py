@@ -72,7 +72,7 @@ def _place(mix: np.ndarray, samples: np.ndarray, start: float, length: int, volu
         mix[:, at:end] += samples[:, : end - at] * gain[: end - at]
 
 
-def mix_audio(sources: list[tuple[str, dict]], total: float) -> np.ndarray | None:
+def mix_audio(sources: list[tuple[str, dict]], total: float, fade_out: float) -> np.ndarray | None:
     mix = np.zeros((2, round(total * RATE)), np.float32)
     placed = False
     for path, clip in sources:
@@ -86,4 +86,8 @@ def mix_audio(sources: list[tuple[str, dict]], total: float) -> np.ndarray | Non
         length = round(duration * RATE)
         _place(mix, samples[:, :length], float(clip["start"]), length, float(clip.get("volume", 1)), float(clip.get("fadeIn", 0)), float(clip.get("fadeOut", 0)))
         placed = True
-    return np.clip(mix, -1, 1) if placed else None
+    if not placed:
+        return None
+    if fade_out > 0:
+        mix *= np.minimum(1, (mix.shape[1] - np.arange(mix.shape[1], dtype=np.float32)) / (fade_out * RATE))
+    return np.clip(mix, -1, 1)

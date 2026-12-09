@@ -126,6 +126,26 @@ def test_music_fades_out_over_muted_clips(fresh_user_dir):
     assert level(1.93) < 0.05
 
 
+def test_fade_out_fades_clip_sound_and_music(fresh_user_dir):
+    make_clip(fresh_user_dir / "output" / "a.mp4", (255, 0, 0), seconds=2)
+    make_clip(fresh_user_dir / "output" / "song.mp4", (0, 0, 0), seconds=3, tone=660.0)
+
+    def render(music):
+        spec = {"width": 64, "height": 48, "fps": 24, "duration": 2, "fadeOut": 1,
+                "video": [{"src": "a.mp4 [output]", "start": 0, "duration": 2}],
+                "audio": [{"src": "song.mp4 [output]", "start": 0, "duration": 2, "offset": 0, "volume": music}]}
+        ui = Timeline().render(json.dumps(spec), "fade")["ui"]
+        with av.open(str(fresh_user_dir / "output" / ui["images"][0]["filename"])) as c:
+            samples = np.concatenate([f.to_ndarray() for f in c.decode(audio=0)], axis=1)[0]
+        return lambda t: np.abs(samples[round(t * 48000):round((t + 0.05) * 48000)]).max()
+
+    for music in (0, 1):
+        level = render(music)
+        assert level(0.5) > 0.25
+        assert 0.4 * level(0.5) < level(1.5) < 0.6 * level(0.5)
+        assert level(1.93) < 0.05
+
+
 def test_short_music_fades_out_at_the_timeline_end(fresh_user_dir):
     make_clip(fresh_user_dir / "output" / "a.mp4", (255, 0, 0), seconds=2)
     make_clip(fresh_user_dir / "output" / "song.mp4", (0, 0, 0), seconds=6, tone=660.0)

@@ -174,7 +174,7 @@ def render(spec: dict, path: str, resolve=media_path):
         raise ValueError("the timeline is empty")
     count = max(1, round(total * fps))
     sounds = [(c.path, s) for c, s in zip(clips, spec.get("video", [])) if c.kind == "video" and not s.get("muted")]
-    audio = mix_audio(sounds + [(resolve(s["src"]), s) for s in spec.get("audio", [])], total)
+    audio = mix_audio(sounds + [(resolve(s["src"]), s) for s in spec.get("audio", [])], total, float(spec.get("fadeOut", 0)))
     bar = comfy.utils.ProgressBar(count)
     codec, options, sound_codec = ENCODERS[spec.get("format", "mp4")]
     with av.open(path, "w") as out:
