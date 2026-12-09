@@ -89,5 +89,6 @@ def mix_audio(sources: list[tuple[str, dict]], total: float, fade_out: float) ->
     if not placed:
         return None
     if fade_out > 0:
-        mix *= np.minimum(1, (mix.shape[1] - np.arange(mix.shape[1], dtype=np.float32)) / (fade_out * RATE))
+        n = min(mix.shape[1], int(fade_out * RATE))
+        mix[:, mix.shape[1] - n:] *= np.arange(n, 0, -1, dtype=np.float32) / np.float32(fade_out * RATE)
     return np.clip(mix, -1, 1)
