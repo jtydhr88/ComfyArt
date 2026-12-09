@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { allowedViews, readImage, replaceViews, viewHref } from '../src/htmlViews.ts'
+import { allowedViews, limiter, MAX_INLINE, readImage, replaceViews, viewCache, viewHref } from '../src/htmlViews.ts'
 
 const BASE = 'http://127.0.0.1:8188/comfyart/'
 const canvas = '/api/view?filename=cat.png&subfolder=&type=input'
@@ -36,4 +36,69 @@ test('responses that are not images are not inlined', async () => {
   assert.equal(await readImage(new Response('<p>', { headers: { 'content-type': 'text/html' } })), null)
   assert.equal(await readImage(new Response('no', { status: 403, headers: { 'content-type': 'image/png' } })), null)
   assert.equal((await readImage(new Response('png', { headers: { 'content-type': 'image/png' } })))?.size, 3)
+})
+
+test('video and audio are not inlined', async () => {
+  assert.equal(await readImage(new Response('v', { headers: { 'content-type': 'video/mp4' } })), null)
+  assert.equal(await readImage(new Response('a', { headers: { 'content-type': 'audio/mpeg' } })), null)
+})
+
+function stream(chunks: number[], onCancel: () => void) {
+  let i = 0
+  return new ReadableStream<Uint8Array>({
+    pull(c) {
+      if (i < chunks.length) c.enqueue(new Uint8Array(chunks[i++]))
+      else c.close()
+    },
+    cancel: onCancel,
+  })
+}
+
+test('an image over the size cap is skipped by its declared length', async () => {
+  let cancelled = false
+  const body = stream([MAX_INLINE + 1], () => { cancelled = true })
+  const r = new Response(body, { headers: { 'content-type': 'image/png', 'content-length': String(MAX_INLINE + 1) } })
+  assert.equal(await readImage(r), null)
+  assert.equal(cancelled, true)
+})
+
+test('an image without a length is dropped once it reads past the cap', async () => {
+  let cancelled = false
+  const r = new Response(stream([4, 4, 4, 4], () => { cancelled = true }), { headers: { 'content-type': 'image/png' } })
+  assert.equal(await readImage(r, 10), null)
+  assert.equal(cancelled, true)
+  const ok = await readImage(new Response(stream([4, 4], () => {}), { headers: { 'content-type': 'image/webp' } }), 10)
+  assert.equal(ok?.size, 8)
+  assert.equal(ok?.type, 'image/webp')
+})
+
+test('at most n jobs run at once', async () => {
+  const run = limiter(4)
+  let active = 0
+  let peak = 0
+  const job = async () => {
+    active++
+    peak = Math.max(peak, active)
+    await new Promise((go) => setTimeout(go, 5))
+    active--
+  }
+  await Promise.all(Array.from({ length: 12 }, () => run(job)))
+  assert.equal(peak, 4)
+})
+
+test('each view URL is fetched once while any frame still uses it', async () => {
+  const loads: string[] = []
+  const cache = viewCache(async (href) => { loads.push(href); return `data:${href}` })
+  const a = cache.acquire(['x', 'y'])
+  const b = cache.acquire(['x'])
+  assert.deepEqual(loads, ['x', 'y'])
+  assert.equal(await cache.get('x'), 'data:x')
+  assert.equal(cache.peek('x'), 'data:x')
+  a()
+  assert.equal(cache.peek('x'), 'data:x')
+  assert.equal(cache.peek('y'), undefined)
+  b()
+  assert.equal(cache.peek('x'), undefined)
+  cache.acquire(['x'])
+  assert.deepEqual(loads, ['x', 'y', 'x'])
 })

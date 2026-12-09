@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { BaseBoxShapeUtil, HTMLContainer, T, useEditor, useValue, type Editor, type RecordProps, type TLShape, type TLShapeId } from 'tldraw'
 import { Icons } from '../ui/icons'
 import { t } from '../i18n'
 import { canvasBlob } from '../canvasBlob'
-import { allowedViews, readImage, replaceViews, viewHref } from '../htmlViews'
+import { allowedViews, limiter, readImage, replaceViews, viewCache, viewHref } from '../htmlViews'
 import { mediaAsset } from '../jobs'
 import { itemImages, libraryAtom } from '../library'
 
@@ -213,12 +213,15 @@ export class AudioShapeUtil extends BaseBoxShapeUtil<AudioShape> {
   override getIndicatorPath(shape: TLShape) { return boxPath(shape) }
 }
 
-const dataUrl = (blob: Blob, fallback: string) => new Promise<string>((resolve) => {
+const dataUrl = (blob: Blob) => new Promise<string | null>((resolve) => {
   const r = new FileReader()
   r.onload = () => resolve(String(r.result))
-  r.onerror = () => resolve(fallback)
+  r.onerror = () => resolve(null)
   r.readAsDataURL(blob)
 })
+
+const inline = limiter(4)
+const views = viewCache((href) => inline(() => fetch(href).then((r) => readImage(r))).then((b) => (b ? dataUrl(b) : null), () => null))
 
 function viewSources(editor: Editor) {
   const canvas = editor.getCurrentPageShapes().flatMap((s) => (s.type === 'image' ? mediaAsset(editor, s)?.props.src ?? [] : []))
@@ -227,18 +230,23 @@ function viewSources(editor: Editor) {
 }
 
 export function HtmlFrame({ editor, html, title, className }: { editor: Editor; html: string; title: string; className?: string }) {
-  const views = useValue('html views', () => allowedViews(html, viewSources(editor), location.href).join('\n'), [editor, html])
-  const key = `${views}\n${html}`
+  const allowed = useValue('html views', () => allowedViews(html, viewSources(editor), location.href).join('\n'), [editor, html])
+  const key = `${allowed}\n${html}`
+  const urls = allowed ? allowed.split('\n') : []
+  const hrefs = urls.map((u) => viewHref(u, location.href))
+  const inlined = (data: (string | null | undefined)[]) => replaceViews(html, new Map(urls.flatMap((u, i) => (data[i] ? [[u, data[i]] as const] : []))))
   const [doc, setDoc] = useState<{ key: string; out: string } | null>(null)
+  const cached = useMemo(() => inlined(hrefs.map(views.peek)), [key])
   useEffect(() => {
     let live = true
-    const urls = views ? views.split('\n') : []
-    void Promise.all(urls.map((u) => fetch(viewHref(u, location.href)).then(readImage).then((b) => (b ? dataUrl(b, u) : u), () => u))).then((data) => {
-      if (live) setDoc({ key, out: replaceViews(html, new Map(urls.map((u, i) => [u, data[i]]))) })
-    })
-    return () => { live = false }
+    const release = views.acquire(hrefs)
+    void Promise.all(hrefs.map(views.get)).then((data) => { if (live) setDoc({ key, out: inlined(data) }) })
+    return () => {
+      live = false
+      release()
+    }
   }, [key])
-  return <iframe className={className} title={title} sandbox="allow-scripts" srcDoc={doc?.key === key ? doc.out : ''} />
+  return <iframe className={className} title={title} sandbox="allow-scripts" srcDoc={doc?.key === key ? doc.out : cached} />
 }
 
 export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
