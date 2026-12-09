@@ -12,7 +12,7 @@ import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
 import { HTML, type HtmlShape, viewSources } from './shapes/EmbedShapes'
-import { isListedView } from './htmlViews'
+import { isListedView, viewHref } from './htmlViews'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
 import { VECTOR, type VectorShape } from './shapes/VectorShape'
@@ -22,6 +22,14 @@ import { uuid } from './id'
 
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
+
+export const UNLISTED_IMAGE = 'only image urls given by get_canvas, brand_kits or skill can be used'
+
+export async function agentViews(editor: Editor) {
+  const pages = editor.getPages().flatMap((p) => [...editor.getPageShapeIds(p.id)].flatMap((id) => fileSrc(editor, editor.getShape(id)) ?? []))
+  const skills = (await loadSkills()).flatMap((s) => Object.values(s.images ?? {}))
+  return new Set([...viewSources(editor), ...[...pages, ...skills].map((src) => viewHref(src, location.href)).filter(Boolean)])
+}
 
 const MAX_SHAPES = 300
 const VIEW_MAX_PX = 1024
@@ -167,7 +175,7 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   add_image: async (editor, args, _onError, chat) => {
     const url = String(args.url ?? '')
-    if (!isViewUrl(url) || !isListedView(url, viewSources(editor), location.href)) throw new Error('url must be an /api/view URL, e.g. a brand kit logo from brand_kits or an image url from get_canvas')
+    if (!isViewUrl(url) || !isListedView(url, await agentViews(editor), location.href)) throw new Error(UNLISTED_IMAGE)
     const frame = args.frame ? shapeOf(editor, args.frame) : null
     if (frame && frame.type !== 'frame') throw new Error(`${frame.id} is not a frame`)
     const m = await toMedia(refFromUrl(url), 'image')

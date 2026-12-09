@@ -246,8 +246,8 @@ SPECS: dict[str, dict] = {
          "stroke": {"type": "string"}, "frame": _PLACE["frame"]},
         ["kind"]),
     "add_image": _tool(
-        "Put an existing image file on the canvas as an image shape, such as a brand kit logo from "
-        "brand_kits or an image url from get_canvas. url is an /api/view URL. width in canvas units "
+        "Put an existing image file on the canvas as an image shape: a brand kit logo from brand_kits, "
+        "an image url from get_canvas (any page) or a skill image from skill. url is an /api/view URL. width in canvas units "
         "(default: the image's pixel width; height follows the image). x/y are page coordinates, or "
         "relative to frame when frame is given.",
         {"url": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT,
