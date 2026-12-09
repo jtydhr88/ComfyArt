@@ -210,6 +210,30 @@ export class AudioShapeUtil extends BaseBoxShapeUtil<AudioShape> {
   override getIndicatorPath(shape: TLShape) { return boxPath(shape) }
 }
 
+const VIEW_URL = /(?<=["'(=\s])(?:https?:\/\/[^\s"'()<>/]+)?\/(?:api\/)?view\?[^\s"'()<>]+/g
+
+const dataUrl = (blob: Blob) => new Promise<string>((resolve) => {
+  const r = new FileReader()
+  r.onload = () => resolve(String(r.result))
+  r.readAsDataURL(blob)
+})
+
+async function inlineViews(html: string) {
+  const urls = [...new Set(html.match(VIEW_URL))].filter((u) => new URL(u.replaceAll('&amp;', '&'), location.href).origin === location.origin)
+  const data = await Promise.all(urls.map((u) => fetch(u.replaceAll('&amp;', '&')).then((r) => r.ok ? r.blob().then(dataUrl) : u, () => u)))
+  return urls.reduce((out, u, i) => out.replaceAll(u, data[i]), html)
+}
+
+export function HtmlFrame({ html, title, className }: { html: string; title: string; className?: string }) {
+  const [doc, setDoc] = useState<{ html: string; out: string } | null>(null)
+  useEffect(() => {
+    let live = true
+    void inlineViews(html).then((out) => { if (live) setDoc({ html, out }) })
+    return () => { live = false }
+  }, [html])
+  return <iframe className={className} title={title} sandbox="allow-scripts" srcDoc={doc?.html === html ? doc.out : ''} />
+}
+
 export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
   static override type = HTML
   static override props: RecordProps<HtmlShape> = { w: T.number, h: T.number, html: T.string, name: T.string }
@@ -219,7 +243,7 @@ export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
     const editing = this.editor.getEditingShapeId() === shape.id
     return (
       <HTMLContainer className="ca-embed" style={{ pointerEvents: editing ? 'all' : 'none' }}>
-        <iframe className="ca-embed__html" title={shape.props.name} sandbox="allow-scripts" srcDoc={shape.props.html} />
+        <HtmlFrame className="ca-embed__html" title={shape.props.name} html={shape.props.html} />
       </HTMLContainer>
     )
   }

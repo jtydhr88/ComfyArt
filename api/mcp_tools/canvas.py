@@ -218,7 +218,8 @@ SPECS: dict[str, dict] = {
         {"id": _ID, "model": {"type": "string"}, "views": _IDS}, approval=True),
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
-        "(inline CSS/JS, images by absolute URL). width/height in canvas units.",
+        "(inline CSS/JS). Show canvas images and brand kit files by their /api/view URL from get_canvas or "
+        "brand_kits; other images by absolute URL. width/height in canvas units.",
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT},
         ["html"]),

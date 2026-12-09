@@ -4,7 +4,7 @@ import { atom, useEditor, useValue, type TLShape } from 'tldraw'
 import { uploadImage } from '../comfy'
 import { errorText, freeSpot, placeMedia, toMedia } from '../jobs'
 import { download, downloadUrl } from '../psd'
-import { AUDIO, HTML, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
+import { AUDIO, HTML, HtmlFrame, LOTTIE, MODEL, snapshots, type HtmlShape, type ModelShape } from '../shapes/EmbedShapes'
 import { ActionTools } from './ActionTools'
 import { actionDraftAtom, shapeKind } from './actionState'
 import { ColorPicker } from './ColorPicker'
@@ -23,7 +23,7 @@ export function HtmlPreview() {
   if (html === null) return null
   return (
     <div className="ca-modal ca-htmlpreview" onPointerDown={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) htmlPreviewAtom.set(null) }}>
-      <iframe title={t('embedToolbar.preview')} sandbox="allow-scripts" srcDoc={html} />
+      <HtmlFrame title={t('embedToolbar.preview')} html={html} />
       <button type="button" className="ca-panel__icon ca-htmlpreview__close" title={t('embedToolbar.closePreview')} onClick={() => htmlPreviewAtom.set(null)}>{Icons.close}</button>
     </div>
   )
