@@ -3,7 +3,7 @@ import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type
 import { commentTarget } from './actions'
 import { botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
 import { capRefs, clampDuration, createGenerator, generate, nearestRatio } from './generate'
-import { VIDEO_RATIOS } from './genOptions'
+import { RATIOS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
 import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
@@ -131,7 +131,8 @@ function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: Er
   const refs = run.refs.filter((r): r is TLImageShape => r.type === 'image')
   const settings = directSettingsAtom.get()[video ? 'video' : 'image']
   const picked = settings.ratio ?? (video ? VIDEO_RATIOS[0] : '1:1')
-  const ratio = video && refs[0] ? nearestRatio(refs[0].props.w / refs[0].props.h, VIDEO_RATIOS) : picked
+  const target = refs.find((r) => r.id === run.near)
+  const ratio = video && refs[0] ? nearestRatio(refs[0].props.w / refs[0].props.h, VIDEO_RATIOS) : target ? nearestRatio(target.props.w / target.props.h, RATIOS) : picked
   const media = video && run.refs.some((r) => r.type !== 'image')
   const near = run.near && editor.getShapePageBounds(run.near)
   const holder = createGenerator(editor, video, { ...settings, prompt: run.prompt, ratio }, false, near ? [near.x, near.maxY + RESULT_GAP] : undefined)
