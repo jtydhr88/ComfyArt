@@ -77,7 +77,7 @@ export function CanvasChat({ onError }: { onError: (msg: string) => void }) {
     editor.selectNone()
     const job = agent
       ? sendToAgent(editor, log, refs, null, [], [], targets.length ? eachLine(refs, targets) : '')
-      : generateDirect(editor, log, eachRuns(refs, targets, (runRefs) => promptFor(text, refs, runRefs.filter((r) => r.type === 'image'))).map((r) => ({ ...r, near: r.near ?? refs.at(-1)?.id })), false, onError)
+      : generateDirect(editor, log, eachRuns(refs, targets, (runRefs) => promptFor(text, refs, runRefs.filter((r) => r.type === 'image'))).map((r) => ({ ...r, near: refs.at(-1)?.id })), false, onError)
     void job.catch((e) => onError(errorText(e)))
   }
 

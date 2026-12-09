@@ -123,7 +123,7 @@ export function commentsToChat(editor: Editor, comments: CommentShape[]) {
 export type DirectSettings = Partial<GeneratorShape['props']>
 export const directSettingsAtom = atom<Record<'image' | 'video', DirectSettings>>('direct settings', { image: {}, video: {} })
 
-export interface DirectRun { refs: RefShape[]; prompt: string; near?: TLShapeId }
+export interface DirectRun { refs: RefShape[]; prompt: string; target?: TLShapeId; near?: TLShapeId }
 
 const RESULT_GAP = 40
 
@@ -131,11 +131,12 @@ function startDirect(editor: Editor, run: DirectRun, video: boolean, onError: Er
   const refs = run.refs.filter((r): r is TLImageShape => r.type === 'image')
   const settings = directSettingsAtom.get()[video ? 'video' : 'image']
   const picked = settings.ratio ?? (video ? VIDEO_RATIOS[0] : '1:1')
-  const target = refs.find((r) => r.id === run.near)
+  const target = refs.find((r) => r.id === run.target)
   const first = target ?? refs[0]
   const ratio = video && first ? nearestRatio(first.props.w / first.props.h, VIDEO_RATIOS) : target ? nearestRatio(target.props.w / target.props.h, RATIOS) : picked
   const media = video && run.refs.some((r) => r.type !== 'image')
-  const near = run.near && editor.getShapePageBounds(run.near)
+  const at = run.target ?? run.near
+  const near = at && editor.getShapePageBounds(at)
   const holder = createGenerator(editor, video, { ...settings, prompt: run.prompt, ratio }, false, near ? [near.x, near.maxY + RESULT_GAP] : undefined)
   const srcs = media ? capRefs(run.refs.flatMap((r) => srcOf(editor, r) ?? []), editor.getShape<GeneratorShape>(holder)!.props.workflow) : (video && target ? [target] : refs).flatMap((r) => srcOf(editor, r) ?? []).slice(0, video ? 1 : undefined)
   if (srcs.length) editor.updateShape<GeneratorShape>({ id: holder, type: GENERATOR, meta: media ? { refs: srcs, videoMode: 'refs' } : video ? { firstFrame: srcs[0], videoMode: 'frames' } : { refs: srcs } })
@@ -153,7 +154,7 @@ export function eachRuns(refs: RefShape[], targets: RefShape[], promptFor: (runR
   if (!targets.length) return [{ refs, prompt: promptFor(refs) }]
   return targets.map((target) => {
     const runRefs = refs.filter((r) => r === target || !targets.includes(r))
-    return { refs: runRefs, prompt: promptFor(runRefs), near: target.id }
+    return { refs: runRefs, prompt: promptFor(runRefs), target: target.id }
   })
 }
 
