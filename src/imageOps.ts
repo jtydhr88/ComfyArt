@@ -1,4 +1,4 @@
-import { AssetRecordType, type Editor, type JsonObject, type TLAssetId, type TLImageShape, type TLShapeId } from 'tldraw'
+import { approximately, AssetRecordType, HALF_PI, type Editor, type JsonObject, type TLAssetId, type TLImageShape, type TLShapeId } from 'tldraw'
 
 import { loadImage, type Adjust } from './adjust'
 import { uploadImage, viewUrl } from './comfy'
@@ -67,18 +67,20 @@ export async function bakeImage(editor: Editor, id: TLShapeId) {
   const { crop, flipX, flipY } = shape.props
   if (crop?.isCircle) return
   const [x0, y0, x1, y1] = crop ? [crop.topLeft.x, crop.topLeft.y, crop.bottomRight.x, crop.bottomRight.y] : [0, 0, 1, 1]
-  if (!flipX && !flipY && !shape.rotation && !x0 && !y0 && x1 === 1 && y1 === 1) return
+  const turns = Math.round(shape.rotation / HALF_PI)
+  const rotation = approximately(shape.rotation, turns * HALF_PI) ? (((turns % 4) + 4) % 4) * HALF_PI : shape.rotation
+  if (!flipX && !flipY && !rotation && !x0 && !y0 && x1 === 1 && y1 === 1) return
   const img = await loadImage(asset.props.src!)
   const [u0, u1] = flipX ? [1 - x1, 1 - x0] : [x0, x1]
   const [v0, v1] = flipY ? [1 - y1, 1 - y0] : [y0, y1]
   const [sx, sy, sw, sh] = [Math.round(u0 * img.naturalWidth), Math.round(v0 * img.naturalHeight), (u1 - u0) * img.naturalWidth, (v1 - v0) * img.naturalHeight]
-  const [cos, sin] = [Math.abs(Math.cos(shape.rotation)), Math.abs(Math.sin(shape.rotation))]
+  const [cos, sin] = [Math.abs(Math.cos(rotation)), Math.abs(Math.sin(rotation))]
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(sw * cos + sh * sin))
   canvas.height = Math.max(1, Math.round(sw * sin + sh * cos))
   const ctx = canvas.getContext('2d')!
   ctx.translate(canvas.width / 2, canvas.height / 2)
-  ctx.rotate(shape.rotation)
+  ctx.rotate(rotation)
   ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1)
   ctx.drawImage(img, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh)
   const unchanged = () => {
