@@ -291,6 +291,8 @@ textarea.ca-genblock__text { flex: 1; resize: none; border: none; outline: none;
 .ca-adv__star { flex: none; width: 28px; height: 28px; border: none; background: none; color: var(--ca-muted); font-size: 15px; cursor: pointer; }
 .ca-adv__star[data-on] { color: #E8A317; }
 .ca-adv__pick { flex: 1; min-width: 0; }.ca-refctl { display: flex; flex-direction: column; gap: 2px; padding-bottom: 6px; }
+.ca-refctl .ca-gen__chips { grid-column: 2 / -1; grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; }
+.ca-refctl .ca-gen__chip { white-space: nowrap; }
 .ca-refctl__preview { width: calc(100% - 24px); margin: 4px 12px; border-radius: 8px; background: #000; }
 .ca-refctl__preview[data-stale] { opacity: .45; }
 .ca-pickbar { position: absolute; top: 16px; left: 50%; transform: translateX(-50%); z-index: 300; gap: 10px; padding-left: 14px; }
