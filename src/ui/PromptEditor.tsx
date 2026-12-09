@@ -79,6 +79,13 @@ export function holdTypingForPrompt() {
     },
   }
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Backspace' && held.text) {
+      e.preventDefault()
+      e.stopPropagation()
+      held.text = [...held.text].slice(0, -1).join('')
+      return
+    }
+    if (['Escape', 'Delete', 'Backspace', 'Enter'].includes(e.key)) return held.stop()
     if ([...e.key].length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return
     e.preventDefault()
     e.stopPropagation()
