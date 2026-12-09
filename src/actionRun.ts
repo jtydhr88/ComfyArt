@@ -4,10 +4,10 @@ import { buildPrompt } from './actionkit/build'
 import { promptInput } from './actionkit/io'
 import type { ActionDef, ActionOutput, ActionValues } from './actionkit/types'
 import { ACTION_MODEL, objectInfo } from './customActions'
-import { isTemp, type ResultFile } from './actionkit/results'
+import type { ResultFile } from './actionkit/results'
 import { pickResults } from './actionResults'
-import { promptHistory, uploadImage, viewUrl, type ImageRef } from './comfy'
-import { freeSpot, placeMedia, registerPlacer, rowSpots, selectResults, spawnHolder, startJob, toMedia, type ErrorSink, type GenInfo, type Media, type MediaKind } from './jobs'
+import { promptHistory, type ImageRef } from './comfy'
+import { freeSpot, keepRef, placeMedia, registerPlacer, rowSpots, selectResults, spawnHolder, startJob, toMedia, type ErrorSink, type GenInfo, type Media, type MediaKind } from './jobs'
 import { AUDIO, AUDIO_SIZE, MODEL } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
@@ -102,12 +102,9 @@ export function runGenerator(editor: Editor, shape: GeneratorShape, def: ActionD
   return startAction(editor, shape.id, def, { values, sources: state.sources }, onError, { runOn })
 }
 
-async function kept(file: ResultFile): Promise<ImageRef> {
+function kept(file: ResultFile): Promise<ImageRef> {
   const size = file.width && file.height ? { metadata: { width: file.width, height: file.height } } : {}
-  if (!isTemp(file)) return { filename: file.filename, subfolder: file.subfolder, type: file.type, ...size }
-  const res = await fetch(viewUrl(file))
-  if (!res.ok) throw new Error(`${file.filename}: ${res.status}`)
-  return { ...(await uploadImage(await res.blob(), file.filename)), ...size }
+  return keepRef({ filename: file.filename, subfolder: file.subfolder, type: file.type, ...size })
 }
 
 async function itemsOf(outputs: ActionOutput[], hist: Record<string, unknown>): Promise<Item[]> {

@@ -2,7 +2,7 @@ import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLPa
 
 import type { OutputKind } from './actionkit/types'
 import { hasResults } from './actionResults'
-import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, runSeconds, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
+import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, runSeconds, uploadImage, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { notify } from './notices'
 import type { Built } from './workflows'
@@ -60,6 +60,13 @@ export function fileSrc(editor: Editor, shape: TLShape | undefined): string | nu
 
 export function jobOf(shape: TLShape): Job | null {
   return (shape.meta?.job as Job | undefined) ?? null
+}
+
+export async function keepRef(ref: ImageRef): Promise<ImageRef> {
+  if (ref.type !== 'temp') return ref
+  const res = await fetch(viewUrl(ref))
+  if (!res.ok) throw new Error(`${ref.filename}: ${res.status}`)
+  return { ...ref, ...(await uploadImage(await res.blob(), ref.filename)) }
 }
 
 export async function toMedia(ref: ImageRef, kind: MediaKind): Promise<Media> {
@@ -154,7 +161,7 @@ async function keepPartial(editor: Editor, holder: TLShape, job: Job): Promise<n
   if (!job.partial) return 0
   const outputs = (await promptHistory(job.id))?.outputs ?? {}
   const refs: ImageRef[] = job.partial.flatMap((node) => outputs[node]?.images ?? [])
-  const media = await Promise.all(refs.map((r) => toMedia(r, 'video')))
+  const media = await Promise.all(refs.map(async (r) => toMedia(await keepRef(r), 'video')))
   const w = (holder.props as { w: number }).w
   const b = editor.getShapePageBounds(holder)!
   editor.run(() => {
@@ -172,7 +179,7 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
       new Promise<never>((_, reject) => dropped.set(job.id, () => reject(new Error(t('jobs.interrupted'))))),
     ])
     settled.add(job.id)
-    const media = await Promise.all(refs.map((r) => toMedia(r, refKind(viewUrl(r)) === 'video' ? 'video' : job.kind)))
+    const media = await Promise.all(refs.map(async (r) => toMedia(await keepRef(r), refKind(viewUrl(r)) === 'video' ? 'video' : job.kind)))
     const holder = editor.getShape(holderId)
     if (!holder) return
     const placed = await (placers[job.placer ?? ''] ?? defaultPlacer)(editor, holder, media, job, onError)
