@@ -110,7 +110,6 @@ def test_video_audio_fades_around_transitions(fresh_user_dir):
     assert level(3.0) > 0.25
 
 
-
 def test_music_fades_out_over_muted_clips(fresh_user_dir):
     make_clip(fresh_user_dir / "output" / "a.mp4", (255, 0, 0), seconds=2)
     make_clip(fresh_user_dir / "output" / "song.mp4", (0, 0, 0), seconds=3, tone=660.0)
