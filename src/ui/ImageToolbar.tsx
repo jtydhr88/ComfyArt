@@ -9,7 +9,7 @@ import { openCanvasChat } from '../canvasChat'
 import { editElements } from '../elements'
 import { createMockup } from '../mockup'
 import { genInfoOf, regenerate, remix } from '../generate'
-import { originalOf, restoreOriginal } from '../imageOps'
+import { bakeImage, originalOf, restoreOriginal } from '../imageOps'
 import { errorText, freeSpot } from '../jobs'
 import { TEXT, type TextShape } from '../shapes/TextShape'
 import { vectorize } from '../vectorize'
@@ -20,6 +20,7 @@ import { exportAtom } from './ExportDialog'
 import { Icons } from './icons'
 import { infoAtom } from './InfoDialog'
 import { lightboxAtom } from './Lightbox'
+import { reportError } from './ErrorToasts'
 import { enterMode, modeAtom, type Mode } from './mode'
 import { Popover } from './Popover'
 import { UpscaleMenu } from './UpscaleMenu'
@@ -90,12 +91,14 @@ function TransformMenu({ editor, shape }: { editor: Editor; shape: TLImageShape 
   const deg = Math.round((((shape.rotation * 180) / Math.PI) % 360 + 360) % 360)
   const [text, setText] = useState(String(deg))
   useEffect(() => setText(String(deg)), [deg])
-  const rotateTo = (d: number) => editor.rotateShapesBy([shape.id], (d * Math.PI) / 180 - shape.rotation)
+  const bake = () => void bakeImage(editor, shape.id).catch((e) => reportError(errorText(e)))
+  const rotateTo = (d: number) => { editor.rotateShapesBy([shape.id], (d * Math.PI) / 180 - shape.rotation); bake() }
+  const flip = (dir: 'horizontal' | 'vertical') => { editor.flipShapes([shape.id], dir); bake() }
   const commit = () => (Number.isFinite(Number(text)) && text.trim() ? rotateTo(Number(text)) : setText(String(deg)))
   return (
     <div className="ca-menu ca-transform">
-      <button type="button" className="ca-bar__btn" title={t('common.flipHorizontal')} onClick={() => editor.flipShapes([shape.id], 'horizontal')}><span className="ca-icon">{Icons.flipH}</span></button>
-      <button type="button" className="ca-bar__btn" title={t('common.flipVertical')} onClick={() => editor.flipShapes([shape.id], 'vertical')}><span className="ca-icon">{Icons.flipV}</span></button>
+      <button type="button" className="ca-bar__btn" title={t('common.flipHorizontal')} onClick={() => flip('horizontal')}><span className="ca-icon">{Icons.flipH}</span></button>
+      <button type="button" className="ca-bar__btn" title={t('common.flipVertical')} onClick={() => flip('vertical')}><span className="ca-icon">{Icons.flipV}</span></button>
       <button type="button" className="ca-bar__btn" title={t('imageToolbar.rotateLeft')} onClick={() => rotateTo(deg - 90)}><span className="ca-icon ca-transform__ccw">{Icons.rotate}</span></button>
       <button type="button" className="ca-bar__btn" title={t('canvasMenu.rotate90')} onClick={() => rotateTo(deg + 90)}><span className="ca-icon">{Icons.rotate}</span></button>
       <div className="ca-bar__sep" />
@@ -107,8 +110,9 @@ function TransformMenu({ editor, shape }: { editor: Editor; shape: TLImageShape 
 }
 
 export function registerCropRule(editor: Editor) {
-  return editor.sideEffects.registerAfterChangeHandler('instance_page_state', (_, next) => {
+  return editor.sideEffects.registerAfterChangeHandler('instance_page_state', (prev, next) => {
     const { croppingShapeId: id, selectedShapeIds: sel } = next
+    if (prev.croppingShapeId && prev.croppingShapeId !== id) void bakeImage(editor, prev.croppingShapeId).catch((e) => reportError(errorText(e)))
     if (!id || (sel.length === 1 && sel[0] === id)) return
     editor.setCroppingShape(null)
     if (editor.isIn('select.crop')) editor.setCurrentTool('select.idle')

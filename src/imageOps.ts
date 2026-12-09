@@ -1,6 +1,6 @@
-import { AssetRecordType, type Editor, type JsonObject, type TLAssetId, type TLImageShape } from 'tldraw'
+import { AssetRecordType, type Editor, type JsonObject, type TLAssetId, type TLImageShape, type TLShapeId } from 'tldraw'
 
-import type { Adjust } from './adjust'
+import { loadImage, type Adjust } from './adjust'
 import { uploadImage, viewUrl } from './comfy'
 import { canvasBlob } from './canvasBlob'
 
@@ -54,6 +54,36 @@ export async function applyAdjust(editor: Editor, shape: TLImageShape, adjust: A
   const assetId = await uploadCanvas(editor, render(), source.props.name)
   const current = editor.getShape<TLImageShape>(shape.id) ?? shape
   editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId }, meta: { ...current.meta, adjusted: { source: source.id, adjust } as unknown as JsonObject } })
+}
+
+export async function bakeImage(editor: Editor, id: TLShapeId) {
+  const shape = editor.getShape<TLImageShape>(id)
+  const asset = shape?.type === 'image' ? assetOf(editor, shape) : null
+  if (!shape || !asset || asset.props.mimeType === 'image/svg+xml' || asset.props.isAnimated) return
+  const { crop, flipX, flipY } = shape.props
+  const [x0, y0, x1, y1] = crop ? [crop.topLeft.x, crop.topLeft.y, crop.bottomRight.x, crop.bottomRight.y] : [0, 0, 1, 1]
+  if (!flipX && !flipY && !shape.rotation && !x0 && !y0 && x1 === 1 && y1 === 1) return
+  const img = await loadImage(asset.props.src!)
+  const [sx, sy, sw, sh] = [x0 * img.naturalWidth, y0 * img.naturalHeight, (x1 - x0) * img.naturalWidth, (y1 - y0) * img.naturalHeight]
+  const [cos, sin] = [Math.abs(Math.cos(shape.rotation)), Math.abs(Math.sin(shape.rotation))]
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.max(1, Math.round(sw * cos + sh * sin))
+  canvas.height = Math.max(1, Math.round(sw * sin + sh * cos))
+  const ctx = canvas.getContext('2d')!
+  ctx.translate(canvas.width / 2, canvas.height / 2)
+  ctx.rotate(shape.rotation)
+  ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1)
+  ctx.drawImage(img, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh)
+  const assetId = await uploadCanvas(editor, canvas, asset.props.name)
+  const current = editor.getShape<TLImageShape>(id)
+  if (!current || current.props !== shape.props || current.rotation !== shape.rotation) return
+  const b = editor.getShapePageBounds(current)!
+  const at = editor.getPointInParentSpace(current, b.point)
+  editor.updateShape<TLImageShape>({
+    id, type: 'image', x: at.x, y: at.y, rotation: 0,
+    props: { assetId, w: b.w, h: b.h, crop: null, flipX: false, flipY: false },
+    meta: { ...current.meta, adjusted: null, original: originalOf(current) ?? asset.props.src },
+  })
 }
 
 export function restoreOriginal(editor: Editor, shape: TLImageShape) {
