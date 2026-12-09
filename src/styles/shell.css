@@ -171,7 +171,7 @@ button.ca-head__logo:hover, button.ca-head__logo[data-open] { background: var(--
 .ca-composer__chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ca-composer__suggest { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); max-height: 280px; overflow: auto; z-index: 20; }
 .ca-composer__mini { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; }
-.ca-composer__foot { gap: 4px; }
+.ca-composer__foot { gap: 4px; flex-wrap: wrap; }
 .ca-composer__foot > .ca-pop-anchor { min-width: 0; }
 .ca-composer__foot .ca-gen__pill { max-width: 100%; }
 .ca-composer__mode { color: var(--ca-text); }

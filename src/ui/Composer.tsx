@@ -194,6 +194,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
               {each.on && refs.length > 1 && <EachRole shared={each.isShared(r.id)} onToggle={() => each.toggleShared(r.id)} />}
             </span>
           ))}
+          {refs.length > 1 && <EachButton compact on={each.on} onChange={each.setOn} />}
         </div>
       )}
       <textarea
@@ -302,7 +303,6 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
           </div>
         </Popover>
         {mode !== 'agent' && <DirectPills editor={editor} video={mode === 'video'} />}
-        {refs.length > 1 && <EachButton compact on={each.on} onChange={each.setOn} />}
         {mode === 'agent' && !agentOff && <AgentPicker onError={onError} />}
         {mode === 'agent' && !agentOff && <RefFrameButton editor={editor} />}
         {mode === 'agent' && <ModelPrefs onError={onError} />}
