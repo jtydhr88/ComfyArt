@@ -23,25 +23,27 @@ export function sourceAsset(editor: Editor, shape: TLImageShape) {
   return source?.type === 'image' && source.props.src ? source : assetOf(editor, shape)
 }
 
-async function uploadCanvas(editor: Editor, canvas: HTMLCanvasElement, name: string) {
-  const ref = await uploadImage(await canvasBlob(canvas), `${name || 'image'}.png`.replace(/(\.png)+$/, '.png'))
+async function uploadCanvas(canvas: HTMLCanvasElement, name: string) {
+  return viewUrl(await uploadImage(await canvasBlob(canvas), `${name || 'image'}.png`.replace(/(\.png)+$/, '.png')))
+}
+
+function createAsset(editor: Editor, src: string, w: number, h: number, name: string) {
   const assetId = AssetRecordType.createId()
-  editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', props: { name, src: viewUrl(ref), w: canvas.width, h: canvas.height, mimeType: 'image/png', isAnimated: false }, meta: {} }])
+  editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', props: { name, src, w, h, mimeType: 'image/png', isAnimated: false }, meta: {} }])
   return assetId
 }
 
 function setSource(editor: Editor, shape: TLImageShape, src: string, w: number, h: number, name: string, original: string | null) {
-  const assetId = AssetRecordType.createId()
-  editor.createAssets([{ id: assetId, typeName: 'asset', type: 'image', props: { name, src, w, h, mimeType: 'image/png', isAnimated: false }, meta: {} }])
+  const assetId = createAsset(editor, src, w, h, name)
   editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId, crop: null }, meta: { ...shape.meta, adjusted: null, original } })
 }
 
 export async function replacePixels(editor: Editor, shape: TLImageShape, canvas: HTMLCanvasElement) {
   const asset = assetOf(editor, shape)
   if (!asset) return
-  const ref = await uploadImage(await canvasBlob(canvas), `${asset.props.name || 'image'}.png`.replace(/(\.png)+$/, '.png'))
+  const src = await uploadCanvas(canvas, asset.props.name)
   const current = editor.getShape<TLImageShape>(shape.id) ?? shape
-  setSource(editor, current, viewUrl(ref), canvas.width, canvas.height, asset.props.name, originalOf(current) ?? asset.props.src)
+  setSource(editor, current, src, canvas.width, canvas.height, asset.props.name, originalOf(current) ?? asset.props.src)
 }
 
 export async function applyAdjust(editor: Editor, shape: TLImageShape, adjust: Adjust | null, render: () => HTMLCanvasElement) {
@@ -51,8 +53,10 @@ export async function applyAdjust(editor: Editor, shape: TLImageShape, adjust: A
     editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId: source.id }, meta: { ...shape.meta, adjusted: null } })
     return
   }
-  const assetId = await uploadCanvas(editor, render(), source.props.name)
+  const canvas = render()
+  const src = await uploadCanvas(canvas, source.props.name)
   const current = editor.getShape<TLImageShape>(shape.id) ?? shape
+  const assetId = createAsset(editor, src, canvas.width, canvas.height, source.props.name)
   editor.updateShape<TLImageShape>({ id: shape.id, type: 'image', props: { assetId }, meta: { ...current.meta, adjusted: { source: source.id, adjust } as unknown as JsonObject } })
 }
 
@@ -76,11 +80,17 @@ export async function bakeImage(editor: Editor, id: TLShapeId) {
   ctx.rotate(shape.rotation)
   ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1)
   ctx.drawImage(img, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh)
-  const assetId = await uploadCanvas(editor, canvas, asset.props.name)
-  const current = editor.getShape<TLImageShape>(id)
-  if (!current || current.props !== shape.props || current.rotation !== shape.rotation) return
+  const unchanged = () => {
+    const current = editor.getShape<TLImageShape>(id)
+    return !current || current.props !== shape.props || current.rotation !== shape.rotation ? null : current
+  }
+  if (!unchanged()) return
+  const src = await uploadCanvas(canvas, asset.props.name)
+  const current = unchanged()
+  if (!current) return
   const b = editor.getShapePageBounds(current)!
   const at = editor.getPointInParentSpace(current, b.point)
+  const assetId = createAsset(editor, src, canvas.width, canvas.height, asset.props.name)
   editor.updateShape<TLImageShape>({
     id, type: 'image', x: at.x, y: at.y, rotation: 0,
     props: { assetId, w: b.w, h: b.h, crop: null, flipX: false, flipY: false },

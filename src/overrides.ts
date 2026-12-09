@@ -4,12 +4,15 @@ import { imageUnder } from './actions'
 import { openCanvasChat } from './canvasChat'
 import { createGenerator } from './generate'
 import { gestureKeys } from './gestures'
+import { bakeImage } from './imageOps'
+import { errorText } from './jobs'
 import { COMMENT, COMMENT_SIZE } from './shapes/CommentShape'
 import { DOODLE } from './shapes/DoodleShape'
 import { PEN } from './shapes/PenTool'
 import { TEXT } from './shapes/TextShape'
 import { VECTOR, vectorKindAtom } from './shapes/VectorShape'
 import { dockVideoAtom } from './ui/Dock'
+import { reportError } from './ui/ErrorToasts'
 import { arrange } from './ui/MultiToolbar'
 import { holdTypingForPrompt } from './ui/PromptEditor'
 import { shortcutsAtom } from './ui/Shortcuts'
@@ -22,7 +25,9 @@ const KBD: Record<string, string> = {
   'zoom-to-100': 'cmd+0,ctrl+0',
 }
 
-const UNBOUND_TOOLS = ['eraser', 'draw', 'laser', 'highlight', 'text', 'rectangle', 'ellipse']
+const BAKED = ['flip-horizontal', 'flip-vertical', 'rotate-cw', 'rotate-ccw']
+
+const UNBOUND_TOOLS =['eraser', 'draw', 'laser', 'highlight', 'text', 'rectangle', 'ellipse']
 
 function comment(editor: Editor) {
   const p = editor.inputs.getCurrentPagePoint()
@@ -56,6 +61,18 @@ export const overrides: TLUiOverrides = {
     for (const [id, kbd] of Object.entries(KBD)) actions[id] = { ...actions[id], kbd }
     actions['select-geo-tool'] = { ...actions['select-geo-tool'], kbd: undefined }
     for (const [id, [kbd, onSelect]] of Object.entries({ ...keys(editor), ...gestureKeys(editor) })) actions[id] = { id, kbd, onSelect }
+    for (const id of BAKED) {
+      const action = actions[id]
+      if (!action) continue
+      actions[id] = {
+        ...action,
+        onSelect(source) {
+          const images = editor.getSelectedShapes().filter((s) => s.type === 'image').map((s) => s.id)
+          action.onSelect(source)
+          for (const image of images) void bakeImage(editor, image).catch((e) => reportError(errorText(e)))
+        },
+      }
+    }
     actions['ca-tidy'] = {
       id: 'ca-tidy',
       kbd: 'shift+a',
