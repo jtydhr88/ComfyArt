@@ -34,7 +34,7 @@ function quarterTurned(editor: Editor, id: TLShapeId) {
   return approximately(r, 0) || approximately(r, HALF_PI)
 }
 
-const UNBOUND_TOOLS =['eraser', 'draw', 'laser', 'highlight', 'text', 'rectangle', 'ellipse']
+const UNBOUND_TOOLS = ['eraser', 'draw', 'laser', 'highlight', 'text', 'rectangle', 'ellipse']
 
 function comment(editor: Editor) {
   const p = editor.inputs.getCurrentPagePoint()
@@ -68,7 +68,14 @@ export const overrides: TLUiOverrides = {
     for (const [id, kbd] of Object.entries(KBD)) actions[id] = { ...actions[id], kbd }
     actions['select-geo-tool'] = { ...actions['select-geo-tool'], kbd: undefined }
     for (const [id, [kbd, onSelect]] of Object.entries({ ...keys(editor), ...gestureKeys(editor) })) actions[id] = { id, kbd, onSelect }
-    actions['ca-rotate-90'] = { id: 'ca-rotate-90', onSelect: () => { editor.rotateShapesBy(editor.getSelectedShapeIds(), Math.PI / 2) } }
+    actions['ca-rotate-90'] = {
+      id: 'ca-rotate-90',
+      onSelect() {
+        if (!editor.isIn('select')) return
+        editor.markHistoryStoppingPoint('rotate 90')
+        editor.rotateShapesBy(editor.getSelectedShapeIds(), Math.PI / 2)
+      },
+    }
     for (const id of BAKED) {
       const action = actions[id]
       if (!action) continue
