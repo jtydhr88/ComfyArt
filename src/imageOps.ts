@@ -93,6 +93,16 @@ export function restoreOriginal(editor: Editor, shape: TLImageShape) {
   const asset = assetOf(editor, shape)
   if (!src || !asset) return
   const img = new Image()
-  img.onload = () => setSource(editor, shape, src, img.naturalWidth, img.naturalHeight, asset.props.name, null)
+  img.onload = () => {
+    const current = editor.getShape<TLImageShape>(shape.id)
+    if (!current) return
+    const { w } = current.props
+    const h = w * img.naturalHeight / img.naturalWidth
+    const c = editor.getPointInParentSpace(current, editor.getShapePageBounds(current)!.center)
+    editor.run(() => {
+      setSource(editor, current, src, img.naturalWidth, img.naturalHeight, asset.props.name, null)
+      editor.updateShape<TLImageShape>({ id: current.id, type: 'image', x: c.x - w / 2, y: c.y - h / 2, rotation: 0, props: { w, h, flipX: false, flipY: false } })
+    })
+  }
   img.src = src
 }
