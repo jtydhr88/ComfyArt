@@ -263,5 +263,16 @@ export class HtmlShapeUtil extends BaseBoxShapeUtil<HtmlShape> {
       </HTMLContainer>
     )
   }
+  override async toSvg(shape: HtmlShape) {
+    const { w, h, html } = shape.props
+    const urls = allowedViews(html, viewSources(this.editor), location.href)
+    const { data, release } = views.acquireUpTo(urls.map((u) => viewHref(u, location.href)))
+    const values = await data
+    release()
+    const doc = new DOMParser().parseFromString(replaceViews(html, new Map(urls.flatMap((u, i) => (values[i] ? [[u, values[i]] as const] : [])))), 'text/html')
+    doc.querySelectorAll('script').forEach((s) => s.remove())
+    const page = `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="100%" height="100%" fill="#fff"/><foreignObject width="100%" height="100%">${new XMLSerializer().serializeToString(doc.documentElement)}</foreignObject></svg>`
+    return <image href={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(page)}`} width={w} height={h} />
+  }
   override getIndicatorPath(shape: TLShape) { return boxPath(shape) }
 }

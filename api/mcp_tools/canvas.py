@@ -219,7 +219,8 @@ SPECS: dict[str, dict] = {
     "place_html": _tool(
         "Place a web page on the canvas: html is one complete self-contained HTML document you wrote "
         "(inline CSS/JS). Show canvas images and brand kit files by their /api/view URL from get_canvas or "
-        "brand_kits; other images by absolute URL. width/height in canvas units.",
+        "brand_kits; other images by absolute URL. width/height in canvas units. view_canvas shows the page "
+        "as first loaded, without running its scripts.",
         {"html": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT,
          "width": _POINT, "height": _POINT},
         ["html"]),
