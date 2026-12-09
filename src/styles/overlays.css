@@ -43,6 +43,7 @@
 .ca-style { min-width: 260px; }
 .ca-style__row { display: flex; align-items: center; gap: 4px; }
 .ca-native__swatch span { width: 18px; height: 18px; }
+.ca-native__colors { display: grid; grid-template-columns: repeat(7, 26px); gap: 6px; min-width: 0; padding: 8px; }
 .ca-native__size { width: 32px; padding: 0; justify-content: center; }
 .ca-native__size span { width: 18px; border-radius: 2px; background: var(--ca-strong); }
 

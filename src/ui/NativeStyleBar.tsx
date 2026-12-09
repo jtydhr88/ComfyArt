@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import {
   DefaultColorStyle,
   DefaultDashStyle,
@@ -7,6 +8,7 @@ import {
   useValue,
   type StyleProp,
 } from 'tldraw'
+import { Popover } from './Popover'
 import { t } from '../i18n'
 
 const NATIVE = ['line', 'arrow', 'draw', 'geo']
@@ -17,6 +19,7 @@ const DASHES = [['solid', t('nativeStyleBar.solid')], ['dashed', t('nativeStyleB
 
 export function NativeStyleBar() {
   const editor = useEditor()
+  const [colors, setColors] = useState(false)
   const state = useValue('native styles', () => {
     const shapes = editor.getSelectedShapes()
     const selected = shapes.length > 0 && shapes.every((s) => NATIVE.includes(s.type))
@@ -44,11 +47,24 @@ export function NativeStyleBar() {
 
   return (
     <div className="ca-bar ca-doodle" onPointerDown={(e) => e.stopPropagation()}>
-      {state.swatches.map(([name, hex]) => (
-        <button key={name} type="button" className="ca-doodle__swatch ca-native__swatch" data-on={state.color === name || undefined} title={name} onClick={() => set(DefaultColorStyle, name)}>
-          <span style={{ background: hex }} />
-        </button>
-      ))}
+      <Popover
+        open={colors}
+        onOpenChange={setColors}
+        side="top"
+        trigger={({ toggle }) => (
+          <button type="button" className="ca-doodle__swatch ca-native__swatch" title={t('common.color')} onClick={toggle}>
+            <span style={{ background: state.swatches.find(([name]) => name === state.color)?.[1] }} />
+          </button>
+        )}
+      >
+        <div className="ca-menu ca-native__colors">
+          {state.swatches.map(([name, hex]) => (
+            <button key={name} type="button" className="ca-doodle__swatch ca-native__swatch" data-on={state.color === name || undefined} title={name} onClick={() => { set(DefaultColorStyle, name); setColors(false) }}>
+              <span style={{ background: hex }} />
+            </button>
+          ))}
+        </div>
+      </Popover>
       <div className="ca-bar__sep" />
       {SIZES.map(([name, dot]) => (
         <button key={name} type="button" className="ca-bar__btn ca-native__size" data-on={state.size === name || undefined} onClick={() => set(DefaultSizeStyle, name)}>
