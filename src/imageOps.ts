@@ -65,6 +65,7 @@ export async function bakeImage(editor: Editor, id: TLShapeId) {
   const asset = shape?.type === 'image' ? assetOf(editor, shape) : null
   if (!shape || !asset || asset.props.mimeType === 'image/svg+xml' || asset.props.isAnimated) return
   const { crop, flipX, flipY } = shape.props
+  if (crop?.isCircle) return
   const [x0, y0, x1, y1] = crop ? [crop.topLeft.x, crop.topLeft.y, crop.bottomRight.x, crop.bottomRight.y] : [0, 0, 1, 1]
   if (!flipX && !flipY && !shape.rotation && !x0 && !y0 && x1 === 1 && y1 === 1) return
   const img = await loadImage(asset.props.src!)
@@ -88,12 +89,13 @@ export async function bakeImage(editor: Editor, id: TLShapeId) {
   const src = await uploadCanvas(canvas, asset.props.name)
   const current = unchanged()
   if (!current) return
-  const b = editor.getShapePageBounds(current)!
-  const at = editor.getPointInParentSpace(current, b.point)
+  const { w, h } = current.props
+  const [bw, bh] = [w * cos + h * sin, w * sin + h * cos]
+  const c = editor.getPointInParentSpace(current, editor.getShapePageBounds(current)!.center)
   const assetId = createAsset(editor, src, canvas.width, canvas.height, asset.props.name)
   editor.updateShape<TLImageShape>({
-    id, type: 'image', x: at.x, y: at.y, rotation: 0,
-    props: { assetId, w: b.w, h: b.h, crop: null, flipX: false, flipY: false },
+    id, type: 'image', x: c.x - bw / 2, y: c.y - bh / 2, rotation: 0,
+    props: { assetId, w: bw, h: bh, crop: null, flipX: false, flipY: false },
     meta: { ...current.meta, adjusted: null, original: originalOf(current) ?? sourceAsset(editor, current)?.props.src ?? asset.props.src },
   })
 }
