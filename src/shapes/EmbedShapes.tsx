@@ -240,8 +240,8 @@ export function HtmlFrame({ editor, html, title, className }: { editor: Editor; 
   const cached = useMemo(() => inlined(hrefs.map(views.peek)), [key])
   useEffect(() => {
     let live = true
-    const release = views.acquire(hrefs)
-    void Promise.all(hrefs.map(views.get)).then((data) => { if (live) setDoc({ key, out: inlined(data) }) })
+    const { data, release } = views.acquireUpTo(hrefs)
+    void data.then((values) => { if (live) setDoc({ key, out: inlined(values) }) })
     return () => {
       live = false
       release()

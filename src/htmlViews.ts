@@ -62,26 +62,51 @@ type Entry = { refs: number; data: Promise<string | null>; value?: string | null
 
 export function viewCache(load: (href: string) => Promise<string | null>) {
   const entries = new Map<string, Entry>()
-  return {
-    acquire(hrefs: string[]) {
-      for (const href of hrefs) {
-        const known = entries.get(href)
-        if (known) {
-          known.refs++
-          continue
-        }
-        const entry: Entry = { refs: 1, data: load(href) }
-        void entry.data.then((value) => { entry.value = value })
-        entries.set(href, entry)
+  const acquire = (hrefs: string[]) => {
+    for (const href of hrefs) {
+      const known = entries.get(href)
+      if (known) {
+        known.refs++
+        continue
       }
-      return () => {
+      const entry: Entry = { refs: 1, data: load(href) }
+      void entry.data.then((value) => { entry.value = value })
+      entries.set(href, entry)
+    }
+    return () => {
+      for (const href of hrefs) {
+        const entry = entries.get(href)
+        if (entry && --entry.refs === 0) entries.delete(href)
+      }
+    }
+  }
+  const get = (href: string) => entries.get(href)?.data ?? Promise.resolve(null)
+  return {
+    acquire,
+    get,
+    peek: (href: string) => entries.get(href)?.value,
+    acquireUpTo(hrefs: string[], max = MAX_PAGE_INLINE) {
+      const releases: (() => void)[] = []
+      let stopped = false
+      const data = (async () => {
+        const out: (string | null)[] = []
+        let total = 0
         for (const href of hrefs) {
-          const entry = entries.get(href)
-          if (entry && --entry.refs === 0) entries.delete(href)
+          if (stopped || total > max) break
+          releases.push(acquire([href]))
+          const value = await get(href)
+          total += value?.length ?? 0
+          out.push(value)
         }
+        return out
+      })()
+      return {
+        data,
+        release: () => {
+          stopped = true
+          releases.forEach((release) => release())
+        },
       }
     },
-    get: (href: string) => entries.get(href)?.data ?? Promise.resolve(null),
-    peek: (href: string) => entries.get(href)?.value,
   }
 }

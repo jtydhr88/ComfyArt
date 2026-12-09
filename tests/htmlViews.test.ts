@@ -138,3 +138,23 @@ test('each view URL is fetched once while any frame still uses it', async () => 
   cache.acquire(['x'])
   assert.deepEqual(loads, ['x', 'y', 'x'])
 })
+
+test('loading stops once the fetched data passes the page cap', async () => {
+  const sizes: Record<string, number> = { a: 4, b: 4, c: 3, d: 5, e: 6 }
+  const loads: string[] = []
+  const cache = viewCache(async (href) => { loads.push(href); return 'x'.repeat(sizes[href]) })
+  const { data, release } = cache.acquireUpTo(Object.keys(sizes), 10)
+  assert.deepEqual((await data).map((v) => v?.length), [4, 4, 3])
+  assert.deepEqual(loads, ['a', 'b', 'c'])
+  release()
+  assert.equal(cache.peek('a'), undefined)
+})
+
+test('a released page loads no more view URLs', async () => {
+  const loads: string[] = []
+  const cache = viewCache(async (href) => { loads.push(href); return 'data' })
+  const { data, release } = cache.acquireUpTo(['a', 'b', 'c'])
+  release()
+  await data
+  assert.deepEqual(loads, ['a'])
+})
