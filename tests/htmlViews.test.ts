@@ -39,6 +39,13 @@ test('a URL that prefixes another is replaced only where it stands alone', () =>
   assert.equal(replaceViews(html, new Map([[short, 'data:A'], [long, 'data:B']])), '<img src="data:A"><img src="data:B">')
 })
 
+test('images past the page total keep their view URL', () => {
+  const [a, b, c] = ['a', 'b', 'c'].map((n) => `/api/view?filename=${n}.png&type=output`)
+  const map = new Map([[a, 'data:AAAA'], [b, 'data:BBBB'], [c, 'data:C']])
+  assert.equal(replaceViews(` ${a} ${b} ${c} ${a}`, map, 15), ` data:AAAA ${b} ${c} ${a}`)
+  assert.equal(replaceViews(` ${a} ${b}`, map, 18), ' data:AAAA data:BBBB')
+})
+
 test('the connect policy goes first but after the doctype', () => {
   const meta = '<meta http-equiv="Content-Security-Policy" content="connect-src data: blob:">'
   assert.equal(withPolicy('<!DOCTYPE html>\n<html><body>x</body></html>'), `<!DOCTYPE html>${meta}\n<html><body>x</body></html>`)

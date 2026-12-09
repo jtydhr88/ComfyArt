@@ -1,5 +1,6 @@
 export const VIEW_URL = /(?<=["'(=\s])(?:https?:\/\/[^\s"'()<>/]+)?\/(?:api\/)?view\?[^\s"'()<>]+/g
 export const MAX_INLINE = 10 * 1024 * 1024
+export const MAX_PAGE_INLINE = 50 * 1024 * 1024
 
 export const viewHref = (url: string, base: string) => URL.parse(url.replaceAll('&amp;', '&'), base)?.href ?? ''
 
@@ -9,8 +10,12 @@ export function allowedViews(html: string, allowed: Set<string>, base: string): 
   return [...new Set(html.match(VIEW_URL))].filter((u) => isListedView(u, allowed, base))
 }
 
-export function replaceViews(html: string, map: Map<string, string>) {
-  return html.replace(VIEW_URL, (m) => map.get(m) ?? m)
+export function replaceViews(html: string, map: Map<string, string>, max = MAX_PAGE_INLINE) {
+  let total = 0
+  return html.replace(VIEW_URL, (m) => {
+    const data = map.get(m)
+    return data && (total += data.length) <= max ? data : m
+  })
 }
 
 const POLICY = `<meta http-equiv="Content-Security-Policy" content="connect-src data: blob:">`
