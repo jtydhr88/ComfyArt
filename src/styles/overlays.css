@@ -317,8 +317,7 @@
 .ca-utabs--side .ca-utabs__tab[data-on] { background: var(--ca-active); }
 .ca-wf__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ca-warn); }
 .ca-wf__dot[data-level="error"] { background: var(--ca-error-text); }
-.ca-wf__main { flex: 1; min-width: 0; padding: 16px 20px; overflow-y: auto; }
-.ca-wf__main > * + * { margin-top: 12px; }
+.ca-wf__main { display: flex; flex-direction: column; gap: 12px; flex: 1; min-width: 0; padding: 16px 20px; overflow-y: auto; }
 .ca-wf__text { margin: 0; font-size: 13px; line-height: 20px; }
 .ca-wf__agent { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--ca-field); }
 .ca-wf__path { padding: 1px 5px; border-radius: 4px; background: var(--ca-field); font-size: 12px; white-space: nowrap; }
@@ -329,6 +328,7 @@
 .ca-workflows__row > button { grid-column: 3; }
 .ca-workflows__file { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding-left: 12px; font-size: 12px; }
 .ca-workflows__warn { flex-basis: 100%; font-size: 12px; color: var(--ca-error-text); }
+.ca-workflows__warn--soft { color: var(--ca-warn-text); }
 .ca-instances { width: min(520px, calc(100vw - 32px)); }
 .ca-instances__row { display: flex; align-items: center; gap: 12px; }
 .ca-instances__name { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }

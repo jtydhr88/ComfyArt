@@ -24,9 +24,7 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
   const run = (p: Promise<unknown>) => void p.catch((e) => onError(errorText(e)))
 
   useEffect(() => {
-    if (!open) return
-    setChosen(null)
-    run(loadCustomWorkflows())
+    if (open) run(loadCustomWorkflows())
   }, [open])
 
   if (!open) return null
@@ -42,22 +40,27 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
   const filesOf = (group: CustomGroup) => CUSTOM_ACTIONS.filter((a) => a.group === group).flatMap(({ id }) => files[id] ?? [])
   const tab = chosen ?? defaultTab(filesOf)
   const tabs: Tab[] = [...GROUPS, 'help']
+  const close = () => {
+    setChosen(null)
+    workflowsOpenAtom.set(false)
+  }
 
   return (
-    <Modal title={t('customWorkflows.title')} className="ca-wf" onClose={() => workflowsOpenAtom.set(false)}>
+    <Modal title={t('customWorkflows.title')} className="ca-wf" onClose={close}>
       <div className="ca-wf__body">
-        <div className="ca-utabs ca-utabs--side" role="tablist" aria-orientation="vertical">
+        <div className="ca-utabs ca-utabs--side" role="tablist">
           {tabs.map((id) => {
             const issue = id === 'help' ? undefined : issueOf(filesOf(id))
+            const note = issue && t(issue === 'error' ? 'customWorkflows.hasErrors' : 'customWorkflows.hasWarnings')
             return (
-              <button key={id} type="button" role="tab" aria-selected={tab === id} className="ca-utabs__tab" data-on={tab === id || undefined} onClick={() => setChosen(id)}>
+              <button key={id} id={`ca-wf-tab-${id}`} type="button" role="tab" aria-controls="ca-wf-panel" aria-selected={tab === id} className="ca-utabs__tab" data-on={tab === id || undefined} onClick={() => setChosen(id)}>
                 <span className="ca-menu__grow">{t(id === 'help' ? 'customWorkflows.help' : `customWorkflows.group.${id}`)}</span>
-                {issue && <span className="ca-wf__dot" data-level={issue} role="img" aria-label={t(issue === 'error' ? 'customWorkflows.hasErrors' : 'customWorkflows.hasWarnings')} />}
+                {issue && <span className="ca-wf__dot" data-level={issue} role="img" aria-label={note} title={note} />}
               </button>
             )
           })}
         </div>
-        <div className="ca-wf__main" role="tabpanel">
+        <div id="ca-wf-panel" className="ca-wf__main" role="tabpanel" aria-labelledby={`ca-wf-tab-${tab}`}>
           {tab === 'help' ? (
             <>
               <p className="ca-wf__text">{t('customWorkflows.intro')} <a href={DOCS} target="_blank" rel="noreferrer">{t('customWorkflows.docs')}</a></p>
@@ -82,8 +85,9 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
                   {(files[id] ?? []).map(({ file, errors, warnings }) => (
                     <div key={file} className="ca-workflows__file">
                       <span className="ca-menu__grow">{customLabel(file)}</span>
-                      <button type="button" className="ca-panel__icon" title={t('common.delete')} onClick={() => run(deleteCustomWorkflow(id, file))}>{Icons.trash}</button>
-                      {errors.length + warnings.length > 0 && <span className="ca-workflows__warn">{[...errors, ...warnings].join(' ')}</span>}
+                      <button type="button" className="ca-panel__icon" title={t('common.delete')} onClick={() => { setChosen(tab); run(deleteCustomWorkflow(id, file)) }}>{Icons.trash}</button>
+                      {errors.length > 0 && <span className="ca-workflows__warn">{errors.join(' ')}</span>}
+                      {warnings.length > 0 && <span className="ca-workflows__warn ca-workflows__warn--soft">{warnings.join(' ')}</span>}
                     </div>
                   ))}
                 </div>
@@ -94,7 +98,7 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
       </div>
       <input ref={upload} type="file" accept=".json,application/json" hidden onChange={(e) => { run(add(target.current, e.target.files?.[0])); e.target.value = '' }} />
       <div className="ca-panel__foot ca-wf__foot">
-        <button type="button" className="ca-panel__primary" onClick={() => workflowsOpenAtom.set(false)}>{t('common.done')}</button>
+        <button type="button" className="ca-panel__primary" onClick={close}>{t('common.done')}</button>
       </div>
     </Modal>
   )
