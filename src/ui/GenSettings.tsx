@@ -47,7 +47,7 @@ export function DurationSlider({ range, value, onChange }: { range: [number, num
 export function settingsSummary(p: GeneratorShape['props'], video: boolean, durations: [number, number], ratio = p.ratio) {
   if (video) {
     const res = videoResolution(p.resolution)
-    const size = res === 'custom' ? targetSize(p).join('×') : `${p.ratio} · ${res}`
+    const size = res === 'custom' ? targetSize(p).join('×') : `${ratio} · ${res}`
     return `${size} · ${clampDuration(durations, p.duration)}s${p.style ? ` · ${SHOTS.find(([k]) => k === p.style)?.[1]}` : ''}`
   }
   const size = p.resolution === 'custom' ? `${p.cw}×${p.ch}` : `${p.resolution} · ${ratio}`
@@ -62,7 +62,7 @@ export function SettingsPill({ p, video, quality, durations, update, ratio }: { 
     <Popover open={open} onOpenChange={setOpen} side="top" trigger={({ open: o, toggle }) => (
       <button type="button" className="ca-gen__pill" data-open={o || undefined} onClick={toggle}><span className="ca-gen__pilltext">{settingsSummary(p, video, durations, ratio)}</span><span className="ca-gen__chev">{Icons.chevron}</span></button>
     )}>
-      <GenSettings p={p} video={video} quality={quality} durations={durations} update={update} />
+      <GenSettings p={p} video={video} quality={quality} durations={durations} update={update} ratio={ratio} />
     </Popover>
   )
 }
@@ -121,7 +121,7 @@ function CustomSize({ p, update }: { p: GeneratorShape['props']; update: Update 
   )
 }
 
-export function GenSettings({ p, video, quality, durations, update }: { p: GeneratorShape['props']; video: boolean; quality: boolean; durations: [number, number]; update: Update }) {
+export function GenSettings({ p, video, quality, durations, update, ratio }: { p: GeneratorShape['props']; video: boolean; quality: boolean; durations: [number, number]; update: Update; ratio?: string }) {
   const res = video ? videoResolution(p.resolution) : p.resolution
   return (
     <div className="ca-menu ca-gen__settings">
@@ -136,14 +136,14 @@ export function GenSettings({ p, video, quality, durations, update }: { p: Gener
       {res !== 'custom' && (
         <>
           <div className="ca-gen__label">{t('genSettings.aspectRatio')}</div>
-          <div className="ca-gen__ratios">
+          {ratio ? <Chips value={ratio} options={[[ratio, ratio]]} onPick={() => {}} gen /> : <div className="ca-gen__ratios">
             {(video ? VIDEO_RATIOS : RATIOS).map((r) => (
               <button key={r} type="button" className="ca-gen__ratio" data-on={p.ratio === r || undefined} onClick={() => update({ ratio: r })}>
                 <RatioShape ratio={r} />
                 <span>{r}</span>
               </button>
             ))}
-          </div>
+          </div>}
         </>
       )}
       {video && (

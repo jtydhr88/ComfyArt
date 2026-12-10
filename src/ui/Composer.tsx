@@ -302,7 +302,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
             ))}
           </div>
         </Popover>
-        {mode !== 'agent' && <DirectPills editor={editor} video={mode === 'video'} matchSource={mode === 'image' && refs.length > 1 && each.targets(refs).length > 0} />}
+        {mode !== 'agent' && <DirectPills editor={editor} video={mode === 'video'} matchSource={mode === 'video' ? refs.some((r) => r.type === 'image') : refs.length > 1 && each.targets(refs).length > 0} />}
         {mode === 'agent' && !agentOff && <AgentPicker onError={onError} />}
         {mode === 'agent' && !agentOff && <RefFrameButton editor={editor} />}
         {mode === 'agent' && <ModelPrefs onError={onError} />}
