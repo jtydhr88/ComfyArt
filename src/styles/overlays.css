@@ -309,6 +309,20 @@
 .ca-reframe__hint { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box; border: 2px dashed var(--ca-border); border-radius: var(--ca-frame-r, 0); color: var(--ca-muted); font: 400 28px/1.4 var(--ca-font); text-align: center; pointer-events: none; }
 .ca-refbtn { white-space: nowrap; flex: none; }
 .ca-refbtn[data-on] { background: var(--ca-active); }
+.ca-wf { width: min(760px, calc(100vw - 32px)); height: min(640px, calc(100vh - 64px)); }
+.ca-wf__body { display: flex; flex: 1; min-height: 0; border-top: .5px solid var(--ca-border); }
+.ca-utabs--side { flex-direction: column; flex: none; gap: 2px; width: 148px; padding: 12px 8px; border-bottom: none; border-right: .5px solid var(--ca-border); overflow: hidden auto; box-sizing: border-box; }
+.ca-utabs--side .ca-utabs__tab { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 10px; border-bottom: none; border-radius: 8px; color: var(--ca-text); text-align: left; }
+.ca-utabs--side .ca-utabs__tab:hover { background: var(--ca-hover); }
+.ca-utabs--side .ca-utabs__tab[data-on] { background: var(--ca-active); }
+.ca-wf__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--ca-warn); }
+.ca-wf__dot[data-level="error"] { background: var(--ca-error-text); }
+.ca-wf__main { flex: 1; min-width: 0; padding: 16px 20px; overflow-y: auto; }
+.ca-wf__main > * + * { margin-top: 12px; }
+.ca-wf__text { margin: 0; font-size: 13px; line-height: 20px; }
+.ca-wf__agent { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--ca-field); }
+.ca-wf__path { padding: 1px 5px; border-radius: 4px; background: var(--ca-field); font-size: 12px; white-space: nowrap; }
+.ca-wf__foot { flex: none; padding: 12px 20px; border-top: .5px solid var(--ca-border); }
 .ca-workflows__group { display: flex; flex-direction: column; gap: 6px; }
 .ca-workflows__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; font-size: 13px; }
 .ca-workflows__row > select { justify-self: end; width: 100%; max-width: 240px; }
