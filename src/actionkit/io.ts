@@ -176,7 +176,7 @@ export function moveOutput(io: ActionIo, from: number, to: number): ActionIo {
 }
 
 export function primaryInput(io: ActionIo): ActionInput | undefined {
-  return io.inputs.find((it) => isMediaKind(it.kind) && it.required)
+  return io.inputs.find((it) => isMediaKind(it.kind) && it.required && it.role !== 'mask')
 }
 
 export function primaryOutput(io: ActionIo): ActionOutput | undefined {

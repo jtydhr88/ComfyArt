@@ -55,7 +55,5 @@ export function fillSource(editor: Editor, host: TLShapeId, key: string, src: st
 export function draftMaskKey(editor: Editor): string | null {
   const draft = actionDraftAtom.get()
   if (!draft || actionPickAtom.get() || editor.getShape(draft.source)?.type !== 'image') return null
-  const def = actionById(draft.id)
-  const primary = def && primaryInput(def.io)
-  return def?.io.inputs.find((it) => it !== primary && it.role === 'mask')?.key ?? null
+  return actionById(draft.id)?.io.inputs.find((it) => it.role === 'mask')?.key ?? null
 }

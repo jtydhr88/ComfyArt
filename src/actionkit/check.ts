@@ -1,4 +1,5 @@
 import { classifyWidget, isLink, outputKindOf, widgetSpecOf } from './catalog'
+import { primaryInput } from './io'
 import { isMatched } from './rebind'
 import type { ActionDef, ObjectInfo, Problem, ProblemCode, PromptGraph, Translate } from './types'
 
@@ -19,6 +20,7 @@ export const PROBLEM_TEXT: Record<ProblemCode, string> = {
   missingValue: '"{0}" is required.',
   badValue: '"{0}" cannot take the value {1}.',
   noPrompt: 'This action has no main prompt.',
+  maskWithoutImage: 'Mask "{0}" is painted over the selected image, but no other required image input takes that image. Add a Load Image node for the original image and tick it, or untick Mask.',
 }
 
 const ERRORS: ReadonlySet<ProblemCode> = new Set<ProblemCode>([
@@ -83,6 +85,8 @@ export function checkAction(def: Pick<ActionDef, 'io' | 'workflow'> & Partial<Pi
   }
   const prompts = def.io.inputs.filter((it) => it.kind === 'text' && it.prompt)
   if (prompts.length > 1) out.push(problem('severalPrompts', prompts[0].label))
+  const mask = def.io.inputs.find((it) => it.role === 'mask')
+  if (mask && !primaryInput(def.io)) out.push(problem('maskWithoutImage', mask.label))
   for (const o of def.io.outputs) {
     const node = graph[o.node]
     if (!o.label.trim()) out.push(problem('emptyLabel', o.kind))

@@ -38,5 +38,6 @@
   "actionkit.problem.unknownName": "这个动作没有叫「{0}」的输入或参数。",
   "actionkit.problem.missingValue": "「{0}」必须填。",
   "actionkit.problem.badValue": "「{0}」不接受 {1} 这个值。",
-  "actionkit.problem.noPrompt": "这个动作没有主提示词。"
+  "actionkit.problem.noPrompt": "这个动作没有主提示词。",
+  "actionkit.problem.maskWithoutImage": "遮罩「{0}」要用画笔在选中的图上涂，可动作里没有别的必填图片输入来接收这张图。再加一个加载图像节点接原图并勾选它，或者取消勾选「遮罩」。"
 }

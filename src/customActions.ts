@@ -3,7 +3,7 @@ import { atom } from 'tldraw'
 import { readWorkflow } from './actionkit/check'
 import { normalizeIo, primaryInput } from './actionkit/io'
 import { createAction, newActionId } from './actionkit/rebind'
-import { acceptsKind, producesKind, requiredMedia, resultKind, surfaceOf } from './actionkit/surface'
+import { acceptsKind, producesKind, resultKind, surfaceOf } from './actionkit/surface'
 import type { ActionDef, ActionValues, MediaKind, NodeFingerprint, ObjectInfo } from './actionkit/types'
 import { defaultValues, randomKey } from './actionkit/values'
 import { api, deleteUserFile, listUserFiles, readUserJson, writeUserText } from './comfy'
@@ -101,10 +101,10 @@ export const isQuickRun = (def: ActionDef) => def.io.inputs.every((it) => it ===
 export type Place = 'imageTool' | 'videoTool' | 'audioTool' | 'modelTool' | 'imageModel' | 'videoModel' | 'audioModel' | 'agent'
 
 export function placeOf(def: ActionDef): Place {
-  const first = requiredMedia(def)[0]
-  if (first) return `${first.kind}Tool` as Place
+  const primary = primaryInput(def.io)
+  if (primary) return `${primary.kind}Tool` as Place
   const out = outputKindOf(def)
-  return out === 'image' || out === 'video' || out === 'audio' ? `${out}Model` : 'agent'
+  return surfaceOf(def) === 'model' && (out === 'image' || out === 'video' || out === 'audio') ? `${out}Model` : 'agent'
 }
 
 function storedValues(): Record<string, ActionValues> {

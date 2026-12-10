@@ -38,5 +38,6 @@
   "actionkit.problem.unknownName": "\"{0}\" is not an input or parameter of this action.",
   "actionkit.problem.missingValue": "\"{0}\" is required.",
   "actionkit.problem.badValue": "\"{0}\" cannot take the value {1}.",
-  "actionkit.problem.noPrompt": "This action has no main prompt."
+  "actionkit.problem.noPrompt": "This action has no main prompt.",
+  "actionkit.problem.maskWithoutImage": "Mask \"{0}\" is painted over the selected image, but no other required image input takes that image. Add a Load Image node for the original image and tick it, or untick Mask."
 }

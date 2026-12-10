@@ -120,6 +120,7 @@ export type ProblemCode =
   | 'missingValue'
   | 'badValue'
   | 'noPrompt'
+  | 'maskWithoutImage'
 
 export interface Problem {
   code: ProblemCode
