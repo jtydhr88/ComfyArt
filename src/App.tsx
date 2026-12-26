@@ -20,6 +20,7 @@ import { staleBuildAtom, watchStaleBuild } from './stale'
 import { takeHandoff } from './home/handoff'
 import { markDark, themeAtom } from './theme'
 import { registerGestures } from './gestures'
+import { registerClipboard } from './canvasClipboard'
 import { GestureSelectTool } from './gestureSelect'
 import { overrides } from './overrides'
 import { CommentShapeUtil, CommentTool } from './shapes/CommentShape'
@@ -166,7 +167,8 @@ export function App({ id }: { id: string }) {
     const stopFrames = registerFrameRules(ed)
     const stopCrop = registerCropRule(ed)
     const stopGestures = registerGestures(ed)
-    return () => { stopFrames(); stopCrop(); stopGestures() }
+    const stopClipboard = registerClipboard(ed)
+    return () => { stopFrames(); stopCrop(); stopGestures(); stopClipboard() }
   }, [])
 
   useEffect(() => {

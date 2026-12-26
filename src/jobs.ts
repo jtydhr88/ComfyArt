@@ -1,4 +1,4 @@
-import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
+import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAsset, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
 import type { OutputKind } from './actionkit/types'
 import { hasResults } from './actionResults'
@@ -78,17 +78,21 @@ export async function toMedia(ref: ImageRef, kind: MediaKind): Promise<Media> {
   return { ref, src, w, h, kind }
 }
 
-export function placeMedia(editor: Editor, m: Media, name: string, x: number, y: number, w: number, parentId?: TLShape['parentId']): TLShapeId {
-  const assetId = AssetRecordType.createId()
-  editor.createAssets([{
-    id: assetId,
+export function assetOf(m: Media, name: string): TLAsset {
+  return {
+    id: AssetRecordType.createId(),
     typeName: 'asset',
     type: m.kind,
     props: { name, src: m.src, w: m.w, h: m.h, mimeType: m.kind === 'video' ? 'video/mp4' : m.ref.filename.endsWith('.svg') ? 'image/svg+xml' : m.ref.filename.endsWith('.webp') ? 'image/webp' : 'image/png', isAnimated: m.kind === 'video' || m.ref.filename.endsWith('.webp') },
     meta: {},
-  } as any])
+  } as TLAsset
+}
+
+export function placeMedia(editor: Editor, m: Media, name: string, x: number, y: number, w: number, parentId?: TLShape['parentId']): TLShapeId {
+  const asset = assetOf(m, name)
+  editor.createAssets([asset])
   const id = createShapeId()
-  editor.createShape({ id, type: m.kind, x, y, ...(parentId ? { parentId } : {}), props: { assetId, w, h: w * m.h / m.w } } as any)
+  editor.createShape({ id, type: m.kind, x, y, ...(parentId ? { parentId } : {}), props: { assetId: asset.id, w, h: w * m.h / m.w } } as any)
   return id
 }
 

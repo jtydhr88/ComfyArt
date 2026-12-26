@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { createShapeId, useValue, type Editor, type TLImageShape } from 'tldraw'
 
 import { draftAtom, extraRefsAtom, srcOf } from '../agent'
+import { copyImage } from '../canvasClipboard'
 import { imageUrl, refFromUrl, uploadImage, viewUrl } from '../comfy'
 import { createGenerator, generate } from '../generate'
 import { type ErrorSink, errorText, freeSpot, placeMedia, toMedia } from '../jobs'
@@ -23,23 +24,6 @@ const SOURCES: [Source | 'all', string][] = [['all', t('common.all')], ['upload'
 const SORTS: [string, string][] = [['time', t('referencePanel.newest')], ['name', t('referencePanel.name')]]
 const keyOf = (r: Reference) => r.key ?? r.src
 const nameOf = (r: Reference) => r.name ?? decodeURIComponent(new URL(r.src, location.origin).searchParams.get('filename') ?? t('common.reference'))
-
-async function copyImage(src: string) {
-  if (!navigator.clipboard) throw new Error(t('referencePanel.copyNeedsSecureContext'))
-  const blob = await (await fetch(src)).blob()
-  const png = blob.type === 'image/png' ? blob : await new Promise<Blob>((resolve) => {
-    const img = new Image()
-    img.onload = () => {
-      const c = document.createElement('canvas')
-      c.width = img.naturalWidth
-      c.height = img.naturalHeight
-      c.getContext('2d')!.drawImage(img, 0, 0)
-      c.toBlob((b) => resolve(b!), 'image/png')
-    }
-    img.src = URL.createObjectURL(blob)
-  })
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])
-}
 
 const MOOD_GAP = 24
 const MOOD_COLS = 3
@@ -169,8 +153,8 @@ export function ReferencePanel({ editor, onError }: { editor: Editor; onError: E
               <div className="ca-menu">
                 <button type="button" className="ca-menu__item" onClick={act(() => window.open(r.src, '_blank'))}><span className="ca-menu__grow">{t('referencePanel.open')}</span></button>
                 <button type="button" className="ca-menu__item" onClick={act(() => setRenaming(keyOf(r)))}><span className="ca-menu__grow">{t('batchRename.rename')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(() => copyImage(r.src))}><span className="ca-menu__grow">{t('common.copy')}</span></button>
-                <button type="button" className="ca-menu__item" onClick={act(async () => { await copyImage(r.src); removeRef(keyOf(r)) })}><span className="ca-menu__grow">{t('common.cut')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(() => copyImage(editor, r.src, nameOf(r)))}><span className="ca-menu__grow">{t('common.copy')}</span></button>
+                <button type="button" className="ca-menu__item" onClick={act(async () => { await copyImage(editor, r.src, nameOf(r)); removeRef(keyOf(r)) })}><span className="ca-menu__grow">{t('common.cut')}</span></button>
                 <button type="button" className="ca-menu__item" onClick={act(() => setRefs(editor, [...refsOf(editor), { ...r, key: uuid().slice(0, 8), name: t('referencePanel.copy', nameOf(r)), time: Date.now() }]))}><span className="ca-menu__grow">{t('common.duplicate')}</span></button>
                 <button type="button" className="ca-menu__item" onClick={act(() => downloadUrl(r.src, nameOf(r)))}><span className="ca-menu__grow">{t('common.export')}</span></button>
                 <div className="ca-menu__sep" />

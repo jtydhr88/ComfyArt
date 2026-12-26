@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { useValue, type Editor, type TLShapeId } from 'tldraw'
 
-import { agentModeAtom, directSettingsAtom, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type AgentMode, type DirectSettings, type RefShape } from '../agent'
+import { addMediaRefs, agentModeAtom, directSettingsAtom, DOC_ACCEPT, docsAtom, draftAtom, eachLine, eachRuns, extraRefsAtom, generateDirect, isRefShape, kitsAtom, refKindOf, sendToAgent, srcOf, uploadRefs, type AgentMode, type DirectSettings, type RefShape } from '../agent'
 import { EachButton, EachRole, useEach } from './EachToggle'
 import { RefFrameButton } from './RefFrameButton'
 import { placeAsset } from '../assets'
 import { botEnabledAtom, messagesAtom } from '../bot'
+import { pastedMedia } from '../canvasClipboard'
 import { imageUrl } from '../comfy'
 import { VIDEO_RATIOS } from '../genOptions'
 import { errorText } from '../jobs'
@@ -202,7 +203,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         value={draft}
         placeholder={t('composer.describeYourDesignNeedsFor')}
         onChange={(e) => draftAtom.set(e.target.value)}
-        onPaste={(e) => { const files = imageFiles(e.clipboardData); if (!files.length) return; e.preventDefault(); e.stopPropagation(); void uploadRefs(editor, files).catch(fail) }}
+        onPaste={(e) => { const media = pastedMedia(e.clipboardData); if (media.length) { e.preventDefault(); e.stopPropagation(); void addMediaRefs(editor, media).catch(fail); return } const files = imageFiles(e.clipboardData); if (!files.length) return; e.preventDefault(); e.stopPropagation(); void uploadRefs(editor, files).catch(fail) }}
         onKeyDown={(e) => {
           e.stopPropagation()
           if (isEnter(e) && !e.shiftKey && !slash && !mentions.length && !kitMentions.length) {

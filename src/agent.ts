@@ -1,10 +1,10 @@
-import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
+import { atom, createShapeId, type Editor, type TLAsset, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
 import { botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
 import { capRefs, clampDuration, createGenerator, generate, nearestRatio } from './generate'
 import { RATIOS, VIDEO_RATIOS } from './genOptions'
-import { uploadImage, viewUrl, type RefKind } from './comfy'
+import { isViewUrl, refFromUrl, uploadImage, viewUrl, type RefKind } from './comfy'
 import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
 import { ask, ocrLines, parseJson, transcribeFile } from './llm'
@@ -64,6 +64,28 @@ export async function uploadRefs(editor: Editor, files: File[]) {
       const m = await toMedia(ref, kind)
       const w = Math.min(m.w, REF_LONG)
       id = placeMedia(editor, m, f.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
+    }
+    extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
+  }
+}
+
+export async function addMediaRefs(editor: Editor, assets: TLAsset[]) {
+  for (const asset of assets) {
+    const src = asset.props.src
+    if (!src || (asset.type !== 'image' && asset.type !== 'video')) continue
+    let id = editor.getCurrentPageShapes().find((s) => isRefShape(s) && (srcOf(editor, s) === src || (s.type !== AUDIO && s.props.assetId === asset.id)))?.id
+    if (!id && src.startsWith('data:')) {
+      // Over HTTPS tldraw copies the files themselves.
+      const blob = await (await fetch(src)).blob()
+      await uploadRefs(editor, [new File([blob], asset.props.name, { type: blob.type })])
+      continue
+    }
+    if (!id) {
+      if (!isViewUrl(src)) continue
+      const m = await toMedia(refFromUrl(src), asset.type)
+      const center = editor.getViewportPageBounds().center
+      const w = Math.min(m.w, REF_LONG)
+      id = placeMedia(editor, m, asset.props.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
     }
     extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
   }

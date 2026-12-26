@@ -1,7 +1,9 @@
 import { Box, createShapeId, type Editor, type TLUiOverrides } from 'tldraw'
 
 import { imageUnder } from './actions'
+import { copySelection, pasteLast } from './canvasClipboard'
 import { openCanvasChat } from './canvasChat'
+import { hasClipboardApi } from './clipboard'
 import { createGenerator } from './generate'
 import { gestureKeys } from './gestures'
 import { bakeImage, quarterTurned } from './imageOps'
@@ -15,6 +17,7 @@ import { dockVideoAtom } from './ui/Dock'
 import { reportError } from './ui/ErrorToasts'
 import { arrange } from './ui/MultiToolbar'
 import { holdTypingForPrompt } from './ui/PromptEditor'
+import { t } from './i18n'
 import { shortcutsAtom } from './ui/Shortcuts'
 
 const KBD: Record<string, string> = {
@@ -80,6 +83,12 @@ export const overrides: TLUiOverrides = {
           for (const image of images) if (quarterTurned(editor, image)) void bakeImage(editor, image).catch((e) => reportError(errorText(e)))
         },
       }
+    }
+    if (!hasClipboardApi()) {
+      actions.copy = { ...actions.copy, onSelect: () => copySelection(editor) }
+      actions.cut = { ...actions.cut, onSelect: () => copySelection(editor, true) }
+      actions.paste = { ...actions.paste, onSelect: (source) => pasteLast(editor, source === 'context-menu') }
+      actions['copy-as-png'] = { ...actions['copy-as-png'], onSelect: () => void reportError(t('referencePanel.copyNeedsSecureContext')) }
     }
     actions['ca-tidy'] = {
       id: 'ca-tidy',
