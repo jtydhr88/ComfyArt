@@ -50,6 +50,7 @@ function wake() {
   if (!handlers.size || (!slept && socket && socket.readyState <= WebSocket.OPEN)) return
   const old = socket
   CLIENT_ID = uuid()
+  opened = true // the page may have announced itself with the old id before any socket opened
   connect()
   old?.close()
 }

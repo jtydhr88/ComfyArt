@@ -1,6 +1,6 @@
 import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadSnapshot, Tldraw, useValue, type Editor, type TLAssetStore, type TLComponents, type TLShape } from 'tldraw'
+import { atom, loadSnapshot, Tldraw, useValue, type Editor, type TLAssetStore, type TLComponents, type TLShape } from 'tldraw'
 import 'tldraw/tldraw.css'
 
 import { isViewUrl, maxUploadSize, thumbSize, thumbUrl, uploadImage, viewUrl } from './comfy'
@@ -181,10 +181,11 @@ export function App({ id }: { id: string }) {
     let stopChatFrames = () => { }
     let stopCommands = () => { }
     let stopAutosave = () => { }
-    let stopSession = () => { }
     const saved = savedSession(id)
     const handoff = hasHandoff()
     if (!handoff) restorePanel(saved)
+    const viewReady = atom('view ready', false)
+    const stopSession = trackSession(editor, id, saved, () => viewReady.get(), () => staleRef.current)
     const stopBot = startBot(id, () => staleRef.current, (chats) => (handoff || !resumeOnAtom.get() ? null : chatToResume(saved, chats)))
     Promise.all([loadProject(id), loadLibrary()])
       .then(([snap]) => {
@@ -204,7 +205,7 @@ export function App({ id }: { id: string }) {
         const content = editor.getCurrentPageBounds()
         if (!restoreView(editor, saved) && content) editor.zoomToBounds(content, { targetZoom: 1 })
         editor.clearHistory()
-        stopSession = trackSession(editor, id, saved)
+        viewReady.set(true)
         stopJobs = resumeJobs(editor, setError)
         stopMentions = trackMentions(editor)
         stopScheduler = startScheduler(editor, setError)

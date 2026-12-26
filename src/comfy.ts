@@ -9,7 +9,7 @@ export type PromptGraph = Record<string, { class_type: string; inputs: Record<st
 
 export interface ImageRef { filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number } }
 
-function comfyUser(): string | null {
+export function comfyUser(): string | null {
   return readLocal('Comfy.userId')
 }
 

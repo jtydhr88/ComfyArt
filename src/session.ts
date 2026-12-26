@@ -2,6 +2,7 @@ import { atom, react, type Editor, type TLPageId } from 'tldraw'
 
 import { draftAtom } from './agent'
 import { chatChosenAtom, chatIdAtom } from './bot'
+import { comfyUser } from './comfy'
 import { readLocal, writeLocal } from './localPrefs'
 import { parseSession, type Session } from './sessionStore'
 import { chatViewAtom } from './ui/AgentPanel'
@@ -9,7 +10,7 @@ import { chatViewAtom } from './ui/AgentPanel'
 const PREF = 'comfyart.resumeSession'
 const SAVE_DELAY = 500
 
-const keyOf = (project: string) => `comfyart.session.${project}`
+const keyOf = (project: string) => ['comfyart.session', comfyUser(), project].filter(Boolean).join('.')
 
 export const resumeOnAtom = atom('resume session', readLocal(PREF) !== '0')
 
@@ -37,21 +38,21 @@ export function restorePanel({ draft, view }: Session) {
   if (view) chatViewAtom.set(view)
 }
 
-/** Keeps the saved session of the project current until the returned function is called. */
-export function trackSession(editor: Editor, project: string, saved: Session): () => void {
+/** Keeps the saved session of the project current until the returned function is called. The saved page and camera stay until viewReady. */
+export function trackSession(editor: Editor, project: string, saved: Session, viewReady: () => boolean, isStale: () => boolean): () => void {
   let timer = 0
   let next: Session = saved
   const save = () => {
     if (!timer) return
     clearTimeout(timer)
     timer = 0
-    writeLocal(keyOf(project), JSON.stringify(next))
+    if (!isStale()) writeLocal(keyOf(project), JSON.stringify(next))
   }
   const stop = react('session', () => {
     if (!resumeOnAtom.get()) return
     const { x, y, z } = editor.getCamera()
     const chat = chatChosenAtom.get() ? chatIdAtom.get() : saved.chat
-    next = { ...(chat === undefined ? {} : { chat }), draft: draftAtom.get(), view: chatViewAtom.get() === 'closed' ? 'closed' : 'open', page: editor.getCurrentPageId(), camera: { x, y, z } }
+    next = { ...(chat === undefined ? {} : { chat }), draft: draftAtom.get(), view: chatViewAtom.get() === 'closed' ? 'closed' : 'open', ...(viewReady() ? { page: editor.getCurrentPageId(), camera: { x, y, z } } : { page: saved.page, camera: saved.camera }) }
     if (!timer) timer = window.setTimeout(save, SAVE_DELAY)
   })
   const onHide = () => { if (document.hidden) save() }

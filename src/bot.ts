@@ -179,6 +179,7 @@ function upsertChat(chat: BotChat) {
 }
 
 async function ensureChat(): Promise<BotChat> {
+  if (!chatChosenAtom.get()) await resuming
   chatChosenAtom.set(true)
   const current = currentChat()
   if (current) return current
@@ -323,6 +324,8 @@ export async function refreshBot() {
   else chatsAtom.set([])
 }
 
+let resuming: Promise<void> = Promise.resolve()
+
 async function resumeChat(pick: (chats: BotChat[]) => string | null) {
   await refreshBot()
   const id = chatChosenAtom.get() ? null : pick(chatsAtom.get())
@@ -333,7 +336,7 @@ async function resumeChat(pick: (chats: BotChat[]) => string | null) {
 
 export function startBot(projectId: string, isStale: () => boolean, pick: (chats: BotChat[]) => string | null) {
   project = projectId
-  void resumeChat(pick)
+  resuming = resumeChat(pick).catch(() => { })
   const stops = [
     onComfyEvent('comfyart-bot', (e: { event: string }) => {
       if (!isStale()) reducers[e.event]?.(e)
