@@ -51,7 +51,7 @@ export function trackSession(editor: Editor, project: string, saved: Session): (
     if (!resumeOnAtom.get()) return
     const { x, y, z } = editor.getCamera()
     const chat = chatChosenAtom.get() ? chatIdAtom.get() : saved.chat
-    next = { ...(chat === undefined ? {} : { chat }), draft: draftAtom.get(), view: chatViewAtom.get(), page: editor.getCurrentPageId(), camera: { x, y, z } }
+    next = { ...(chat === undefined ? {} : { chat }), draft: draftAtom.get(), view: chatViewAtom.get() === 'closed' ? 'closed' : 'open', page: editor.getCurrentPageId(), camera: { x, y, z } }
     if (!timer) timer = window.setTimeout(save, SAVE_DELAY)
   })
   const onHide = () => { if (document.hidden) save() }

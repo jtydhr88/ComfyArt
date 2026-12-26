@@ -1,9 +1,9 @@
 export interface Camera { x: number; y: number; z: number }
 
-/** What one browser remembers about one project. chat is null after "new chat" and missing when never set. */
-export interface Session { chat?: string | null; draft?: string; view?: 'open' | 'max' | 'closed'; page?: string; camera?: Camera }
+/** What one browser remembers about one project. A maximized chat reopens beside the canvas. chat is null after "new chat" and missing when never set. */
+export interface Session { chat?: string | null; draft?: string; view?: 'open' | 'closed'; page?: string; camera?: Camera }
 
-const VIEWS = ['open', 'max', 'closed']
+const VIEWS = ['open', 'closed']
 
 export function parseSession(raw: string | null): Session {
   let data: any
