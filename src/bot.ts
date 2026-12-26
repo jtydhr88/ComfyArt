@@ -105,6 +105,8 @@ export const botEnabledAtom = atom<boolean | null>('bot enabled', null)
 export const settingsAtom = atom<BotSettings>('bot settings', {})
 export const chatsAtom = atom<BotChat[]>('bot chats', [])
 export const chatIdAtom = atom<string | null>('bot chat id', null)
+/** Whether the open chat, or the lack of one, is settled rather than still waiting for the last one to reopen. */
+export const chatChosenAtom = atom('bot chat chosen', false)
 export const messagesAtom = atom<BotMessage[]>('bot messages', [])
 export const newProviderAtom = atom<string>('bot new provider', '')
 export const newRunModeAtom = atom<BotChat['run_mode']>('bot new run mode', 'auto')
@@ -155,7 +157,12 @@ export async function loadChats() {
   chatsAtom.set((await json<{ chats: BotChat[] }>(`/comfyart/bot/chats?project=${encodeURIComponent(project)}`)).chats)
 }
 
-export async function openChat(id: string | null) {
+export function openChat(id: string | null) {
+  chatChosenAtom.set(true)
+  return showChat(id)
+}
+
+async function showChat(id: string | null) {
   chatIdAtom.set(id)
   if (!id) return messagesAtom.set([])
   newRunModeAtom.set('auto')
@@ -172,6 +179,7 @@ function upsertChat(chat: BotChat) {
 }
 
 async function ensureChat(): Promise<BotChat> {
+  chatChosenAtom.set(true)
   const current = currentChat()
   if (current) return current
   const provider = newProviderAtom.get() || defaultProvider()
@@ -248,7 +256,7 @@ const reducers: Record<string, (e: any) => void> = {
   chat_updated: (e) => upsertChat(e.chat),
   chat_deleted: (e) => {
     chatsAtom.set(chatsAtom.get().filter((c) => c.id !== e.chat_id))
-    if (chatIdAtom.get() === e.chat_id) void openChat(null)
+    if (chatIdAtom.get() === e.chat_id) void showChat(null)
   },
   messages_logged: (e) => {
     if (chatIdAtom.get() === e.chat_id) messagesAtom.set([...messagesAtom.get(), ...e.messages])
@@ -282,7 +290,7 @@ const reducers: Record<string, (e: any) => void> = {
   turn_done: (e) => {
     const chat = chatsAtom.get().find((c) => c.id === e.chat_id)
     chatsAtom.set(chatsAtom.get().map((c) => (c.id === e.chat_id ? { ...c, busy: false, ...(e.title ? { title: e.title } : {}) } : c)))
-    if (chatIdAtom.get() === e.chat_id) void openChat(e.chat_id)
+    if (chatIdAtom.get() === e.chat_id) void showChat(e.chat_id)
     if (!chat || e.status === 'aborted') return
     const message = messagesAtom.get().find((m) => m.id === e.message_id)
     const text = message?.blocks.filter((b) => b.type === 'text').map((b) => b.text).join('').trim()
@@ -315,9 +323,17 @@ export async function refreshBot() {
   else chatsAtom.set([])
 }
 
-export function startBot(projectId: string, isStale: () => boolean) {
+async function resumeChat(pick: (chats: BotChat[]) => string | null) {
+  await refreshBot()
+  const id = chatChosenAtom.get() ? null : pick(chatsAtom.get())
+  if (!id) return
+  await showChat(id)
+  if (chatIdAtom.get() === id) chatChosenAtom.set(true)
+}
+
+export function startBot(projectId: string, isStale: () => boolean, pick: (chats: BotChat[]) => string | null) {
   project = projectId
-  void refreshBot()
+  void resumeChat(pick)
   const stops = [
     onComfyEvent('comfyart-bot', (e: { event: string }) => {
       if (!isStale()) reducers[e.event]?.(e)
@@ -325,7 +341,7 @@ export function startBot(projectId: string, isStale: () => boolean) {
     watchDirectTasks(),
     onReconnect(() => {
       if (isStale() || !botEnabledAtom.get()) return
-      void loadChats().then(() => openChat(chatIdAtom.get()))
+      void loadChats().then(() => showChat(chatIdAtom.get()))
     }),
   ]
   return () => stops.forEach((stop) => stop())

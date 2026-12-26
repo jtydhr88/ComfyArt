@@ -1067,6 +1067,7 @@
   "settings.freeMemoryDone": "已卸载本机模型并清理执行缓存",
   "settings.freeMemoryQueued": "当前任务完成后将卸载模型并清理缓存",
   "settings.settings": "设置",
+  "settings.resumeSession": "恢复上次会话",
   "settings.systemNotifications": "页面在后台时推送系统通知",
   "shortcuts.addToSelection": "加选",
   "shortcuts.arrowKeys": "方向键",

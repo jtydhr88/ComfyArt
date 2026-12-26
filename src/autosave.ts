@@ -47,7 +47,9 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
   const warn = (e: BeforeUnloadEvent) => {
     if (saveStateAtom.get().state !== 'saved' && canSave()) e.preventDefault()
   }
+  const onHide = () => { if (document.hidden && timer) void save() }
   window.addEventListener('beforeunload', warn)
+  document.addEventListener('visibilitychange', onHide)
   flushCurrent = save
   return {
     save,
@@ -55,6 +57,7 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
       stop()
       clearTimeout(timer)
       window.removeEventListener('beforeunload', warn)
+      document.removeEventListener('visibilitychange', onHide)
       flushCurrent = null
     },
   }

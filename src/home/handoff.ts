@@ -11,6 +11,11 @@ const KEYS = ['ask', 'mode', 'ref', 'skill', 'tool']
 const REF_LONG = 512
 const GAP = 20
 
+export function hasHandoff() {
+  const { searchParams } = new URL(location.href)
+  return ['ask', 'ref', 'skill'].some((k) => searchParams.has(k))
+}
+
 async function placeRefs(editor: Editor, srcs: string[]): Promise<TLImageShape[]> {
   const media = await Promise.all(srcs.map((src) => toMedia(refFromUrl(src), 'image')))
   const sizes = media.map((m) => Math.min(1, REF_LONG / Math.max(m.w, m.h)))

@@ -1067,6 +1067,7 @@
   "settings.freeMemoryDone": "Unloaded models and cleared the execution cache on this computer",
   "settings.freeMemoryQueued": "Models will be unloaded once the current task finishes",
   "settings.settings": "Settings",
+  "settings.resumeSession": "Resume last session",
   "settings.systemNotifications": "System notifications in background",
   "shortcuts.addToSelection": "Add to selection",
   "shortcuts.arrowKeys": "Arrow keys",

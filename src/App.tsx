@@ -17,7 +17,9 @@ import { loadActions } from './customActions'
 import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
 import { staleBuildAtom, watchStaleBuild } from './stale'
-import { takeHandoff } from './home/handoff'
+import { hasHandoff, takeHandoff } from './home/handoff'
+import { restorePanel, restoreView, resumeOnAtom, savedSession, trackSession } from './session'
+import { chatToResume } from './sessionStore'
 import { markDark, themeAtom } from './theme'
 import { registerGestures } from './gestures'
 import { GestureSelectTool } from './gestureSelect'
@@ -179,7 +181,11 @@ export function App({ id }: { id: string }) {
     let stopChatFrames = () => { }
     let stopCommands = () => { }
     let stopAutosave = () => { }
-    const stopBot = startBot(id, () => staleRef.current)
+    let stopSession = () => { }
+    const saved = savedSession(id)
+    const handoff = hasHandoff()
+    if (!handoff) restorePanel(saved)
+    const stopBot = startBot(id, () => staleRef.current, (chats) => (handoff || !resumeOnAtom.get() ? null : chatToResume(saved, chats)))
     Promise.all([loadProject(id), loadLibrary()])
       .then(([snap]) => {
         if (!alive) return
@@ -196,8 +202,9 @@ export function App({ id }: { id: string }) {
           if (/^Page \d+$/.test(page.name)) editor.renamePage(page.id, page.name.replace('Page', t('app.page')))
         }
         const content = editor.getCurrentPageBounds()
-        if (content) editor.zoomToBounds(content, { targetZoom: 1 })
+        if (!restoreView(editor, saved) && content) editor.zoomToBounds(content, { targetZoom: 1 })
         editor.clearHistory()
+        stopSession = trackSession(editor, id, saved)
         stopJobs = resumeJobs(editor, setError)
         stopMentions = trackMentions(editor)
         stopScheduler = startScheduler(editor, setError)
@@ -232,6 +239,7 @@ export function App({ id }: { id: string }) {
       stopBot()
       channel.close()
       stopAutosave()
+      stopSession()
     }
   }, [editor, id])
 

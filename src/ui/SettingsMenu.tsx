@@ -8,6 +8,7 @@ import { lang, setLang, t, type Lang } from '../i18n'
 import { errorText } from '../jobs'
 import { instancesAtom, instanceStatusAtom, loadInstances, targetOptions } from '../instances'
 import { pushEnabled, setPush } from '../notices'
+import { resumeOnAtom, setResumeOn } from '../session'
 import { saveTheme, setTheme, themeAtom, THEMES } from '../theme'
 import { dockAtom, setDock } from './chatDock'
 import { reportError, reportSuccess } from './ErrorToasts'
@@ -33,6 +34,7 @@ export function SettingsMenu({ editor, trigger }: { editor?: Editor; trigger: (p
   const theme = useValue(themeAtom)
   const dock = useValue(dockAtom)
   const gestures = useValue(gesturesOnAtom)
+  const resume = useValue(resumeOnAtom)
   const [manage, setManage] = useState(false)
   const settings = useValue(settingsAtom)
   const instances = useValue(instancesAtom)
@@ -78,6 +80,10 @@ export function SettingsMenu({ editor, trigger }: { editor?: Editor; trigger: (p
               <label className="ca-menu__item">
                 <span className="ca-icon">{Icons.hand}</span><span className="ca-menu__grow">{t('settings.comfyGestures')}</span>
                 <input type="checkbox" checked={gestures} onChange={(e) => setGesturesOn(e.target.checked)} />
+              </label>
+              <label className="ca-menu__item">
+                <span className="ca-icon">{Icons.restore}</span><span className="ca-menu__grow">{t('settings.resumeSession')}</span>
+                <input type="checkbox" checked={resume} onChange={(e) => setResumeOn(e.target.checked)} />
               </label>
               <label className="ca-menu__item">
                 <span className="ca-icon">{Icons.bell}</span><span className="ca-menu__grow">{t('settings.systemNotifications')}</span>
