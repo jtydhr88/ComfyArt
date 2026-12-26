@@ -1,7 +1,7 @@
 import { atom, useValue, type Editor, type TLShapeId } from 'tldraw'
 
 import { genInfoOf, regenerate, remix } from '../generate'
-import { mediaAsset } from '../jobs'
+import { errorText, mediaAsset } from '../jobs'
 import { loraLabel, type LoraPick } from '../loras'
 import { isVideo, modelOf } from '../models'
 import { t } from '../i18n'
@@ -44,7 +44,7 @@ export function InfoDialog({ editor, onError }: { editor: Editor; onError: (msg:
         {rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="ca-keys__row"><span>{k}</span><span className="ca-menu__key">{v}</span></div>)}
         {info?.prompt && (
           <div className="ca-panel__foot">
-            <button type="button" className="ca-panel__secondary" onClick={() => void copyText(info.prompt!)}>{t('imageToolbar.copyPrompt')}</button>
+            <button type="button" className="ca-panel__secondary" onClick={() => void copyText(info.prompt!).catch((e) => onError(errorText(e)))}>{t('imageToolbar.copyPrompt')}</button>
             <button type="button" className="ca-panel__secondary" onClick={() => { close(); remix(editor, shape) }}>{t('imageToolbar.remix')}</button>
             <button type="button" className="ca-panel__primary" onClick={() => { close(); void regenerate(editor, shape, onError) }}>{t('common.regenerate')}</button>
           </div>

@@ -235,7 +235,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
     ...imageActions.map((def): Tool => ({ id: `${ACTION_TOOL}${def.id}`, icon: Icons.bolt, label: def.name, run: () => openAction(editor, def, shape, onError) })),
     { id: 'regenerate', icon: Icons.replace, label: t('common.regenerate'), run: () => void regenerate(editor, shape, onError), when: !!genInfo?.prompt },
     { id: 'remix', icon: Icons.genImage, label: t('imageToolbar.remix'), run: () => remix(editor, shape), when: !!genInfo?.prompt },
-    { id: 'copyPrompt', icon: Icons.skill, label: t('imageToolbar.copyPrompt'), run: () => void copyText(genInfo!.prompt!), when: !!genInfo?.prompt },
+    { id: 'copyPrompt', icon: Icons.skill, label: t('imageToolbar.copyPrompt'), run: () => void copyText(genInfo!.prompt!).catch((e) => onError(errorText(e))), when: !!genInfo?.prompt },
     { id: 'info', icon: Icons.files, label: t('imageToolbar.generationInfo'), run: () => infoAtom.set(shape.id) },
     { id: 'preview', icon: Icons.preview, label: t('canvasMenu.viewLarger'), run: () => lightboxAtom.set(shape.id) },
     { id: 'export', icon: Icons.export, label: t('canvasMenu.export'), run: () => exportAtom.set([shape.id]) },
