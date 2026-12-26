@@ -89,6 +89,7 @@ export interface MediaRef { file: string; kind: RefKind }
 
 const MAX_VIDEO_REF_KINDS: Record<RefKind, number> = { image: 9, video: 3, audio: 3 }
 export function videoRefSlots(workflow: string): Record<RefKind, number> {
+  if (workflow === MOTION) return { image: Infinity, video: Infinity, audio: Infinity }
   const custom = customOf(workflow)
   return custom?.action === 'refVideo' ? refVideoSlots(custom.file) : MAX_VIDEO_REF_KINDS
 }

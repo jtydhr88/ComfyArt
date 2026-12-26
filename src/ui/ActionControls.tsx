@@ -1,6 +1,8 @@
 import { useEffect, useState, type KeyboardEvent } from 'react'
 
-import type { ActionUi, CheckboxProps, IconButtonProps, NumberFieldProps, SelectProps, SliderProps, TextFieldProps, ToggleProps } from '../actionkit/ParamsForm'
+import type { ActionUi, CheckboxProps, ColorProps, IconButtonProps, NumberFieldProps, SelectProps, SliderProps, TextFieldProps, ToggleProps } from '../actionkit/ParamsForm'
+import { typed } from '../numberLimits'
+import { ColorPicker } from './ColorPicker'
 import { Icons } from './icons'
 
 const keep = (e: KeyboardEvent) => e.stopPropagation()
@@ -11,14 +13,17 @@ function Slider({ label, value, min, max, step, onChange }: SliderProps) {
 
 function NumberField({ label, value, min, max, step, integer, onChange }: NumberFieldProps) {
   const [text, setText] = useState(value === null ? '' : String(value))
-  useEffect(() => setText(value === null ? '' : String(value)), [value])
+  const limits = { min, max, integer }
+  const reset = () => setText(value === null ? '' : String(value))
+  useEffect(() => {
+    if (typed(text, limits).value !== value) reset()
+  }, [value])
   const commit = (raw: string) => {
-    setText(raw)
-    if (!raw.trim()) return onChange(null)
-    const n = Number(raw)
-    if (Number.isFinite(n)) onChange(integer ? Math.round(n) : n)
+    const next = typed(raw, limits)
+    setText(next.text)
+    if (next.value !== undefined) onChange(next.value)
   }
-  return <input className="ca-panel__input ca-action__number" type="number" aria-label={label} min={min} max={max} step={step} value={text} onChange={(e) => commit(e.target.value)} onKeyDown={keep} />
+  return <input className="ca-panel__input ca-action__number" type="number" aria-label={label} min={min} max={max} step={step} value={text} onChange={(e) => commit(e.target.value)} onBlur={reset} onKeyDown={keep} />
 }
 
 function Toggle({ label, checked, onChange }: ToggleProps) {
@@ -48,6 +53,15 @@ function TextArea({ label, value, placeholder, onChange }: TextFieldProps) {
   return <textarea className="ca-panel__prompt ca-panel__prompt--boxed" aria-label={label} placeholder={placeholder ?? label} value={value} onChange={(e) => onChange(e.target.value)} onKeyDown={keep} />
 }
 
+function Color({ label, value, onChange }: ColorProps) {
+  return (
+    <>
+      <ColorPicker value={value} title={label} onChange={onChange} alpha />
+      <span className="ca-panel__val">{value}</span>
+    </>
+  )
+}
+
 function Checkbox(props: CheckboxProps) {
   return <Toggle {...props} />
 }
@@ -62,4 +76,4 @@ function IconButton({ icon, label, active, disabled, onClick }: IconButtonProps)
   )
 }
 
-export const ACTION_UI: ActionUi = { Slider, NumberField, Toggle, Select, TextField, TextArea, Checkbox, IconButton }
+export const ACTION_UI: ActionUi = { Slider, NumberField, Toggle, Select, TextField, TextArea, Color, Checkbox, IconButton }

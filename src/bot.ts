@@ -1,10 +1,14 @@
-import { atom, react } from 'tldraw'
+import { atom, react, type TLShape } from 'tldraw'
 
+import { chatToOpen } from './chatView'
 import { api, setCloud, setTarget } from './comfy'
 import { resultsAtom } from './jobs'
+import { readLocal, writeLocal } from './localPrefs'
 import { notify } from './notices'
+import { toolAskOf, toolAskTitle } from './toolAsk'
+import { isRefused, markProgress, toolName } from './toolSteps'
 import { onComfyEvent, onReconnect } from './ws'
-import { t } from './i18n'
+import { lang, t } from './i18n'
 
 export interface AskOption { id: string; label: string; description?: string }
 export interface BotBlock {
@@ -15,6 +19,7 @@ export interface BotBlock {
   id?: string
   status?: string
   duration_ms?: number
+  progress?: string
   url?: string
   shape?: string
   level?: string
@@ -49,10 +54,12 @@ export const TOOL_LABELS: Record<string, string> = {
   get_canvas: t('bot.viewCanvas'),
   view_canvas: t('bot.lookAtCanvas'),
   view_video: t('bot.watchVideo'),
+  transcribe_audio: t('bot.transcribeAudio'),
   list_models: t('bot.viewModels'),
   brand_kits: t('bot.viewBrandKit'),
   generate_image: t('bot.generateImage'),
   generate_video: t('bot.generateVideo'),
+  make_film: t('motion.title'),
   edit_image: t('bot.editImage'),
   animate_image: t('common.animateImage'),
   upscale_image: t('common.upscale'),
@@ -96,9 +103,10 @@ export const TOOL_LABELS: Record<string, string> = {
   update_plan: t('bot.plan'),
 }
 
-export const toolName = (name = '') => name.replace(/^mcp__\w+__/, '')
-export const toolLabel = (name?: string) => TOOL_LABELS[toolName(name)] ?? toolName(name)
-export const askTitle = (b: BotBlock) => (b.kind === 'run_approval' && b.action ? `${toolLabel(b.action)}${b.target ? `${t('chatMessage.colon')}${b.target}` : ''}` : b.prompt)
+const toolTitlesAtom = atom<Record<string, string>>('tool titles', {})
+export const toolLabel = (name?: string) => TOOL_LABELS[toolName(name)] ?? toolTitlesAtom.get()[toolName(name)] ?? toolName(name)
+export const refused = (use: BotBlock, result?: BotBlock) => isRefused(use, result, toolLabel(use.name))
+export const askTitle = (b: BotBlock) => (toolAskOf(b) ? toolAskTitle(toolAskOf(b)!) : b.kind === 'run_approval' && b.action ? `${toolLabel(b.action)}${b.target ? `${t('chatMessage.colon')}${b.target}` : ''}` : b.prompt)
 
 export const providersAtom = atom<ProviderInfo[]>('bot providers', [])
 export const botEnabledAtom = atom<boolean | null>('bot enabled', null)
@@ -155,8 +163,15 @@ export async function loadChats() {
   chatsAtom.set((await json<{ chats: BotChat[] }>(`/comfyart/bot/chats?project=${encodeURIComponent(project)}`)).chats)
 }
 
-export async function openChat(id: string | null) {
+const leftKey = () => `comfyart.chat.${project}`
+
+function showChat(id: string | null) {
   chatIdAtom.set(id)
+  writeLocal(leftKey(), id ?? '')
+}
+
+export async function openChat(id: string | null) {
+  showChat(id)
   if (!id) return messagesAtom.set([])
   newRunModeAtom.set('auto')
   const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${id}`)
@@ -175,20 +190,19 @@ async function ensureChat(): Promise<BotChat> {
   const current = currentChat()
   if (current) return current
   const provider = newProviderAtom.get() || defaultProvider()
-  if (!provider) throw new Error(t('bot.noAgentAvailableConfigureOne'))
   const { chat } = await json<{ chat: BotChat }>('/comfyart/bot/chats', send({ project, provider, run_mode: newRunModeAtom.get() }))
   newRunModeAtom.set('auto')
   upsertChat(chat)
-  chatIdAtom.set(chat.id)
+  showChat(chat.id)
   messagesAtom.set([])
   return chat
 }
 
-export interface SendInput { text: string; refs: { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio'; transcript?: string }[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; memory?: string; context?: string }
+export interface SendInput { text: string; refs: { id: string; src: string; name: string; kind: 'image' | 'video' | 'audio' }[]; docs: { src: string; name: string }[]; kits: { name: string; description: string; images: string[] }[]; skill?: string; memory?: string; context?: string }
 
-export async function sendMessage(input: SendInput) {
+export async function sendMessage(input: SendInput): Promise<BotMessage> {
   const chat = await ensureChat()
-  await json(`/comfyart/bot/chats/${chat.id}/send`, send(input))
+  return (await json<{ user_message: BotMessage }>(`/comfyart/bot/chats/${chat.id}/send`, send(input))).user_message
 }
 
 export async function logDirect(text: string, blocks: BotBlock[]) {
@@ -196,9 +210,16 @@ export async function logDirect(text: string, blocks: BotBlock[]) {
   await json(`/comfyart/bot/chats/${chat.id}/log`, send({ text, blocks }))
 }
 
+export const stopChat = (id: string) => json(`/comfyart/bot/chats/${id}/stop`, { method: 'POST' })
+
 export async function stopTurn() {
   const chat = currentChat()
-  if (chat?.busy) await json(`/comfyart/bot/chats/${chat.id}/stop`, { method: 'POST' })
+  if (chat?.busy) await stopChat(chat.id)
+}
+
+export function askedChat(shape: TLShape): string | null {
+  const chat = (shape.meta.asked as { chat: string } | null | undefined)?.chat
+  return chat && chatsAtom.get().some((c) => c.id === chat && c.busy) ? chat : null
 }
 
 export async function answerAsk(askId: string, selected: string[], other: string) {
@@ -221,7 +242,7 @@ export async function branchFrom(messageId: string) {
   if (!chat) return
   const { chat: branch, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${chat.id}/branch`, send({ message_id: messageId }))
   upsertChat(branch)
-  chatIdAtom.set(branch.id)
+  showChat(branch.id)
   messagesAtom.set(messages)
 }
 
@@ -238,7 +259,7 @@ export function outputsOf(blocks: BotBlock[]): string[] {
   const urls: string[] = []
   for (const b of blocks) {
     if (b.type === 'task') urls.push(...(b.srcs ?? []))
-    if (b.type === 'tool_result' && toolName(b.name) === 'wait_generation') urls.push(...(b.text?.match(/\/api\/view\?[^"\s\\]*type=\w+/g) ?? []))
+    if (b.type === 'tool_result' && ['wait_generation', 'c2v_deliver'].includes(toolName(b.name))) urls.push(...(b.text?.match(/\/api\/view\?[^"\s\\]*type=\w+/g) ?? []))
   }
   return [...new Set(urls)]
 }
@@ -271,6 +292,7 @@ const reducers: Record<string, (e: any) => void> = {
     return last?.type === 'thinking' ? { ...m, blocks: [...m.blocks.slice(0, -1), { ...last, text: (last.text ?? '') + e.text }] } : appendBlock(m, { type: 'thinking', text: e.text })
   }),
   turn_tool_use: (e) => patchMessages(e.chat_id, e.message_id, (m) => appendBlock(m, { type: 'tool_use', name: e.name, input: e.input, id: e.id })),
+  turn_tool_progress: (e) => patchMessages(e.chat_id, e.message_id, (m) => ({ ...m, blocks: markProgress(m.blocks, e.name, e.input, e.text) })),
   turn_tool_result: (e) => patchMessages(e.chat_id, e.message_id, (m) => appendBlock(m, { type: 'tool_result', name: e.name, text: e.text, status: e.status, id: e.id, duration_ms: e.duration_ms })),
   turn_ask: (e) => {
     patchMessages(e.chat_id, e.message_id, (m) => appendBlock(m, { type: 'ask', status: 'pending', ...e }))
@@ -309,10 +331,25 @@ function watchDirectTasks() {
   })
 }
 
-export async function refreshBot() {
+let loading: Promise<unknown> | null = null
+
+export function refreshBot() {
+  const load = loadBot().finally(() => { if (loading === load) loading = null })
+  loading = load
+  return load
+}
+
+export async function agentReady() {
+  await (loading ?? (botEnabledAtom.get() === null ? refreshBot() : null))
+  if (!botEnabledAtom.get() || !(currentChat() || newProviderAtom.get() || providersAtom.get().some((p) => p.available))) throw new Error(t('bot.noAgentAvailableConfigureOne'))
+}
+
+async function loadBot() {
   await Promise.all([loadProviders(), loadSettings()])
-  if (botEnabledAtom.get()) await loadChats()
-  else chatsAtom.set([])
+  if (!botEnabledAtom.get()) return chatsAtom.set([])
+  await Promise.all([loadChats(), json<Record<string, string>>(`/comfyart/bot/tool_titles?locale=${lang}`).then((titles) => toolTitlesAtom.set(titles))])
+  const last = chatToOpen(chatsAtom.get(), readLocal(leftKey()))
+  if (last && !chatIdAtom.get()) await openChat(last)
 }
 
 export function startBot(projectId: string, isStale: () => boolean) {

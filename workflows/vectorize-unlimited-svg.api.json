@@ -14,7 +14,8 @@
       "model_name": "unlimited_svg.safetensors"
     },
     "_meta": {
-      "title": "Load Unlimited SVG Model"
+      "title": "Load Unlimited SVG Model",
+      "pack": "ComfyUI-UnlimitedSVG"
     }
   },
   "3": {
@@ -37,7 +38,8 @@
       "seed": 0
     },
     "_meta": {
-      "title": "@svg"
+      "title": "@svg",
+      "pack": "ComfyUI-UnlimitedSVG"
     }
   },
   "4": {

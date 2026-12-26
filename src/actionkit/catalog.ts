@@ -19,7 +19,7 @@ const DATA_KIND: Record<string, OutputKind> = {
 }
 
 const FRAME_ENCODERS = new Set(['SaveWEBM', 'VHS_VideoCombine'])
-const PARAM_TYPES: readonly ParamType[] = ['INT', 'FLOAT', 'BOOLEAN', 'STRING', 'COMBO']
+const PARAM_TYPES: readonly ParamType[] = ['INT', 'FLOAT', 'BOOLEAN', 'STRING', 'COMBO', 'COLOR']
 const AUTOGROW = 'COMFY_AUTOGROW_V3'
 const DYNAMIC_COMBO = 'COMFY_DYNAMICCOMBO_V3'
 
@@ -84,6 +84,7 @@ export function classifyWidget(spec: InputSpec): InputKind | null {
     case 'INT':
     case 'FLOAT':
     case 'BOOLEAN':
+    case 'COLOR':
     case 'COMBO': return 'param'
     default: return null
   }

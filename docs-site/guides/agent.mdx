@@ -23,10 +23,20 @@ An empty chat offers three quick starts: **Upload a reference**, **Start from a 
 **Upload file** (the + menu), drag and drop, and paste accept:
 
 - **Images and videos**: placed on the canvas and attached. A video is shown to the agent as four frames spread across it; the agent can call `view_video` to look at more frames or one stretch closely.
-- **Audio**: placed on the canvas as an audio element. Speech in it is transcribed with the local speech model before sending, and the agent can use the clip as a voice, lip-sync or reference audio.
+- **Audio**: placed on the canvas as an audio element. The agent can call `transcribe_audio` to write down the words in it with the local speech model, and can use the clip as a voice, lip-sync or reference audio.
 - **Documents** (PDF, DOCX, Markdown, TXT): shown as file chips; their text goes to the agent, and for a PDF the first pages are attached as images too. PDFs imported onto the canvas keep each page's text, so the agent can read it with `get_canvas`.
 
 While it works, the Agent can post a plan as a checklist and ticks items off. Its tool calls fold into one line ("Ran 17 steps") that you can expand to see each step and how long it took. When the agent returns readable reasoning (for example a local model that sends `reasoning_content` or `<think>` text), it appears as a folded **Thought** line you can expand. Claude Code only returns encrypted thinking, so nothing is shown for it.
+
+## Films made with code
+
+With [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video) installed, the Agent also makes motion graphics and other films from code, as video cards on the canvas that stay editable. It uses Code2Video when your request fits one of these:
+
+- It says "code", "Code2Video" or "c2v", in any language: "make a 10 second opener with code".
+- It needs what a video generation model cannot give: exact words, numbers and layout, charts from your data, motion on the beat of a track or on spoken words, motion graphics and animated titles over your own footage, or a film whose texts, colors and numbers you change later and render again.
+- It asks for an effect that comes with Code2Video, such as type that animates letter by letter or shapes that melt into one another.
+
+Other requests, such as "a video of a cat on the beach", may go to a video generation model. Add "with Code2Video" to choose it yourself.
 
 ## Settings
 

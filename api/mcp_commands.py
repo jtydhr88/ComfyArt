@@ -19,6 +19,11 @@ def _open_pages() -> dict[str, str]:
     return _pages
 
 
+def is_open(project: str) -> bool:
+    pages = _open_pages().values()
+    return project in pages if project else bool(pages)
+
+
 def _target(project: str) -> tuple[str, str]:
     pages = _open_pages()
     if project:

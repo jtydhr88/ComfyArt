@@ -1,5 +1,6 @@
 import { isLink, isRequiredInput } from './catalog'
 import { isMediaKind } from './io'
+import { writeInput } from './jsonInput'
 import type { ActionDef, ActionValues, ObjectInfo, OutputKind, PromptGraph } from './types'
 import { coerce, isRandom, randomSeed, valueFor } from './values'
 
@@ -53,7 +54,7 @@ function keepReachable(graph: PromptGraph, roots: string[]): void {
   for (const id of Object.keys(graph)) if (!keep.has(id)) delete graph[id]
 }
 
-export function buildPrompt(def: Pick<ActionDef, 'io' | 'workflow'>, values: ActionValues, options: BuildOptions = {}): BuildResult {
+export function buildPrompt(def: Pick<ActionDef, 'io' | 'workflow' | 'keepSeeds'>, values: ActionValues, options: BuildOptions = {}): BuildResult {
   const graph: PromptGraph = JSON.parse(JSON.stringify(def.workflow))
   const random = options.random ?? Math.random
   const missing: string[] = []
@@ -63,9 +64,9 @@ export function buildPrompt(def: Pick<ActionDef, 'io' | 'workflow'>, values: Act
     const node = graph[it.node]
     if (!node) continue
     if (isMediaKind(it.kind)) {
-      const v = coerce(it, values[it.key])
+      const v = coerce(it, values[it.key]) ?? coerce(it, it.default)
       if (v !== undefined) {
-        node.inputs[it.input] = v
+        writeInput(node.inputs, it.input, v)
         filled.add(it.node)
       } else if (it.required) missing.push(it.label)
       else empty.add(it.node)
@@ -77,10 +78,10 @@ export function buildPrompt(def: Pick<ActionDef, 'io' | 'workflow'>, values: Act
     }
     const v = coerce(it, valueFor(it, values))
     if (it.required && (v === undefined || v === '')) missing.push(it.label)
-    else if (v !== undefined) node.inputs[it.input] = v
+    else if (v !== undefined) writeInput(node.inputs, it.input, v)
   }
   const exposed = new Set(def.io.inputs.map((it) => slotId(it.node, it.input)))
-  for (const [id, node] of Object.entries(graph)) {
+  for (const [id, node] of def.keepSeeds ? [] : Object.entries(graph)) {
     for (const k of SEED_INPUTS) if (typeof node.inputs[k] === 'number' && !exposed.has(slotId(id, k))) node.inputs[k] = randomSeed(random)
   }
   const outputIds = def.io.outputs.map((o) => o.node).filter((id) => graph[id])

@@ -3,11 +3,14 @@ import { Box, createShapeId, type Editor, type TLFrameShape, type TLShape, type 
 import { settingsAtom } from './bot'
 import { placeInChatFrame } from './chatFrame'
 import { placeHtml } from './embeds'
+import { describeFilm } from './filmPlace'
+import { follow } from './follow'
 import { genInfoOf } from './generate'
 import { isViewUrl, refFromUrl } from './comfy'
-import { type ErrorSink, fileSrc, GAP, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
+import { type ErrorSink, fileSrc, freeSpot, jobOf, mediaAsset, placeMedia, toMedia } from './jobs'
 import { describeItem, itemImages, libraryAtom, linkedKit } from './library'
 import { correct, forget, memoryAtom, remember } from './memory'
+import { GAP } from './placement'
 import { buildSlides } from './slides'
 import { exportImage } from './shapes/ArtboardShape'
 import { COMMENT } from './shapes/CommentShape'
@@ -23,12 +26,12 @@ import { uuid } from './id'
 export type Args = Record<string, any>
 export type Handler = (editor: Editor, args: Args, onError: ErrorSink, chat: string) => unknown
 
-export const UNLISTED_IMAGE = 'only image urls given by get_canvas, brand_kits or skill can be used'
+export const UNLISTED_IMAGE = 'only images given by get_canvas, brand_kits, skill or a tool that lists files can be used'
 
-export async function agentViews(editor: Editor) {
+export async function agentViews(editor: Editor, args: Args) {
   const pages = editor.getPages().flatMap((p) => [...editor.getPageShapeIds(p.id)].flatMap((id) => fileSrc(editor, editor.getShape(id)) ?? []))
   const skills = (await loadSkills()).flatMap((s) => Object.values(s.images ?? {}))
-  return new Set([...viewSources(editor), ...[...pages, ...skills].map((src) => viewHref(src, location.href)).filter(Boolean)])
+  return new Set([...viewSources(editor), ...[...pages, ...skills, ...(args.given ?? [])].map((src) => viewHref(src, location.href)).filter(Boolean)])
 }
 
 const MAX_SHAPES = 300
@@ -61,6 +64,7 @@ function describe(editor: Editor, shape: TLShape) {
     ...(parent?.type === 'frame' ? { frame: parent.id } : {}),
     ...(media?.props.src ? { url: media.props.src, pixels: `${media.props.w}x${media.props.h}` } : fileSrc(editor, shape) ? { url: fileSrc(editor, shape) } : {}),
     ...(gen?.prompt ? { prompt: gen.prompt.slice(0, 300) } : {}),
+    ...describeFilm(shape),
     ...(shape.type === GENERATOR ? { prompt: (shape as GeneratorShape).props.prompt.slice(0, 300) } : {}),
     ...(typeof shape.meta.pageText === 'string' ? { page_text: shape.meta.pageText.slice(0, PAGE_TEXT_CAP) } : {}),
   }
@@ -176,24 +180,25 @@ export const LAYOUT_HANDLERS: Record<string, Handler> = {
   },
   add_image: async (editor, args, _onError, chat) => {
     const url = String(args.url ?? '')
-    if (!isViewUrl(url) || !isListedView(url, await agentViews(editor), location.href)) throw new Error(UNLISTED_IMAGE)
+    if (!isViewUrl(url) || !isListedView(url, await agentViews(editor, args), location.href)) throw new Error(UNLISTED_IMAGE)
     const frame = args.frame ? shapeOf(editor, args.frame) : null
     if (frame && frame.type !== 'frame') throw new Error(`${frame.id} is not a frame`)
     const m = await toMedia(refFromUrl(url), 'image')
     const w = Number(args.width) || m.w
-    const center = editor.getViewportPageBounds().center
-    const x = Number(args.x ?? (frame ? GAP : center.x - w / 2))
-    const y = Number(args.y ?? (frame ? GAP : center.y - (w * m.h) / m.w / 2))
+    const [fx, fy] = frame ? [GAP, GAP] : freeSpot(editor, w, (w * m.h) / m.w)
+    const x = Number(args.x ?? fx)
+    const y = Number(args.y ?? fy)
     const id = placeMedia(editor, m, String(args.name ?? m.ref.filename), x, y, w, frame?.id)
     if (chat && !frame && args.x == null && args.y == null) placeInChatFrame(editor, id, chat)
+    else follow(editor, [id], true)
     return { id }
   },
   create_frame: (editor, args) => {
     const id = createShapeId()
     const w = Number(args.width) || 1080
     const h = Number(args.height) || 1080
-    const center = editor.getViewportPageBounds().center
-    editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? center.x - w / 2), y: Number(args.y ?? center.y - h / 2), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
+    const [x, y] = freeSpot(editor, w, h)
+    editor.createShape<TLFrameShape>({ id, type: 'frame', x: Number(args.x ?? x), y: Number(args.y ?? y), props: { w, h, name: String(args.name ?? t('common.artboard')) } })
     if (Array.isArray(args.children) && args.children.length) editor.reparentShapes(args.children.map((c: string) => shapeOf(editor, c).id), id)
     return { id }
   },

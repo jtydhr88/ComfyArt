@@ -1,6 +1,7 @@
 from ..mcp_commands import submit_command
 from ._context import BOT_CHAT_ID, PROJECT
 from .bot_tools import maybe_ask_run_approval
+from .given import with_given
 
 WAIT_MAX_S = 170
 SLOW_S = 90.0
@@ -26,7 +27,7 @@ def _relay(action: str, *, timeout: float = 20.0, approval: bool = False):
             blocked = await maybe_ask_run_approval(action, label)
             if blocked is not None:
                 return blocked
-        result = await submit_command(action, args, PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
+        result = await submit_command(action, with_given(args), PROJECT.get(), timeout, chat=BOT_CHAT_ID.get())
         image = result.pop("png", None)
         if image:
             result["_images"] = [{"data": image, "mime": "image/png"}]
@@ -36,7 +37,11 @@ def _relay(action: str, *, timeout: float = 20.0, approval: bool = False):
 
 async def _wait_generation(args: dict) -> dict:
     timeout = max(1, min(int(args.get("timeout_s") or WAIT_MAX_S), WAIT_MAX_S))
-    return await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15)
+    return await submit_command("wait_generation", {**args, "timeout_s": timeout}, PROJECT.get(), timeout + 15, chat=BOT_CHAT_ID.get())
+
+
+async def _transcribe_audio(args: dict) -> dict:
+    return await submit_command("transcribe_audio", {**with_given(args), "timeout_s": WAIT_MAX_S}, PROJECT.get(), WAIT_MAX_S + 15, chat=BOT_CHAT_ID.get())
 
 
 def _tool(description: str, properties: dict, required: list[str] = (), **relay) -> dict:
@@ -63,8 +68,8 @@ SPECS: dict[str, dict] = {
     "generate_image": _tool(
         "Start generating images on the canvas. Returns ids at once; call wait_generation with them. "
         "prompt: detailed English description (put exact text to render in quotes). ratio like 1:1, "
-        "3:4, 16:9. count 1-4. refs: image shape ids or image URLs the result must follow (subject, "
-        "product, style). ref_modes: one mode per ref, same order, saying how to use it: content, style, "
+        "3:4, 16:9. count 1-4. refs: image shape ids, image URLs or picture files named by a film tool (output:folder/name.png) that the "
+        "result must follow (subject, product, style). ref_modes: one mode per ref, same order, saying how to use it: content, style, "
         "composition, or a structure guide canny, lineart, depth, normal, pose, mlsd, scribble, softedge, seg, "
         "tile (structure guides also work on models with control instead of refs, e.g. Qwen Image 2512). "
         "base: an image shape id to transform (image-to-image) with base_strength 0-100 (higher changes more).",
@@ -249,7 +254,8 @@ SPECS: dict[str, dict] = {
         ["kind"]),
     "add_image": _tool(
         "Put an existing image file on the canvas as an image shape: a brand kit logo from brand_kits, "
-        "an image url from get_canvas (any page) or a skill image from skill. url is an /api/view URL. width in canvas units "
+        "an image url from get_canvas (any page), a skill image from skill, or a picture file that a film tool "
+        "named. url is an /api/view URL, or the file as the film tool named it (output:folder/name.png). width in canvas units "
         "(default: the image's pixel width; height follows the image). x/y are page coordinates, or "
         "relative to frame when frame is given.",
         {"url": {"type": "string"}, "name": {"type": "string"}, "x": _POINT, "y": _POINT, "width": _POINT,
@@ -288,6 +294,11 @@ SPECS: dict[str, dict] = {
         {"action": {"type": "string", "enum": ["list", "read", "save"]}, "name": {"type": "string"},
          "path": {"type": "string"}, "instructions": {"type": "string"}},
         ["action"]),
+    "make_film": _tool(
+        "Films made with code (motion graphics, titles, lower thirds, charts, captions, moving text, and new versions "
+        "of videos that get_canvas marks with film) come from a ComfyUI node pack that this ComfyUI lacks. When the user "
+        "asks for one, or for code, Code2Video or c2v, call this once: it names the missing pack on the page and "
+        "returns the same message. Tell the user that message and stop there; the film is made after they install the pack.", {}),
     "custom_workflow": _tool(
         "Connect the user's own ComfyUI workflow to a ComfyArt feature (image generation, edit, inpaint, "
         "upscale, video, music, speech, sfx...). action rules: how to mark the nodes, read it first. list: each feature's "
@@ -330,6 +341,15 @@ TOOLS: dict[str, dict] = {
     name: {"description": spec["description"], "inputSchema": spec["inputSchema"],
            "handler": _relay(name, **spec["relay"])}
     for name, spec in SPECS.items()
+}
+TOOLS["transcribe_audio"] = {
+    "description": (
+        "Write down the words spoken or sung in an audio element or a video, with the local speech model. It "
+        "takes a minute or two: call it only when the task needs the words, not for instrumental music or "
+        "sound effects. audio is a shape id or an audio URL. Returns the transcript (empty when it hears no "
+        "words), or status running: then call it again."),
+    "inputSchema": _schema({"audio": {"type": "string"}}, ["audio"]),
+    "handler": _transcribe_audio,
 }
 TOOLS["wait_generation"] = {
     "description": (

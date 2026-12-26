@@ -1,7 +1,7 @@
 export type MediaKind = 'image' | 'video' | 'audio' | 'model'
 export type InputKind = MediaKind | 'text' | 'param'
 export type OutputKind = 'image' | 'images' | 'video' | 'audio' | 'text' | 'model'
-export type ParamType = 'INT' | 'FLOAT' | 'BOOLEAN' | 'STRING' | 'COMBO'
+export type ParamType = 'INT' | 'FLOAT' | 'BOOLEAN' | 'STRING' | 'COMBO' | 'COLOR'
 export type Surface = 'model' | 'tool' | 'node'
 
 export interface InputProps {
@@ -11,6 +11,7 @@ export interface InputProps {
   values?: Array<string | number>
   multiline?: boolean
   round?: number | boolean
+  slider?: boolean
 }
 
 export interface ActionInput {
@@ -27,6 +28,7 @@ export interface ActionInput {
   default?: unknown
   prompt?: boolean
   random?: boolean
+  part?: string
 }
 
 export interface ActionOutput {
@@ -62,6 +64,7 @@ export interface ActionDef {
   io: ActionIo
   workflow: PromptGraph
   nodes: Record<string, NodeFingerprint>
+  keepSeeds?: boolean
 }
 
 export type InputSpec = readonly unknown[]

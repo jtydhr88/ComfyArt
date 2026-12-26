@@ -33,6 +33,7 @@ export function parseAction(data: unknown): ActionDef {
     io: normalizeIo(raw.io),
     description: typeof raw.description === 'string' ? raw.description : undefined,
     icon: typeof raw.icon === 'string' ? raw.icon : undefined,
+    keepSeeds: raw.keepSeeds === true,
   })
   if (raw.nodes && typeof raw.nodes === 'object') def.nodes = { ...def.nodes, ...(raw.nodes as Record<string, NodeFingerprint>) }
   return def

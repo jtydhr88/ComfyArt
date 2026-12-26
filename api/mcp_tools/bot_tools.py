@@ -35,13 +35,17 @@ async def _await_ask(chat_id: str, state, spec: dict, *,
             return {"status": "pending", "ask_id": ask.id}
         bot_asks.resolve_ask(ask.id, "expired")
         outcome = {"status": "expired"}
+    except asyncio.CancelledError:
+        bot_asks.resolve_ask(ask.id, "cancelled")
+        _settle(chat_id, state, block, ask.id, {"status": "cancelled"})
+        raise
 
     _settle(chat_id, state, block, ask.id, outcome)
     return outcome
 
 
 def _settle_late(chat_id: str, state, block: dict, ask_id: str, outcome: dict) -> None:
-    if outcome["status"] == "answered" and "always" in (outcome.get("selected") or []):
+    if bot_asks.is_run_approval(block) and outcome["status"] == "answered" and "always" in (outcome.get("selected") or []):
         broadcast("chat_updated", {"chat": chat_store.update_chat(chat_id, run_mode="auto")})
     _settle(chat_id, state, block, ask_id, outcome)
 
@@ -78,6 +82,13 @@ async def ask_user(args: dict) -> dict:
             "other_text": outcome.get("other_text") or ""}
 
 
+async def show_approval(spec: dict) -> dict:
+    chat_id, state = bot_turn_state()
+    if state is None:
+        return {"status": "cancelled"}
+    return await _await_ask(chat_id, state, spec, timeout=bot_asks.run_approval_wait_s(), keep_pending_on_timeout=True)
+
+
 async def maybe_ask_run_approval(action: str, target: str = "") -> dict | None:
     chat_id, state = bot_turn_state()
     if not chat_id or state is None:
@@ -86,18 +97,19 @@ async def maybe_ask_run_approval(action: str, target: str = "") -> dict | None:
     if not chat or chat.get("run_mode") != "ask":
         return None
     prompt = f"{action}: {target}" if target else action
-    outcome = bot_asks.take_run_approval_answer(chat_id, prompt)
+    spec = {
+        "prompt": prompt,
+        "action": action,
+        "target": target,
+        "options": [{"id": "run"}, {"id": "always"}, {"id": "cancel"}],
+        "min_selections": 1,
+        "max_selections": 1,
+        "allow_other": False,
+        "kind": bot_asks.RUN_APPROVAL_KIND,
+    }
+    outcome = bot_asks.take_approval_answer(chat_id, spec)
     if outcome is None:
-        outcome = await _await_ask(chat_id, state, {
-            "prompt": prompt,
-            "action": action,
-            "target": target,
-            "options": [{"id": "run"}, {"id": "always"}, {"id": "cancel"}],
-            "min_selections": 1,
-            "max_selections": 1,
-            "allow_other": False,
-            "kind": bot_asks.RUN_APPROVAL_KIND,
-        }, timeout=bot_asks.run_approval_wait_s(), keep_pending_on_timeout=True)
+        outcome = await _await_ask(chat_id, state, spec, timeout=bot_asks.run_approval_wait_s(), keep_pending_on_timeout=True)
     selected = outcome.get("selected") or []
     if outcome["status"] == "answered" and "always" in selected:
         broadcast("chat_updated", {"chat": chat_store.update_chat(chat_id, run_mode="auto")})

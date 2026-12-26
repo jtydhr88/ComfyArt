@@ -2,7 +2,8 @@ import type { Editor, TLImageShape } from 'tldraw'
 
 import { loadImage } from './adjust'
 import { api, promptHistory, uploadImage, viewUrl } from './comfy'
-import { defaultPlacer, freeSpot, GAP, placeMedia, registerPlacer } from './jobs'
+import { follow } from './follow'
+import { defaultPlacer, placeMedia, registerPlacer, spotBeside } from './jobs'
 import { t } from './i18n'
 import { onComfyEvent } from './ws'
 
@@ -56,8 +57,10 @@ export async function vectorize(editor: Editor, shape: TLImageShape) {
   const name = `${(asset.props.name || 'image').replace(/\.\w+$/, '')}.svg`
   const ref = await uploadImage(new Blob([svg], { type: 'image/svg+xml' }), name)
   const b = editor.getShapePageBounds(shape)!
-  const [x, y] = freeSpot(editor, b.w, b.w * c.height / c.width, [b.maxX + GAP, b.y])
-  const id = placeMedia(editor, { ref, src: viewUrl(ref), w: c.width, h: c.height, kind: 'image' }, t('vectorize.vector', asset.props.name), x, y, b.w)
+  const { x, y, parentId } = spotBeside(editor, shape, b.w, b.w * c.height / c.width)
+  const id = placeMedia(editor, { ref, src: viewUrl(ref), w: c.width, h: c.height, kind: 'image' }, t('vectorize.vector', asset.props.name), x, y, b.w, parentId)
+  editor.updateShape({ id, type: 'image', meta: { beside: shape.id } })
   editor.select(id)
+  follow(editor, [id])
   return id
 }

@@ -8,13 +8,19 @@ import { bakeToImage, createMockup } from './mockup'
 import { api } from './comfy'
 import { agentViews, LAYOUT_HANDLERS, shapeOf, UNLISTED_IMAGE, type Args, type Handler } from './botLayout'
 import { placeInChatFrame } from './chatFrame'
+import { NO_FILMS } from './film'
+import { placeFilm, readFilm } from './filmPlace'
+import { agentAsked, follow } from './follow'
 import { capRefs, clampDuration, createGenerator, durationRange, generate, videoModesOf } from './generate'
 import { customOf, customWorkflowCommand } from './customWorkflows'
 import { EXTEND_DURATIONS, RATIOS, VIDEO_RATIOS } from './genOptions'
 import { isListedView } from './htmlViews'
 import { VIDEO_TARGETS, videoRefSlots } from './videoGraphs'
-import { type ErrorSink, errorText, fileSrc, GAP, resultsAtom } from './jobs'
+import { transcribeAudio } from './llm'
+import { mergeErrors } from './missingNode'
+import { type ErrorSink, errorText, fileSrc, resultsAtom, spotBeside } from './jobs'
 import { agentModels } from './models'
+import { GAP } from './placement'
 import { modesFor } from './refModes'
 import { AUDIO } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
@@ -52,11 +58,15 @@ function place(editor: Editor, id: TLShapeId, args: Args, chat: string) {
     editor.reparentShapes([id], frame.id)
     editor.updateShape({ id, type: shape.type, x: GAP, y: GAP })
   } else if (args.near) {
-    const b = editor.getShapePageBounds(shapeOf(editor, args.near))!
-    editor.updateShape({ id, type: shape.type, x: b.maxX + GAP, y: b.y })
+    const near = shapeOf(editor, args.near)
+    const { w, h } = editor.getShapePageBounds(id)!
+    const { parentId, ...at } = spotBeside(editor, near, w, h, id)
+    editor.reparentShapes([id], parentId)
+    editor.updateShape({ id, type: shape.type, ...at, meta: { ...shape.meta, beside: near.id } })
   } else if (chat) {
-    placeInChatFrame(editor, id, chat)
+    return placeInChatFrame(editor, id, chat)
   }
+  follow(editor, [id])
 }
 
 function toChat(editor: Editor, chat: string, holder: TLShapeId | undefined) {
@@ -108,7 +118,7 @@ function editOf(editor: Editor, args: Args): Edit {
 }
 
 async function startGenerator(editor: Editor, video: boolean, args: Args, onError: ErrorSink, chat: string) {
-  const listed = await agentViews(editor)
+  const listed = await agentViews(editor, args)
   const models = agentModels(video)
   const wantsRefs = !video && Array.isArray(args.refs) && args.refs.length > 0
   const media = video ? [...refUrls(editor, args.reference_images, listed), ...refUrls(editor, args.reference_videos, listed), ...refUrls(editor, args.reference_audios, listed)] : []
@@ -133,6 +143,7 @@ async function startGenerator(editor: Editor, video: boolean, args: Args, onErro
   const refs = !video ? refUrls(editor, args.refs, listed) : mode === 'refs' ? capRefs(media, model.id) : []
   const first = video && mode !== 'refs' && args.first_frame ? refUrls(editor, [args.first_frame], listed)[0] : null
   const meta = {
+    temp: true,
     quiet: true,
     ...(video ? { videoMode: mode ?? 'frames' } : {}),
     ...(first ? { firstFrame: first } : {}),
@@ -181,7 +192,7 @@ function waitResults(editor: Editor, ids: string[], timeout: number) {
       clearTimeout(timer)
       stop()
       const results = settle()
-      resolve({ status: results.some((r) => r.status === 'running') ? 'running' : 'done', results })
+      resolve({ status: results.some((r) => r.status === 'running') ? 'running' : 'done', results: mergeErrors(results) })
     }
     const timer = setTimeout(finish, timeout * 1000)
     stop = react('wait generation', () => {
@@ -228,7 +239,7 @@ const HANDLERS: Record<string, Handler> = {
     const target = args.object ? { text: String(args.object) } : { x: Number(args.x), y: Number(args.y) }
     return started(editor, actions.moveTarget(editor, imageOf(editor, args.id), target, Number(args.dx) || 0, Number(args.dy) || 0, onError))
   },
-  style_transfer: async (editor, args, onError) => started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), args.ref ? refUrls(editor, [args.ref], await agentViews(editor))[0] : null, onError)),
+  style_transfer: async (editor, args, onError) => started(editor, actions.styleTransfer(editor, imageOf(editor, args.id), String(args.style ?? ''), args.ref ? refUrls(editor, [args.ref], await agentViews(editor, args))[0] : null, onError)),
   vectorize_image: async (editor, args, onError) => (args.mode === 'ai'
     ? started(editor, actions.vectorize(editor, imageOf(editor, args.id), onError))
     : { id: await vectorize(editor, imageOf(editor, args.id)) }),
@@ -266,7 +277,7 @@ const HANDLERS: Record<string, Handler> = {
     editor.updateShape<MockupShape>({
       id: shape.id as MockupShape['id'], type: MOCKUP,
       props: {
-        ...(args.design ? { design: refUrls(editor, [args.design], await agentViews(editor))[0] } : {}),
+        ...(args.design ? { design: refUrls(editor, [args.design], await agentViews(editor, args))[0] } : {}),
         x: num(args.x, p.x), y: num(args.y, p.y), scale: num(args.scale, p.scale),
         rotation: (num(args.rotation, (p.rotation * 180) / Math.PI) * Math.PI) / 180, warp: num(args.warp, p.warp),
       },
@@ -276,6 +287,13 @@ const HANDLERS: Record<string, Handler> = {
   image_to_3d: (editor, args, onError) => started(editor, Array.isArray(args.views) && args.views.length
     ? viewsTo3d(editor, args.views.map((v: unknown) => imageOf(editor, v)), onError)
     : imageTo3d(editor, imageOf(editor, args.id), onError, args.model === 'pixal3d' ? 'pixal3d' : customOf(String(args.model ?? ''))?.action === 'model3d' ? args.model : 'trellis2')),
+  place_film: (editor, args, onError, chat) => placeFilm(editor, args, onError, chat),
+  film_values: (editor, args) => readFilm(editor, String(args.film)),
+  make_film: (_editor, _args, onError) => {
+    onError(NO_FILMS)
+    throw new Error(NO_FILMS)
+  },
+  transcribe_audio: async (editor, args) => transcribeAudio(refUrls(editor, [args.audio], await agentViews(editor, args))[0], Number(args.timeout_s)),
   custom_workflow: (_editor, args) => customWorkflowCommand(args),
   wait_generation: (editor, args) => waitResults(editor, (args.ids ?? []).map(String), Number(args.timeout_s) || 60),
 }
@@ -291,6 +309,7 @@ export function registerCommandBus(editor: Editor, project: string, isStale: () 
       const reply = (body: object) => api('/comfyart/mcp_command_result', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command_id: msg.id, ...body }) })
         .catch((e) => onError(errorText(e)))
       if (!handler) return void reply({ ok: false, error: `unknown command ${msg.action}` })
+      if (!msg.chat) agentAsked()
       editor.markHistoryStoppingPoint(`agent:${msg.action}`)
       Promise.resolve()
         .then(() => handler(editor, msg.args ?? {}, onError, msg.chat ?? ''))

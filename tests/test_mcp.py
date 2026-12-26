@@ -9,6 +9,7 @@ from ComfyArt.api import chat_store, mcp_commands
 from ComfyArt.api.mcp_tools import bot_tools
 from ComfyArt.api.bot_turns import ACTIVE_TURNS
 from ComfyArt.bot.turns import TurnState
+from ComfyArt.bot import shared_tools
 from ComfyArt.bot.guide import CORE_MCP_TOOLS
 from ComfyArt.bot.providers import TurnHandle
 
@@ -47,6 +48,17 @@ async def test_tools_list_matches_the_core_list(bot_client):
     chat = chat_store.create_chat(user="default", project="p", provider="codex")
     with_chat = await (await bot_client.post(f"/comfyart/mcp?bot_chat={chat['id']}", json=_rpc("tools/list"))).json()
     assert set(bot_tools.TOOLS) <= {t["name"] for t in with_chat["result"]["tools"]}
+
+
+async def test_make_film_is_offered_only_while_no_film_tools_are(bot_client):
+    async def names():
+        return {t["name"] for t in (await (await bot_client.post("/comfyart/mcp", json=_rpc("tools/list"))).json())["result"]["tools"]}
+    assert "make_film" in await names()
+    shared_tools.register("films", lambda: {"c2v_deliver": {"description": "d", "inputSchema": {"type": "object"}, "handler": None}})
+    try:
+        assert "make_film" not in await names()
+    finally:
+        shared_tools.unregister("films")
 
 
 async def test_canvas_tool_is_relayed_to_the_project_page(bot_client):

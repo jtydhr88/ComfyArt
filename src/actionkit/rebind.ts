@@ -1,4 +1,5 @@
 import { assignSlots, inputKey } from './io'
+import { hasInput } from './jsonInput'
 import type { ActionDef, ActionInput, ActionIo, ActionOutput, NodeFingerprint, PromptGraph } from './types'
 
 const ID_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789'
@@ -28,6 +29,7 @@ export interface NewAction {
   description?: string
   icon?: string
   id?: string
+  keepSeeds?: boolean
 }
 
 export function createAction(spec: NewAction): ActionDef {
@@ -36,6 +38,7 @@ export function createAction(spec: NewAction): ActionDef {
   }
   if (spec.description) def.description = spec.description
   if (spec.icon) def.icon = spec.icon
+  if (spec.keepSeeds) def.keepSeeds = true
   return def
 }
 
@@ -55,7 +58,7 @@ const same = (a: NodeFingerprint, b: NodeFingerprint) => a.class_type === b.clas
 export function isMatched(graph: PromptGraph, nodes: Record<string, NodeFingerprint> | undefined, node: string, input?: string): boolean {
   const now = graph[node]
   if (!now || (nodes?.[node] && nodes[node].class_type !== now.class_type)) return false
-  return input === undefined || Object.hasOwn(now.inputs, input)
+  return input === undefined || hasInput(now.inputs, input)
 }
 
 function matchNodes(def: ActionDef, graph: PromptGraph): Map<string, string> {
@@ -88,7 +91,7 @@ export function rebind(def: ActionDef, graph: PromptGraph): RebindResult {
   const keys: Record<string, string> = {}
   const inputs = def.io.inputs.map((it) => {
     const node = map.get(it.node)
-    if (!node || !Object.hasOwn(graph[node].inputs, it.input)) {
+    if (!node || !hasInput(graph[node].inputs, it.input)) {
       unmatched.push(it)
       return it
     }

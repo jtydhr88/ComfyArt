@@ -13,7 +13,7 @@ export function ErrorToasts() {
   useEffect(() => {
     if (!error) return
     const [title, ...rest] = error.text.split('\n')
-    toasts.addToast({ id: `error-${error.n}`, title, description: rest.join('\n') || undefined, severity: error.severity })
+    toasts.addToast({ id: error.text, title, description: rest.join('\n') || undefined, severity: error.severity })
   }, [error, toasts])
   return null
 }

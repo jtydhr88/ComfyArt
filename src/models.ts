@@ -73,12 +73,16 @@ export const VIDEO_MODELS: ModelDef[] = [
   { id: 't2v-minimax-h3.api.json', label: 'MiniMax H3', desc: t('models.syncedAudioAndVideoSupports'), files: ['minimax_h3_fl2va_pruned_int8_convrot.safetensors'], video: true, durations: [5, 15] },
 ]
 
+export const MOTION = 'motion'
+const MOTION_MODEL: ModelDef = { id: MOTION, label: t('motion.title'), desc: t('motion.desc'), files: [], video: true }
+export const filmNodesAtom = atom<boolean | null>('film nodes', null)
+
 const CUSTOM_VIDEO: CustomAction[] = ['video', 'refVideo', 'motion', 'lipsync']
 
 export function isVideo(workflow: string) {
   const def = actionOfModel(workflow)
   const custom = customOf(workflow)
-  return def ? outputKindOf(def) === 'video' : custom ? CUSTOM_VIDEO.includes(custom.action) : VIDEO_MODELS.some((m) => m.id === workflow)
+  return def ? outputKindOf(def) === 'video' : custom ? CUSTOM_VIDEO.includes(custom.action) : workflow === MOTION || VIDEO_MODELS.some((m) => m.id === workflow)
 }
 
 function customModels(video: boolean): ModelDef[] {
@@ -94,10 +98,10 @@ const actionModels = (kind: 'image' | 'video') => modelActions(kind).map(asModel
 
 export function modelOf(workflow: string): ModelDef | undefined {
   const def = actionOfModel(workflow)
-  return def ? asModel(def) : [...IMAGE_MODELS, ...VIDEO_MODELS, ...customModels(false), ...customModels(true)].find((m) => m.id === workflow)
+  return def ? asModel(def) : [...IMAGE_MODELS, ...VIDEO_MODELS, MOTION_MODEL, ...customModels(false), ...customModels(true)].find((m) => m.id === workflow)
 }
 
-export const generatorModels = (video: boolean) => [...installedModels(video), ...actionModels(video ? 'video' : 'image')]
+export const generatorModels = (video: boolean) => [...installedModels(video), ...actionModels(video ? 'video' : 'image'), ...(video && filmNodesAtom.get() ? [MOTION_MODEL] : [])]
 
 export interface ModelPrefs { auto: boolean; enabled: string[] }
 

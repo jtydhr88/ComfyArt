@@ -1,13 +1,16 @@
 import { createShapeId, type Editor, type JsonValue, type TLShape, type TLShapeId } from 'tldraw'
 
+import { actionFilm } from './actionkit/actionFilm'
 import { buildPrompt } from './actionkit/build'
+import type { Film } from './actionkit/film'
 import { promptInput } from './actionkit/io'
 import type { ActionDef, ActionOutput, ActionValues } from './actionkit/types'
 import { ACTION_MODEL, objectInfo } from './customActions'
 import type { ResultFile } from './actionkit/results'
 import { pickResults } from './actionResults'
 import { promptHistory, type ImageRef } from './comfy'
-import { freeSpot, keepRef, placeMedia, registerPlacer, rowSpots, selectResults, spawnHolder, startJob, toMedia, type ErrorSink, type GenInfo, type Media, type MediaKind } from './jobs'
+import { shownFilm } from './film'
+import { freeSpot, keepRef, placeMedia, registerPlacer, resultSpots, selectResults, spawnHolder, startJob, toMedia, type ErrorSink, type GenInfo, type Media, type MediaKind } from './jobs'
 import { AUDIO, AUDIO_SIZE, MODEL } from './shapes/EmbedShapes'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { TEXT, type TextShape } from './shapes/TextShape'
@@ -16,7 +19,7 @@ import { t } from './i18n'
 
 export type Sources = Record<string, string>
 export interface ActionState { values: ActionValues; sources: Sources }
-interface ActionExtra extends ActionState { action: string; tool: string; outputs: ActionOutput[]; prompt?: string }
+interface ActionExtra extends ActionState { action: string; tool: string; outputs: ActionOutput[]; prompt?: string; film?: Film }
 type Item = { text: string } | { media: Media }
 
 const MODEL_SIZE = 480
@@ -59,7 +62,12 @@ export function startAction(editor: Editor, holder: TLShapeId, def: ActionDef, s
   const wait = waitOutput(def)
   const prompt = promptOf(def, state.values)
   const extra: ActionExtra = { action: def.id, tool: def.name, outputs: def.io.outputs, values: state.values, sources: state.sources, ...(prompt ? { prompt } : {}) }
-  return startJob(editor, holder, buildAction(def, state.values, state.sources), {
+  const build = buildAction(def, state.values, state.sources).then((built) => {
+    const film = actionFilm(def, built.graph)
+    if (film) extra.film = film
+    return built
+  })
+  return startJob(editor, holder, build, {
     name: opts.name ?? [def.name, prompt.slice(0, 24)].filter(Boolean).join(' · '),
     kind: jobKind(wait),
     placer: 'action',
@@ -148,12 +156,14 @@ registerPlacer('action', async (editor, holder, _media, job) => {
     ...(extra.prompt ? { prompt: extra.prompt } : {}),
     inputs: { action: { values: extra.values, sources: extra.sources } as unknown as JsonValue },
   }
+  const shot = extra.film && items.find((it) => 'media' in it && it.media.kind === 'video')
+  const film = shot && 'media' in shot ? await shownFilm(extra.film!, shot.media.src) : null
   const ids: TLShapeId[] = []
   editor.run(() => {
     editor.deleteShape(holder.id)
-    rowSpots(editor, holder, items.map((it) => sizeOf(it, w)), [b.minX, b.minY]).forEach((p, i) => {
-      const id = create(editor, items[i], p.x, p.y, w, job.name, holder.parentId)
-      editor.updateShape({ id, type: editor.getShape(id)!.type, meta: { gen: gen as unknown as JsonValue } })
+    resultSpots(editor, holder, b, items.map((it) => sizeOf(it, w))).forEach((p, i) => {
+      const id = create(editor, items[i], p.x, p.y, w, job.name, p.parentId)
+      editor.updateShape({ id, type: editor.getShape(id)!.type, meta: { gen: gen as unknown as JsonValue, ...(film && items[i] === shot ? { film: film as unknown as JsonValue, filmAt: Date.now() } : {}) } })
       ids.push(id)
     })
   }, { history: 'ignore' })

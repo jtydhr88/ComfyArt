@@ -1,15 +1,18 @@
 import { useState, type ReactNode } from 'react'
 import type { Editor } from 'tldraw'
 
-import { answerAsk, askTitle, outputsOf, toolLabel, toolName, type BotBlock, type BotMessage } from '../bot'
+import { answerAsk, askTitle, outputsOf, refused, toolLabel, type BotBlock, type BotMessage } from '../bot'
 import { draftAtom } from '../agent'
 import { actionsAtom } from '../customActions'
 import { errorText } from '../jobs'
 import { schedulesOpenAtom } from '../schedules'
+import { toolAskOf, toolAskOption, toolAskOptions } from '../toolAsk'
+import { framesOf, toolName } from '../toolSteps'
 import { Icons } from './icons'
 import { Markdown } from './Markdown'
 import { Thumb } from './TaskDetails'
 import { CopyButton } from './CopyButton'
+import { ToolAskDetail } from './ToolAskDetail'
 import { t } from '../i18n'
 
 const GEN_TOOLS = new Set(['generate_image', 'generate_video', 'edit_image', 'animate_image', 'upscale_image', 'remove_background', 'expand_image', 'split_layers', 'change_angle', 'replace_text', 'edit_region', 'erase_region', 'move_object', 'style_transfer', 'extend_video', 'upscale_video', 'remove_video_background', 'generate_music', 'generate_sound_effect', 'text_to_speech', 'image_to_3d', 'edit_elements', 'create_mockup', 'create_slides', 'run_action'])
@@ -47,7 +50,8 @@ function summary(b: BotBlock, result?: BotBlock): string {
 function Step({ editor, use, result, thumbs = true }: { editor: Editor; use: BotBlock; result?: BotBlock; thumbs?: boolean }) {
   const [open, setOpen] = useState(false)
   const outputs = result && thumbs ? outputsOf([result]) : []
-  const state = !result ? t('chatMessage.inProgress') : result.status === 'error' ? t('chatMessage.failed') : result.duration_ms != null ? `${(result.duration_ms / 1000).toFixed(1)}s` : ''
+  const frames = framesOf(use.progress)
+  const state = !result ? frames ? t('motion.frame', ...frames) : t('chatMessage.inProgress') : result.status === 'error' ? t('chatMessage.failed') : result.duration_ms != null ? `${(result.duration_ms / 1000).toFixed(1)}s` : ''
   return (
     <div className="ca-chat__tool" data-error={result?.status === 'error' || undefined}>
       <button type="button" className="ca-chat__step" onClick={() => setOpen(!open)}>
@@ -72,8 +76,9 @@ function Ask({ b }: { b: BotBlock }) {
   const [other, setOther] = useState('')
   const [error, setError] = useState('')
   const multi = (b.max_selections ?? 1) > 1
-  const run = b.kind === 'run_approval'
-  const options = (b.options ?? []).map((o) => (run ? { ...o, label: t(RUN_OPTIONS[o.id] ?? o.label), description: o.id === 'always' ? t('chatMessage.alwaysRunHint') : o.description } : o))
+  const tool = toolAskOf(b)
+  const run = b.kind === 'run_approval' || !!tool
+  const options = tool ? toolAskOptions(tool).map((o) => ({ ...o, label: toolAskOption(tool, o) })) : (b.options ?? []).map((o) => (run ? { ...o, label: t(RUN_OPTIONS[o.id] ?? o.label), description: o.id === 'always' ? t('chatMessage.alwaysRunHint') : o.description } : o))
   const title = askTitle(b)
   if (b.status !== 'pending') {
     const labels = (b.selected ?? []).map((id) => options.find((o) => o.id === id)?.label ?? id)
@@ -89,6 +94,7 @@ function Ask({ b }: { b: BotBlock }) {
   return (
     <div className="ca-ask">
       <div className="ca-ask__title">{title}{multi && <span className="ca-menu__key">{t('chatMessage.multipleChoice')}</span>}</div>
+      {tool && <ToolAskDetail ask={tool} />}
       <div className="ca-panel__chips">
         {options.map((o) => (
           <button key={o.id} type="button" className="ca-panel__chip" title={o.description} data-on={picked.includes(o.id) || undefined} onClick={() => (run ? submit([o.id]) : toggle(o.id))}>{o.label}</button>
@@ -183,6 +189,7 @@ export function AssistantBlocks({ editor, m }: { editor: Editor; m: BotMessage }
   }
   let planShown = false
   m.blocks.forEach((b, i) => {
+    if (b.type === 'tool_use' && refused(b, resultOf(b, i))) return
     if (isPlan(b)) {
       if (planShown) return
       planShown = true

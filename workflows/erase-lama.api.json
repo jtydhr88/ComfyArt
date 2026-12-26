@@ -22,6 +22,9 @@
     "class_type": "INPAINT_LoadInpaintModel",
     "inputs": {
       "model_name": "big-lama.pt"
+    },
+    "_meta": {
+      "pack": "comfyui-inpaint-nodes"
     }
   },
   "5": {
@@ -42,7 +45,8 @@
       ]
     },
     "_meta": {
-      "title": "@inpaint"
+      "title": "@inpaint",
+      "pack": "comfyui-inpaint-nodes"
     }
   },
   "6": {

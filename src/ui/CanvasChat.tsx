@@ -29,6 +29,7 @@ export function CanvasChat({ onError }: { onError: (msg: string) => void }) {
   const bot = useValue(botEnabledAtom)
   const [text, setText] = useState('')
   const [ids, setIds] = useState<TLShapeId[]>([])
+  const [waiting, setWaiting] = useState(false)
   const input = useRef<HTMLTextAreaElement>(null)
   const caret = useRef(0)
   const each = useEach()
@@ -69,16 +70,24 @@ export function CanvasChat({ onError }: { onError: (msg: string) => void }) {
     setText(renumber(text, (n) => (n === gone ? null : n > gone ? n - 1 : n)))
   }
   const ready = !!renumber(text, () => null).trim()
-  const run = (agent: boolean) => {
-    if (!ready) return
+  const fail = (e: unknown) => onError(errorText(e))
+  const run = async (agent: boolean) => {
+    if (!ready || waiting) return
     const targets = refs.length > 1 ? each.targets(refs) : []
     const log = promptFor(text, refs, refs)
+    if (agent) {
+      setWaiting(true)
+      try {
+        await sendToAgent(editor, log, refs, null, [], [], targets.length ? eachLine(refs, targets) : '')
+      } catch (e) {
+        return fail(e)
+      } finally {
+        setWaiting(false)
+      }
+    }
     close()
     editor.selectNone()
-    const job = agent
-      ? sendToAgent(editor, log, refs, null, [], [], targets.length ? eachLine(refs, targets) : '')
-      : generateDirect(editor, log, eachRuns(refs, targets, (runRefs) => promptFor(text, refs, runRefs.filter((r) => r.type === 'image'))).map((r) => ({ ...r, near: refs.at(-1)?.id })), false, onError)
-    void job.catch((e) => onError(errorText(e)))
+    if (!agent) void generateDirect(editor, log, eachRuns(refs, targets, (runRefs) => promptFor(text, refs, runRefs.filter((r) => r.type === 'image'))).map((r) => ({ ...r, near: refs.at(-1)?.id })), false, onError).catch(fail)
   }
 
   const host = editor.getContainer().getBoundingClientRect()
@@ -103,20 +112,21 @@ export function CanvasChat({ onError }: { onError: (msg: string) => void }) {
         ref={input}
         className="ca-cchat__input"
         value={text}
+        readOnly={waiting}
         placeholder={t('canvasChat.placeholder')}
         onChange={(e) => { setText(e.target.value); caret.current = e.target.selectionStart }}
         onSelect={(e) => { caret.current = e.currentTarget.selectionStart }}
         onKeyDown={(e) => {
           e.stopPropagation()
           if (e.key === 'Escape') close()
-          if (isEnter(e) && !e.shiftKey) { e.preventDefault(); run(false) }
+          if (isEnter(e) && !e.shiftKey) { e.preventDefault(); void run(false) }
         }}
       />
       <div className="ca-cchat__foot">
         <div className="ca-gen__spacer" />
         {refs.length > 1 && <EachButton on={each.on} onChange={each.setOn} />}
-        {bot && <button type="button" className="ca-panel__secondary" disabled={!ready} onClick={() => run(true)}>{t('canvasChat.sendToAgent')}</button>}
-        <button type="button" className="ca-panel__primary" disabled={!ready} onClick={() => run(false)}>{t('canvasChat.generate')}</button>
+        {bot && <button type="button" className="ca-panel__secondary" disabled={!ready || waiting} onClick={() => void run(true)}>{t('canvasChat.sendToAgent')}</button>}
+        <button type="button" className="ca-panel__primary" disabled={!ready || waiting} onClick={() => void run(false)}>{t('canvasChat.generate')}</button>
         <button type="button" className="ca-panel__icon" title={t('common.close')} onClick={close}>{Icons.close}</button>
       </div>
     </div>

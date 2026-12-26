@@ -1,9 +1,10 @@
 import { atom, useValue, type Editor } from 'tldraw'
 
-import { chatIdAtom, chatsAtom, messagesAtom, outputsOf, providersAtom, toolLabel, type BotBlock } from '../bot'
+import { chatIdAtom, chatsAtom, messagesAtom, outputsOf, providersAtom, refused, toolLabel, type BotBlock } from '../bot'
 import { fileSrc } from '../jobs'
 import { Icons } from './icons'
 import { Modal } from './Modal'
+import { filmPoster } from '../film'
 import { t } from '../i18n'
 
 const AUDIO_FILES = ['flac', 'mp3', 'wav', 'ogg', 'opus', 'm4a']
@@ -28,7 +29,7 @@ export function Thumb({ editor, src, onOpen }: { editor: Editor; src: string; on
   return (
     <span className="ca-chat__thumbwrap">
       <button type="button" className="ca-chat__thumb" data-icon={!!icon || undefined} onClick={() => { onOpen?.(); reveal(editor, src) }}>
-        {icon ? <span className="ca-icon">{icon}</span> : ['mp4', 'webm', 'mov'].includes(ext) ? <video src={src} muted preload="metadata" /> : <img src={src} alt="" />}
+        {icon ? <span className="ca-icon">{icon}</span> : ['mp4', 'webm', 'mov'].includes(ext) ? <video src={src} poster={filmPoster(editor, src)} muted preload="metadata" /> : <img src={src} alt="" />}
       </button>
       <a className="ca-chat__dl" href={src} download={new URL(src, location.origin).searchParams.get('filename') ?? ''} title={t('common.download')}>{Icons.download}</a>
     </span>
@@ -46,6 +47,7 @@ function steps(blocks: BotBlock[]): Step[] {
     if (b.type === 'task') return [{ label: b.label ?? t('common.generate'), detail: b.detail?.prompt ?? '', state: b.error ? t('chatMessage.failed') : b.srcs ? t('common.done') : t('taskDetails.generating') }]
     if (b.type !== 'tool_use') return []
     const r = b.id ? results.get(b.id) : blocks[i + 1]?.type === 'tool_result' ? blocks[i + 1] : undefined
+    if (refused(b, r)) return []
     const state = !r ? t('agentPanel.inProgress') : r.status === 'error' ? t('chatMessage.failed') : r.duration_ms != null ? `${(r.duration_ms / 1000).toFixed(1)}s` : t('common.done')
     return [{ label: toolLabel(b.name), detail: JSON.stringify(b.input ?? {}), state, result: r?.status === 'error' ? r.text : undefined }]
   })

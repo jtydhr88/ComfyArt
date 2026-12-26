@@ -141,6 +141,21 @@ def _options(spec) -> list | None:
     return None
 
 
+async def _knows(session: aiohttp.ClientSession, inst: dict, class_type: str) -> bool:
+    try:
+        return class_type in await _node_info(session, inst, {"n": {"class_type": class_type}})
+    except (aiohttp.ClientError, asyncio.TimeoutError, ValueError):
+        return False
+
+
+@routes.get("/comfyart/instances/without/{class_type}")
+async def instances_without(request: web.Request) -> web.Response:
+    instances = [i for i in list_instances() if i["enabled"]]
+    async with _session(PROBE) as session:
+        known = await asyncio.gather(*(_knows(session, i, request.match_info["class_type"]) for i in instances))
+    return web.json_response({"instances": [i["id"] for i, has in zip(instances, known) if not has]})
+
+
 async def _node_info(session: aiohttp.ClientSession, inst: dict, graph: dict, fresh: bool = True) -> dict:
     classes = sorted({n["class_type"] for n in graph.values()})
 

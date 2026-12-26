@@ -91,7 +91,7 @@ async def test_custom_action_save_relays_the_workflow_to_the_page(bot_client):
         "custom_action", {"op": "save", "name": "Half size", "workflow": workflow, "io": io})))
     commands = await _answer(bot_client, {"saved": True, "action": {"id": "abc", "name": "Half size"}, "warnings": []})
     assert commands[0]["action"] == "custom_action"
-    assert commands[0]["args"] == {"op": "save", "name": "Half size", "workflow": workflow, "io": io}
+    assert commands[0]["args"] == {"op": "save", "name": "Half size", "workflow": workflow, "io": io, "given": []}
     result = (await (await call).json())["result"]
     assert result["isError"] is False and '"saved": true' in result["content"][0]["text"]
 
@@ -120,6 +120,6 @@ async def test_run_action_is_relayed_with_its_arguments(bot_client):
     args = {"action": "Half size", "inputs": {"Image": "shape:a"}, "params": {"Scale": 0.25}, "prompt": ""}
     call = asyncio.create_task(bot_client.post("/comfyart/mcp", json=_rpc("run_action", args)))
     commands = await _answer(bot_client, {"ids": ["shape:h"], "note": "call wait_generation with these ids"})
-    assert commands[0]["action"] == "run_action" and commands[0]["args"] == args
+    assert commands[0]["action"] == "run_action" and commands[0]["args"] == {**args, "given": []}
     result = (await (await call).json())["result"]
     assert '"shape:h"' in result["content"][0]["text"]

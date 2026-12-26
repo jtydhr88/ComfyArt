@@ -1,8 +1,11 @@
-import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
+import { AssetRecordType, atom, createShapeId, isShapeId, type Editor, type TLFrameShape, type TLParentId, type JsonValue, type TLAssetId, type TLImageAsset, type TLShape, type TLShapeId, type TLVideoAsset } from 'tldraw'
 
 import type { OutputKind } from './actionkit/types'
 import { hasResults } from './actionResults'
 import { cancelPrompt, mediaMeta, promptHistory, queuePrompt, refKind, runSeconds, uploadImage, viewUrl, waitForImages, waitForOutput, type ImageRef } from './comfy'
+import { follow } from './follow'
+import { autoFrame, boxesIn, roomInFrame } from './frameLayout'
+import { besideFree, GAP, hits, nearestFree, type Point, type Rect } from './placement'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
 import { notify } from './notices'
 import type { Built } from './workflows'
@@ -28,7 +31,6 @@ export const errorText = (e: unknown) => (e instanceof Error ? e.message : Strin
 export interface Placed { srcs: string[]; shapes: TLShapeId[] }
 export type Placer = (editor: Editor, holder: TLShape, media: Media[], job: Job, onError: ErrorSink) => Promise<void | Placed>
 
-export const GAP = 40
 const active = new Set<string>()
 const settled = new Set<string>()
 const dropped = new Map<string, () => void>()
@@ -127,12 +129,42 @@ function infoOf(holder: TLShape, job: Job): GenInfo {
   }
 }
 
-export function rowSpots(editor: Editor, holder: TLShape, sizes: [number, number][], from: [number, number]) {
+export interface Spot { x: number; y: number; parentId: TLParentId }
+
+function freeRow(editor: Editor, parentId: TLParentId, sizes: [number, number][], from: Point, taken: Rect[]): Spot[] {
   return sizes.map(([w, h]) => {
-    const [x, y] = freeSpot(editor, w, h, from, holder.parentId)
+    const [x, y] = nearestFree(w, h, from, taken)
+    taken = [...taken, { x, y, w, h }]
     from = [x + w + GAP, y]
-    return isShapeId(holder.parentId) ? editor.getPointInShapeSpace(holder.parentId, { x, y }) : { x, y }
+    const at = isShapeId(parentId) ? editor.getPointInShapeSpace(parentId, { x, y }) : { x, y }
+    return { x: at.x, y: at.y, parentId }
   })
+}
+
+function roomFrom(editor: Editor, frame: TLFrameShape, shape: TLShape, sizes: [number, number][], shift: number) {
+  const { x, y } = editor.getShapePageTransform(frame.id).applyToPoint({ x: shape.x + shift, y: shape.y })
+  return roomInFrame(editor, frame, sizes, [x, y])
+}
+
+const nextTo = (shape: TLShape, i: number): Spot => ({ x: shape.x + i, y: shape.y, parentId: shape.parentId })
+
+export function rowSpots(editor: Editor, source: TLShape, sizes: [number, number][], from: Point): Spot[] {
+  const frame = autoFrame(editor, source.parentId)
+  if (frame && roomFrom(editor, frame, source, sizes, 1)) return sizes.map((_, i) => nextTo(source, i + 1))
+  const parentId = frame ? editor.getAncestorPageId(frame)! : source.parentId
+  return freeRow(editor, parentId, sizes, from, boxesIn(editor, parentId))
+}
+
+export function resultSpots(editor: Editor, holder: TLShape, at: Rect, sizes: [number, number][]): Spot[] {
+  const [[w, h], ...rest] = sizes
+  const frame = autoFrame(editor, holder.parentId)
+  if (frame && roomFrom(editor, frame, holder, sizes, 0)) return sizes.map((_, i) => nextTo(holder, i))
+  const parentId = frame ? editor.getAncestorPageId(frame)! : holder.parentId
+  const others = boxesIn(editor, parentId, frame?.id)
+  const first = { x: at.x, y: at.y, w, h }
+  const grown = frame ? roomFrom(editor, frame, holder, [[w, h]], 0) : others.some((b) => hits(first, b, 0) && !hits(at, b, 0)) ? null : first
+  if (!grown) return freeRow(editor, parentId, sizes, [at.x, at.y], boxesIn(editor, parentId))
+  return [nextTo(holder, 0), ...freeRow(editor, parentId, rest, [grown.x + grown.w + GAP, at.y], [...others, grown])]
 }
 
 export const defaultPlacer: Placer = async (editor, holder, media, job) => {
@@ -143,9 +175,9 @@ export const defaultPlacer: Placer = async (editor, holder, media, job) => {
   const ids: TLShapeId[] = []
   editor.run(() => {
     editor.deleteShape(holder.id)
-    const spots = [{ x: holder.x, y: holder.y }, ...rowSpots(editor, holder, media.slice(1).map((m) => [w, w * m.h / m.w]), [b.minX + w + GAP, b.minY])]
+    const spots = resultSpots(editor, holder, b, media.map((m) => [w, w * m.h / m.w]))
     media.forEach((m, i) => {
-      const id = placeMedia(editor, m, job.name, spots[i].x, spots[i].y, w, holder.parentId)
+      const id = placeMedia(editor, m, job.name, spots[i].x, spots[i].y, w, spots[i].parentId)
       editor.updateShape({ id, type: editor.getShape(id)!.type, meta: { gen: gen as any }, ...(i ? {} : { index: holder.index }) })
       ids.push(id)
     })
@@ -154,7 +186,21 @@ export const defaultPlacer: Placer = async (editor, holder, media, job) => {
 }
 
 export function selectResults(editor: Editor, holder: TLShape, ids: TLShapeId[]) {
+  const first = editor.getShape(ids[0])
+  if (holder.meta.beside && first) editor.updateShape({ id: first.id, type: first.type, meta: { ...first.meta, beside: holder.meta.beside } })
+  dropEmptyFrame(editor, holder)
   if (!holder.meta.quiet) editor.select(...ids)
+  follow(editor, ids, true)
+}
+
+function dropEmptyFrame(editor: Editor, holder: TLShape) {
+  const frame = editor.getShape(holder.parentId as TLShapeId)
+  if (frame?.meta.chatId && !editor.getSortedChildIdsForParent(frame.id).length) editor.deleteShape(frame.id)
+}
+
+function dropHolder(editor: Editor, holder: TLShape) {
+  editor.deleteShape(holder.id)
+  dropEmptyFrame(editor, holder)
 }
 
 async function keepPartial(editor: Editor, holder: TLShape, job: Job): Promise<number> {
@@ -165,7 +211,7 @@ async function keepPartial(editor: Editor, holder: TLShape, job: Job): Promise<n
   const w = (holder.props as { w: number }).w
   const b = editor.getShapePageBounds(holder)!
   editor.run(() => {
-    rowSpots(editor, holder, media.map((m) => [w, w * m.h / m.w]), [b.maxX + GAP, b.minY]).forEach((p, i) => placeMedia(editor, media[i], job.name, p.x, p.y, w, holder.parentId))
+    rowSpots(editor, holder, media.map((m) => [w, w * m.h / m.w]), [b.maxX + GAP, b.minY]).forEach((p, i) => placeMedia(editor, media[i], job.name, p.x, p.y, w, p.parentId))
   }, { history: 'ignore' })
   return media.length
 }
@@ -190,7 +236,7 @@ async function finish(editor: Editor, holderId: TLShapeId, job: Job, onError: Er
     const kept = holder ? await keepPartial(editor, holder, job).catch(() => 0) : 0
     const msg = (stopped ? t('jobs.interrupted') : errorText(e)) + (kept ? ` ${t('jobs.partialKept', kept)}` : '')
     if (holder?.meta.temp) {
-      editor.deleteShape(holderId)
+      dropHolder(editor, holder)
       if (!stopped) void notify({ kind: 'task', title: t('jobs.failed', job.name), body: msg })
     } else if (holder) editor.updateShape({ id: holderId, type: holder.type, meta: { ...holder.meta, job: null, quiet: false } })
     report(holderId, { srcs: [], error: msg })
@@ -220,13 +266,13 @@ export async function startJob(
   editor: Editor,
   holderId: TLShapeId,
   build: Promise<Built>,
-  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; expect?: OutputKind },
+  opts: { name: string; kind?: MediaKind; placer?: string; extra?: Record<string, unknown>; runOn?: string; onCloud?: boolean; expect?: OutputKind },
   onError: ErrorSink,
 ) {
   try {
     const { graph, result, partial } = await build
     const job: Job = {
-      id: await queuePrompt(graph, opts.runOn),
+      id: await queuePrompt(graph, opts.runOn, opts.onCloud),
       node: result,
       ...(partial ? { partial } : {}),
       ...(opts.expect ? { expect: opts.expect } : {}),
@@ -241,31 +287,36 @@ export async function startJob(
     await finish(editor, holderId, job, onError)
   } catch (e) {
     const holder = editor.getShape(holderId)
-    if (holder?.meta.temp) editor.deleteShape(holderId)
+    if (holder?.meta.temp) dropHolder(editor, holder)
     const msg = e instanceof Error ? e.message : String(e)
     report(holderId, { srcs: [], error: msg })
     onError(msg)
   }
 }
 
-export function freeSpot(editor: Editor, w: number, h: number, from?: [number, number], inside?: TLParentId): [number, number] {
+export function freeSpot(editor: Editor, w: number, h: number, from?: [number, number]): [number, number] {
   const center = editor.getViewportPageBounds().center
-  const boxes = editor.getCurrentPageShapes().filter((s) => s.id !== inside).map((s) => editor.getShapePageBounds(s)!).filter(Boolean)
-  let [x, y] = from ?? [center.x - w / 2, center.y - h / 2]
-  for (let i = 0; i < 200; i++) {
-    const hit = boxes.find((b) => x < b.maxX + GAP && x + w + GAP > b.minX && y < b.maxY + GAP && y + h + GAP > b.minY)
-    if (!hit) break
-    x = hit.maxX + GAP
+  return nearestFree(w, h, from ?? [center.x - w / 2, center.y - h / 2], boxesIn(editor, editor.getCurrentPageId()))
+}
+
+export function spotBeside(editor: Editor, source: TLShape, w: number, h: number, except?: TLShapeId): { x: number; y: number; parentId: TLParentId } {
+  const b = editor.getShapePageBounds(source)!
+  const frame = autoFrame(editor, source.parentId)
+  if (frame && roomInFrame(editor, frame, [[w, h]], [b.maxX + 1, b.minY], except, source.id)) {
+    const { x, y } = editor.getPointInShapeSpace(source.parentId as TLShapeId, { x: b.maxX + 1, y: b.minY })
+    return { x, y, parentId: source.parentId }
   }
-  return [x, y]
+  const parentId = editor.getAncestorPageId(source)!
+  const [x, y] = besideFree(w, h, b, [b, ...boxesIn(editor, parentId, except)])
+  return { x, y, parentId }
 }
 
 export function spawnHolder(editor: Editor, beside: TLShape, size?: [number, number]): TLShapeId {
   const b = editor.getShapePageBounds(beside)!
   const [w, h] = size ?? [b.w, b.h]
-  const [x, y] = freeSpot(editor, w, h, [b.maxX + GAP, b.minY])
   const id = createShapeId()
-  editor.createShape({ id, type: GENERATOR, x, y, props: { w, h }, meta: { temp: true } })
+  editor.createShape({ id, type: GENERATOR, ...spotBeside(editor, beside, w, h), props: { w, h }, meta: { temp: true, beside: beside.id } })
+  follow(editor, [id])
   return id
 }
 

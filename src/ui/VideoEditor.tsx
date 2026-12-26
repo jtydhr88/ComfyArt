@@ -3,7 +3,8 @@ import { atom, AssetRecordType, useValue, type Editor, type TLShapeId, type TLVi
 
 import { viewUrl } from '../comfy'
 import { detectBeats, snap, type Beats } from '../beats'
-import { errorText, GAP, placeMedia, rowSpots, toMedia } from '../jobs'
+import { errorText, placeMedia, rowSpots, toMedia } from '../jobs'
+import { GAP } from '../placement'
 import { appendClip, clipLength, filmstrip, freshEdit, layout, MIN_CLIP, moveClip, removeClip, splitAt, type Edit, type Source, type Subtitle, type TransitionType } from '../videoEdit'
 import { Player } from '../videoPlayer'
 import { renderEdit } from '../videoRender'
@@ -204,7 +205,7 @@ function EditorBody({ editor, shape, src, name, onError }: { editor: Editor; sha
       } else {
         const b = editor.getShapePageBounds(shape)!
         const [p] = rowSpots(editor, shape, [[b.w, b.w * media.h / media.w]], [b.maxX + GAP, b.y])
-        editor.select(placeMedia(editor, media, t('videoEditor.edit', name), p.x, p.y, b.w, shape.parentId))
+        editor.select(placeMedia(editor, media, t('videoEditor.edit', name), p.x, p.y, b.w, p.parentId))
       }
       close()
     } catch (e) {

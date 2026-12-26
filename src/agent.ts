@@ -1,13 +1,15 @@
 import { atom, createShapeId, type Editor, type TLImageShape, type TLShape, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { commentTarget } from './actions'
-import { botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock } from './bot'
+import { filmNote } from './filmPlace'
+import { follow } from './follow'
+import { agentReady, botEnabledAtom, logDirect, sendMessage, settingsAtom, type BotBlock, type SendInput } from './bot'
 import { capRefs, clampDuration, createGenerator, generate, nearestRatio } from './generate'
 import { RATIOS, VIDEO_RATIOS } from './genOptions'
 import { uploadImage, viewUrl, type RefKind } from './comfy'
-import { fileSrc, placeMedia, toMedia, type ErrorSink } from './jobs'
+import { fileSrc, freeSpot, placeMedia, toMedia, type ErrorSink } from './jobs'
 import { describeItem, itemImages, linkedKit, type LibraryItem } from './library'
-import { ask, ocrLines, parseJson, transcribeFile } from './llm'
+import { ask, ocrLines, parseJson } from './llm'
 import { AUDIO, AUDIO_SIZE, type AudioShape } from './shapes/EmbedShapes'
 import { refFrameContents, refFrameOf, refLinkedOf } from './chatFrame'
 import { memoryPrompt } from './memory'
@@ -55,21 +57,23 @@ export async function uploadRefs(editor: Editor, files: File[]) {
       docsAtom.set([...docsAtom.get(), { src: viewUrl(ref), name: f.name }])
       continue
     }
-    const center = editor.getViewportPageBounds().center
     let id: TLShapeId
     if (kind === 'audio') {
       id = createShapeId()
-      editor.createShape({ id, type: AUDIO, x: center.x - AUDIO_SIZE[0] / 2, y: center.y - AUDIO_SIZE[1] / 2, props: { src: viewUrl(ref), name: f.name } })
+      const [x, y] = freeSpot(editor, ...AUDIO_SIZE)
+      editor.createShape({ id, type: AUDIO, x, y, props: { src: viewUrl(ref), name: f.name } })
     } else {
       const m = await toMedia(ref, kind)
       const w = Math.min(m.w, REF_LONG)
-      id = placeMedia(editor, m, f.name, center.x - w / 2, center.y - w * m.h / m.w / 2, w)
+      id = placeMedia(editor, m, f.name, ...freeSpot(editor, w, w * m.h / m.w), w)
     }
+    follow(editor, [id])
     extraRefsAtom.set([...extraRefsAtom.get().filter((x) => x !== id), id])
   }
 }
 
-export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '') {
+export async function sendToAgent(editor: Editor, text: string, refs: RefShape[], skill: Skill | null, kits: LibraryItem[] = [], docs: ChatDoc[] = [], context = '', files: SendInput['refs'] = []) {
+  await agentReady()
   const linked = linkedKit(editor.getDocumentSettings().meta.brandKit)
   if (linked && !kits.some((k) => k.id === linked.id)) kits = [...kits, linked]
   const frame = refLinkedOf(editor) ? refFrameOf(editor) : null
@@ -83,16 +87,15 @@ export async function sendToAgent(editor: Editor, text: string, refs: RefShape[]
     if (items || said) context = [context, `[Linked reference frame "${frame.props.name}" (${frame.id}): follow it as the reference for this work.${items}${said}]`].filter(Boolean).join('\n')
     refs = [...refs, ...extra]
   }
-  const sent = await Promise.all(refs.map(async (r) => {
+  const films = await Promise.all(refs.map((r, i) => filmNote(editor, r, i + 1)))
+  context = [context, ...films].filter(Boolean).join('\n')
+  const sent = refs.flatMap((r) => {
     const src = srcOf(editor, r)
-    if (!src) return []
-    const kind = refKindOf(r)
-    const transcript = kind === 'audio' ? await transcribeFile(src).catch(() => '') : ''
-    return [{ id: r.id, src, name: mediaName(editor, r), kind, ...(transcript ? { transcript } : {}) }]
-  }))
-  await sendMessage({
+    return src ? [{ id: r.id, src, name: mediaName(editor, r), kind: refKindOf(r) }] : []
+  })
+  return sendMessage({
     text,
-    refs: sent.flat(),
+    refs: [...sent, ...files],
     docs,
     kits: kits.map((k) => ({ name: k.name, description: describeItem(k), images: itemImages(k) })),
     ...(skill ? { skill: skill.name } : {}),

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import io
 
+import av
+import numpy as np
 from PIL import Image
 
 from ComfyArt.api import thumbs
@@ -59,3 +61,18 @@ async def test_svg_is_served_sandboxed_and_unreadable_files_are_not_found(bot_cl
     assert res.status == 200 and res.headers["Content-Type"] == "image/svg+xml"
     assert res.headers["Content-Security-Policy"].startswith("sandbox;") and res.headers["X-Content-Type-Options"] == "nosniff"
     assert (await bot_client.get("/comfyart/thumb", params={"url": "/api/view?filename=bad.png&type=output"})).status == 404
+
+
+async def test_a_transparent_video_gets_a_transparent_thumbnail(fresh_user_dir):
+    path = fresh_user_dir / "output" / "sticker.webm"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    picture = np.zeros((96, 128, 4), dtype=np.uint8)
+    picture[:, 64:] = (255, 0, 0, 255)
+    with av.open(str(path), "w") as out:
+        stream = out.add_stream("libvpx-vp9", rate=10)
+        stream.width, stream.height, stream.pix_fmt = 128, 96, "yuva420p"
+        for _ in range(5):
+            out.mux(stream.encode(av.VideoFrame.from_ndarray(picture, format="rgba")))
+        out.mux(stream.encode())
+    with Image.open(thumbs.thumb_for("/api/view?filename=sticker.webm&type=output", 256, 0.2)) as im:
+        assert im.mode == "RGBA" and im.getpixel((16, 48))[3] < 8 and im.getpixel((112, 48))[3] > 247

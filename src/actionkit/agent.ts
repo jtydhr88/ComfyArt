@@ -1,5 +1,5 @@
 import { problem } from './check'
-import { isMediaKind, promptInput } from './io'
+import { fullLabel, isMediaKind, promptInput } from './io'
 import { surfaceOf } from './surface'
 import type { ActionDef, ActionInput, ActionValues, MediaKind, OutputKind, ParamType, Problem, Surface } from './types'
 import { coerce, randomKey } from './values'
@@ -10,6 +10,7 @@ export interface DescribedInput {
   kind: MediaKind
   required: boolean
   role?: 'mask'
+  default?: unknown
 }
 
 export interface DescribedParam {
@@ -38,7 +39,7 @@ export interface ActionDescription {
 }
 
 function describeParam(it: ActionInput): DescribedParam {
-  const p: DescribedParam = { key: it.key, label: it.label, type: it.ptype ?? 'STRING' }
+  const p: DescribedParam = { key: it.key, label: fullLabel(it), type: it.ptype ?? 'STRING' }
   const props = it.props ?? {}
   if (props.min !== undefined) p.min = props.min
   if (props.max !== undefined) p.max = props.max
@@ -60,6 +61,7 @@ export function describeAction(def: ActionDef): ActionDescription {
     if (isMediaKind(it.kind)) {
       const d: DescribedInput = { key: it.key, label: it.label, kind: it.kind, required: Boolean(it.required) }
       if (it.role) d.role = it.role
+      if (it.default !== undefined) d.default = it.default
       inputs.push(d)
     } else params.push(describeParam(it))
   }
@@ -90,7 +92,7 @@ export interface ParsedRun {
 
 function lookup(list: ActionInput[]): (name: string) => ActionInput | undefined {
   const byName = new Map<string, ActionInput>()
-  for (const it of list) for (const n of [it.key, it.label]) if (!byName.has(n.toLowerCase())) byName.set(n.toLowerCase(), it)
+  for (const it of list) for (const n of [it.key, fullLabel(it), it.label]) if (!byName.has(n.toLowerCase())) byName.set(n.toLowerCase(), it)
   return (name) => byName.get(name.trim().toLowerCase())
 }
 

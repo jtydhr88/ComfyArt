@@ -11,6 +11,8 @@ import './layers'
 import { defaultKitId, loadLibrary } from './library'
 import { loadMemory } from './memory'
 import { loadInstances } from './instances'
+import { loadFilms } from './film'
+import { trackCanvasUse } from './follow'
 import { loadModels } from './models'
 import { loadCustomWorkflows } from './customWorkflows'
 import { loadActions } from './customActions'
@@ -50,6 +52,7 @@ import { DropHandlers } from './ui/DropHandlers'
 import { ErrorToasts, reportError } from './ui/ErrorToasts'
 import { EmbedToolbar, HtmlPreview } from './ui/EmbedToolbar'
 import { Effects } from './ui/Effects'
+import { FilmPanel } from './ui/FilmPanel'
 import { HistoryDialog } from './ui/HistoryDialog'
 import { AudioDialog } from './ui/AudioDialog'
 import { ExportDialog } from './ui/ExportDialog'
@@ -157,7 +160,7 @@ export function App({ id }: { id: string }) {
   }, [editor, dark])
 
   useEffect(() => {
-    void Promise.all([loadMemory(), loadCustomWorkflows(), loadActions(), loadModels(), loadNotices(), loadInstances()]).catch((e) => setError(String(e)))
+    void Promise.all([loadMemory(), loadCustomWorkflows(), loadActions(), loadModels(), loadNotices(), loadInstances(), loadFilms()]).catch((e) => setError(String(e)))
   }, [])
 
   const onMount = useCallback((ed: Editor) => {
@@ -166,7 +169,8 @@ export function App({ id }: { id: string }) {
     const stopFrames = registerFrameRules(ed)
     const stopCrop = registerCropRule(ed)
     const stopGestures = registerGestures(ed)
-    return () => { stopFrames(); stopCrop(); stopGestures() }
+    const stopUse = trackCanvasUse(ed)
+    return () => { stopFrames(); stopCrop(); stopGestures(); stopUse() }
   }, [])
 
   useEffect(() => {
@@ -290,6 +294,7 @@ export function App({ id }: { id: string }) {
               <StylePanel onError={setError} />
               <ActionPanel onError={setError} />
               <ActionPick onError={setError} />
+              <FilmPanel onError={setError} />
               <Effects />
               <VideoToolbar onError={setError} />
               <GenPanel onError={setError} />

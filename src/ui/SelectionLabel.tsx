@@ -2,7 +2,7 @@ import { useEditor, useValue, type TLShapeId } from 'tldraw'
 
 import { targetSize } from '../generate'
 import { GENERATOR } from '../shapes/GeneratorShape'
-import { isVideo } from '../models'
+import { isVideo, MOTION } from '../models'
 import { Icons } from './icons'
 import { useSelectionRect } from './selection'
 import { t } from '../i18n'
@@ -23,7 +23,7 @@ export function SelectionLabel() {
     if (shape.type === GENERATOR) {
       const [w, h] = targetSize(shape.props)
       const video = isVideo(shape.props.workflow)
-      return { name: video ? t('selectionLabel.videoGenerator') : t('selectionLabel.imageGenerator'), size: `${w} × ${h}`, video }
+      return { name: shape.props.workflow === MOTION ? t('motion.title') : video ? t('selectionLabel.videoGenerator') : t('selectionLabel.imageGenerator'), size: `${w} × ${h}`, video }
     }
     return null
   }, [editor])

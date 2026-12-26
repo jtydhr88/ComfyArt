@@ -1,5 +1,6 @@
 import { classifyWidget, isLink, outputKindOf, widgetSpecOf } from './catalog'
 import { primaryInput } from './io'
+import { splitInput } from './jsonInput'
 import { isMatched } from './rebind'
 import type { ActionDef, ObjectInfo, Problem, ProblemCode, PromptGraph, Translate } from './types'
 
@@ -75,7 +76,7 @@ export function checkAction(def: Pick<ActionDef, 'io' | 'workflow'> & Partial<Pi
       out.push(problem('missingInput', it.label, it.node, it.input))
       continue
     }
-    if (isLink(node.inputs[it.input])) {
+    if (isLink(node.inputs[splitInput(it.input).input])) {
       out.push(problem('linkedInput', it.label, it.node, it.input))
       continue
     }

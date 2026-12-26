@@ -25,8 +25,7 @@ def parse_refs(raw) -> list[dict]:
         if not isinstance(item, dict) or not isinstance(item.get("src"), str):
             raise ValueError(f"refs[{i}] needs src")
         refs.append({"id": str(item.get("id") or ""), "src": item["src"], "name": str(item.get("name") or ""),
-                     "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image",
-                     "transcript": str(item.get("transcript") or "")})
+                     "kind": item.get("kind") if item.get("kind") in ("video", "audio") else "image"})
     return refs
 
 
@@ -90,8 +89,7 @@ async def prepare_attachments(refs: list[dict], kits: list[dict], docs: list[dic
         label = f' "{r["name"]}"' if r["name"] else ""
         target = f"shape id {r['id']}" if r["id"] else "not on the canvas"
         if r["kind"] == "audio":
-            heard = f' Transcript: "{r["transcript"]}"' if r["transcript"] else " No speech was recognised in it."
-            lines.append(f"[Attached audio {i + 1}{label}: {target} — {r['src']}. Use the shape id as reference_audios, speech_audio or a voice reference.{heard}]")
+            lines.append(f"[Attached audio {i + 1}{label}: {target} — {r['src']}. Use the shape id as reference_audios, speech_audio or a voice reference. Call transcribe_audio with it when the task needs the words spoken in it.]")
             continue
         frames = f" Its picture shows {SHEET_FRAMES} frames across the video; call view_video for more." if r["kind"] == "video" else ""
         lines.append(f"[Attached {r['kind']} {i + 1}{label}: {target} — {r['src']}. Use the shape id with edit tools or as a generation ref.{frames}]")

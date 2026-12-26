@@ -7,11 +7,14 @@ import { actionById, isQuickRun, lastValues } from '../customActions'
 import { fileSrc, mediaAsset, type ErrorSink } from '../jobs'
 import { AUDIO, MODEL } from '../shapes/EmbedShapes'
 import { GENERATOR } from '../shapes/GeneratorShape'
+import { annotated } from '../workflows'
 import { strokesAtom } from './mode'
 
+export interface FilmDraft { source: TLShapeId; values: ActionValues }
 export interface ActionDraft { id: string; source: TLShapeId; values: ActionValues; sources: Sources }
 
 export const actionDraftAtom = atom<ActionDraft | null>('action draft', null)
+export const filmDraftAtom = atom<FilmDraft | null>('film draft', null)
 export const actionPickAtom = atom<{ host: TLShapeId; key: string; kind: MediaKind } | null>('action pick', null)
 
 const KINDS: Record<string, MediaKind> = { image: 'image', video: 'video', [AUDIO]: 'audio', [MODEL]: 'model' }
@@ -35,6 +38,11 @@ export function openAction(editor: Editor, def: ActionDef, shape: TLShape, onErr
 }
 
 export function fillSource(editor: Editor, host: TLShapeId, key: string, src: string | null) {
+  const film = filmDraftAtom.get()
+  if (film?.source === host) {
+    filmDraftAtom.set({ ...film, values: { ...film.values, [key]: src ? annotated(src) : undefined } })
+    return
+  }
   const draft = actionDraftAtom.get()
   if (draft?.source === host) {
     const sources = { ...draft.sources }

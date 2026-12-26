@@ -1,6 +1,6 @@
 import type { Editor, TLImageShape } from 'tldraw'
 
-import { agentModeAtom, extraRefsAtom, generateDirect, sendToAgent, type AgentMode } from '../agent'
+import { agentModeAtom, draftAtom, extraRefsAtom, generateDirect, sendToAgent, type AgentMode } from '../agent'
 import { refreshBot } from '../bot'
 import { refFromUrl } from '../comfy'
 import { editElements } from '../elements'
@@ -49,8 +49,16 @@ export async function takeHandoff(editor: Editor, onError: ErrorSink) {
     extraRefsAtom.set(shapes.map((s) => s.id))
     return
   }
-  await refreshBot()
-  if (mode !== 'agent') return generateDirect(editor, text, [{ refs: shapes, prompt: text }], mode === 'video', onError)
+  if (mode !== 'agent') {
+    await refreshBot()
+    return generateDirect(editor, text, [{ refs: shapes, prompt: text }], mode === 'video', onError)
+  }
+  try {
+    await sendToAgent(editor, text, shapes, skill)
+  } catch (e) {
+    draftAtom.set(text)
+    extraRefsAtom.set(shapes.map((s) => s.id))
+    throw e
+  }
   skillAtom.set(null)
-  await sendToAgent(editor, text, shapes, skill)
 }

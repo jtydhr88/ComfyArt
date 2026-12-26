@@ -7,6 +7,8 @@ import { imageTo3d } from '../assetGen'
 import { customFilesAtom, customId, customLabel } from '../customWorkflows'
 import { openCanvasChat } from '../canvasChat'
 import { editElements } from '../elements'
+import { addMotion } from '../film'
+import { filmNodesAtom } from '../models'
 import { createMockup } from '../mockup'
 import { genInfoOf, regenerate, remix } from '../generate'
 import { bakeImage, originalOf, quarterTurned, restoreOriginal } from '../imageOps'
@@ -35,7 +37,7 @@ const EDGE = 8
 const AUTO_LAYERS = 4
 const BAR_KEY = 'comfyart.toolbar'
 const DEFAULT_PINNED = ['chat', 'quick', 'upscale', 'cutout', 'erase']
-const ALL_TOOLS = ['chat', 'quick', 'upscale', 'cutout', 'erase', 'layers', 'text', 'angles', 'animate', 'move', 'expand', 'adjust', 'crop', 'vectorize', 'elements', 'mockup', 'to3d', 'transform', 'inpaint', 'style', 'ocr', 'effects', 'smudge', 'actions', 'regenerate', 'remix', 'copyPrompt', 'info', 'preview', 'export']
+const ALL_TOOLS = ['chat', 'quick', 'upscale', 'cutout', 'erase', 'layers', 'text', 'angles', 'animate', 'motion', 'move', 'expand', 'adjust', 'crop', 'vectorize', 'elements', 'mockup', 'to3d', 'transform', 'inpaint', 'style', 'ocr', 'effects', 'smudge', 'actions', 'regenerate', 'remix', 'copyPrompt', 'info', 'preview', 'export']
 const ACTION_TOOL = 'action:'
 const order = (id: string) => (id.startsWith(ACTION_TOOL) ? ALL_TOOLS.indexOf('actions') + 0.5 : ALL_TOOLS.indexOf(id))
 
@@ -132,6 +134,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
   const prefs = useValue(prefsAtom)
   const imageActions = useValue('image actions', () => toolActions('image'), [])
   const draft = useValue(actionDraftAtom)
+  const films = useValue(filmNodesAtom)
   const custom3d = useValue('custom 3d', () => customFilesAtom.get().model3d ?? [], [])
 
   useLayoutEffect(() => {
@@ -202,6 +205,7 @@ export function ImageToolbar({ onError }: { onError: (msg: string) => void }) {
     { id: 'text', icon: Icons.text, label: t('common.editText'), run: mode$('text') },
     { id: 'angles', icon: Icons.angles, label: t('common.multiAngle'), run: mode$('angles') },
     { id: 'animate', icon: Icons.animate, label: t('common.animateImage'), run: mode$('animate') },
+    { id: 'motion', icon: Icons.animate, label: t('motion.add'), run: () => addMotion(editor, shape, src), when: !!films },
     { id: 'expand', icon: Icons.expand, label: t('common.expand'), run: mode$('expand') },
     { id: 'inpaint', icon: Icons.lasso, label: t('common.inpaint'), run: mode$('inpaint') },
     { id: 'style', icon: Icons.effects, label: t('common.styleTransfer'), run: mode$('style') },

@@ -3,14 +3,15 @@ import type { ActionInput, ActionIo, ActionOutput, InputKind, InputProps, MediaK
 export const MEDIA_KINDS: readonly MediaKind[] = ['image', 'video', 'audio', 'model']
 export const INPUT_KINDS: readonly InputKind[] = [...MEDIA_KINDS, 'text', 'param']
 export const OUTPUT_KINDS: readonly OutputKind[] = ['image', 'images', 'video', 'audio', 'text', 'model']
-const PARAM_TYPES: readonly ParamType[] = ['INT', 'FLOAT', 'BOOLEAN', 'STRING', 'COMBO']
-const PROP_KEYS = ['min', 'max', 'step', 'values', 'multiline', 'round'] as const
+const PARAM_TYPES: readonly ParamType[] = ['INT', 'FLOAT', 'BOOLEAN', 'STRING', 'COMBO', 'COLOR']
+const PROP_KEYS = ['min', 'max', 'step', 'values', 'multiline', 'round', 'slider'] as const
 
 export function isMediaKind(kind: InputKind): kind is MediaKind {
   return (MEDIA_KINDS as readonly string[]).includes(kind)
 }
 
 export function inputKey(node: string, input: string): string {
+  if (input.includes('#/')) return `cio_${node}_${input.replace('#', '').replaceAll('/', '_')}`
   return 'cio_' + `${node}_${input}`.replace(/[^A-Za-z0-9_]+/g, '_').replace(/^_+|_+$/g, '')
 }
 
@@ -50,6 +51,7 @@ function normalizeInput(it: Record<string, unknown>, kind: InputKind): ActionInp
   const entry: ActionInput = { node, input: name, kind, label: String(it.label || name), key: inputKey(node, name) }
   if (kind !== 'param') entry.required = Boolean(it.required ?? isMediaKind(kind))
   if (kind === 'image' && it.role === 'mask') entry.role = 'mask'
+  if (isMediaKind(kind) && typeof it.default === 'string' && it.default) entry.default = it.default
   if (kind === 'param' || kind === 'text') {
     entry.ptype = asParamType(it.ptype)
     entry.props = pickProps(it.props)
@@ -57,6 +59,7 @@ function normalizeInput(it: Record<string, unknown>, kind: InputKind): ActionInp
   }
   if (kind === 'param') entry.random = Boolean(it.random) && entry.ptype === 'INT'
   if (kind === 'text') entry.prompt = Boolean(it.prompt)
+  if (typeof it.part === 'string' && it.part) entry.part = it.part
   return entry
 }
 
@@ -97,7 +100,7 @@ export function defaultInputLabel(io: ActionIo, w: Widget, kindName?: string): s
 
 export function inputFromWidget(io: ActionIo, w: Widget, label?: string): ActionInput {
   return normalizeInput({
-    node: w.node, input: w.input, label: label ?? defaultInputLabel(io, w), ptype: w.ptype, props: w.props, default: w.value,
+    node: w.node, input: w.input, label: label ?? defaultInputLabel(io, w), ptype: w.ptype, props: w.props, default: isMediaKind(w.kind) ? undefined : w.value,
   }, w.kind)
 }
 
@@ -174,6 +177,8 @@ export function moveInput(io: ActionIo, from: number, to: number): ActionIo {
 export function moveOutput(io: ActionIo, from: number, to: number): ActionIo {
   return { inputs: io.inputs, outputs: moveItem(io.outputs, from, to) }
 }
+
+export const fullLabel = (it: ActionInput): string => (it.part ? `${it.part} · ${it.label}` : it.label)
 
 export function primaryInput(io: ActionIo): ActionInput | undefined {
   return io.inputs.find((it) => isMediaKind(it.kind) && it.required && it.role !== 'mask')

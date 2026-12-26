@@ -50,14 +50,14 @@ export function MediaThumb({ src, kind }: { src: string; kind: MediaKind }) {
   return <span className="ca-gen__refaudio ca-icon">{Icons[ICON[kind]]}</span>
 }
 
-export function MediaPick({ host, input, src, onError }: { host: TLShapeId; input: ActionInput; src?: string; onError: (msg: string) => void }) {
+export function MediaPick({ host, input, src, swaps, onError }: { host: TLShapeId; input: ActionInput; src?: string; swaps?: boolean; onError: (msg: string) => void }) {
   const editor = useEditor()
   const kind = input.kind as MediaKind
   const [view, setView] = useState<'menu' | 'assets' | null>(null)
   const file = useRef<HTMLInputElement>(null)
   const set = (next: string | null) => fillSource(editor, host, input.key, next)
   const upload = async (f: File | undefined) => { if (f) set(viewUrl(await uploadImage(f, f.name))) }
-  if (src) {
+  if (src && !swaps) {
     return (
       <span className="ca-gen__ref" title={input.label}>
         <MediaThumb src={src} kind={kind} />
@@ -74,7 +74,7 @@ export function MediaPick({ host, input, src, onError }: { host: TLShapeId; inpu
         contentKey={view ?? ''}
         trigger={({ toggle }) => (
           <button type="button" className="ca-gen__refadd" data-missing={input.required || undefined} title={input.label} onClick={toggle}>
-            <span className="ca-icon">{Icons[ICON[kind]]}</span><span>{input.label}</span>
+            {src ? <MediaThumb src={src} kind={kind} /> : <span className="ca-icon">{Icons[ICON[kind]]}</span>}<span>{input.label}</span>
           </button>
         )}
       >

@@ -28,6 +28,7 @@ Documentation with screenshots for every feature: **[comfyart.org](https://comfy
 - **Edit Elements**: turn a flat poster back into an editable artboard (OCR text layers, cut-out product and logo, clean background), edit it, then re-render.
 - **Mockups**: print a design onto a product photo; it follows folds and shading in real time, then bake it or blend it with AI.
 - **Audio and 3D**: music, voiceovers (with voice cloning) and sound effects as playable cards; image to textured 3D model.
+- **Motion graphics**: titles, lower thirds, charts, captions and credits with exact text, made by the Agent from a sentence, then edited in a form ([below](#motion-graphics)).
 - **Custom actions**: turn any ComfyUI workflow into your own tool on the toolbars or a model in the generators, with its own inputs and settings form; the Agent can run and build them too ([guide](https://comfyart.org/guides/custom-actions)).
 - **Assets**: My Assets, a full-page brand kit editor, characters, products and a reference board.
 - **Agent**: a tool-using design agent (below) that can use every feature above through MCP.
@@ -38,6 +39,16 @@ Put this folder in `ComfyUI/custom_nodes/`, install the Python requirements into
 
 Projects, their snapshot history and agent chats are saved in a SQLite database, `user/__comfyart/data.db`. Projects from older versions (JSON files under `comfyart/projects/`) are imported automatically the first time you open ComfyArt; the files are left in place. The interface starts in ComfyUI's language and can be switched from the settings menu.
 
+### Films made with code
+
+Animated graphics as video cards, and the films the Agent makes with code, need [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video). Install it next to ComfyArt, then restart ComfyUI:
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/jtydhr88/ComfyUI-Code2Video
+pip install -r ComfyUI-Code2Video/requirements.txt
+```
+
 ## Comfy Cloud
 
 ComfyArt can run its workflows on [Comfy Cloud](https://cloud.comfy.org) instead of the local GPU. Create an API key at [platform.comfy.org](https://platform.comfy.org/profile/api-keys) (Cloud API keys need a paid Comfy plan), set it as `COMFY_API_KEY` before starting ComfyUI, then choose Settings → Generate on → Comfy Cloud. The same workflows are sent to `https://cloud.comfy.org/api/v2/jobs`; no build or deployment is needed because Cloud has the models and nodes preinstalled. Input images and audio are uploaded as Cloud assets when a job is submitted, and results are downloaded into `output/comfyart/` with a `cloud-<job>` suffix, so the canvas, history and Agent see them like local results.
@@ -47,6 +58,24 @@ On Cloud, FLUX.2 Klein 9B runs the bf16 `flux-2-klein-9b.safetensors` and Qwen I
 ## LAN instances
 
 Other ComfyUI machines on your network can run ComfyArt jobs too. Start them with `--listen`, and add them under Settings → LAN instances… (name, address, port; nothing else is stored). Settings → Generate on then sets where jobs go by default: Auto sends each job to the least busy machine, this computer included, that has every node and model file the workflow needs, skipping machines that are off or missing something; picking a machine queues jobs there. Each generator card can override it under Run on, next to the model. Tools such as upscale or remove background use the default, and the card shows where a running job went. Input files are uploaded to the machine's `input/comfyart/`, progress shows on the canvas as usual, and results are downloaded into `output/comfyart/` with a `<machine>-<job>` suffix. Model files are matched by file name, so they can sit in different subfolders on each machine. Qwen Image 2512 needs ComfyArt installed on that machine for its loader.
+
+## Motion graphics
+
+With [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video) installed, ComfyArt makes animated graphics as video cards that stay editable:
+
+- **Motion Graphics** in the generator menu of the dock draws a placeholder. Describe the film and add references, and the Agent makes it there.
+- **Add motion graphics** on a selected image or video starts the same panel with that picture or shot in it.
+- **Edit content** on a film card opens its texts, colors, numbers and media files with a live preview on the card; click a file to swap it. Generate puts the changed film in a new card on the right and keeps the original. The bolt button saves the film as a custom action.
+- Tell the Agent what to change: it starts from the newest card, with the texts, colors, numbers and files you set there, and the new version is a new card too. To go back to an earlier version, select its card and say so.
+- A film is saved in its card, so it stays editable in a copied project, and it renders on this computer or on a LAN instance that has ComfyUI-Code2Video.
+
+In the chat, the Agent makes the film with Code2Video when your request fits one of these:
+
+- It says "code", "Code2Video" or "c2v", in any language: "make a 10 second opener with code".
+- It needs what a video generation model cannot give: exact words, numbers and layout, charts from your data, motion on the beat of a track or on spoken words, motion graphics and animated titles over your own footage, or a film whose texts, colors and numbers you change later and render again.
+- It asks for an effect that comes with Code2Video, such as type that animates letter by letter or shapes that melt into one another.
+
+Other requests, such as "a video of a cat on the beach", may go to a video generation model. Add "with Code2Video" to choose it yourself.
 
 ## Agent
 
@@ -86,7 +115,7 @@ Every canvas action runs one of the API workflows in `workflows/` through ComfyU
 | Image generation, quick edit, edit text, expand, comment edits | `qwen-image-2.1-t2i`, `edit-qwen-image-2.1`, `outpaint-qwen-image-2.1` | `qwen_image_2.1_int8_convrot.safetensors`, `qwen3vl_8b_int8_convrot.safetensors`, `qwen_image_2.1_vae_bf16.safetensors` |
 | Image generation (other models) | `z-image-turbo-t2i`, `krea2-turbo-t2i`, `flux2-klein-9b-t2i`, `flux3-klein-t2i`, `moss-image-t2i`, `minimax-h3-image-t2i`, `qwen-image-2512-t2i`, `ideogram4-t2i` | `z_image_turbo_bf16` + `qwen_3_4b` + `ae`; `krea2_turbo_int8_convrot` + `qwen3vl_4b_fp8_scaled` + `qwen_image_vae`; `flux-2-klein-9b-nvfp4` + `qwen_3_8b_fp8mixed` + `flux2-vae`; `flux3-image-klein-int8-convrot` + `qwen3vl_4b_int8_convrot` + `flux2-vae`; `moss_image_sft_int8_convrot` + `qwen3.5_9b_w4a8_gptq` + `flux2-vae_small`; `minimax_h3_image_pruned_int8_convrot` + `qwen3vl_32b_minimax_h3_int8_convrot` + `minimax_h3_image_vae_fp16`; `qwen_image_2512_fp8_e4m3fn` + `qwen_2.5_vl_7b_fp8_scaled` + `qwen_image_vae` (loaded with the ComfyArt Precise UNET Loader node, see below); `ideogram4_fp8_scaled` + `ideogram4_unconditional_fp8_scaled` + `qwen3vl_8b_fp8_scaled` + `flux2-vae`; the default Agent writes the structured caption Ideogram expects (`ideogram4-caption.json`) |
 | Reference modes (line art, depth, pose, …) | built in code | [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux) preprocessors (MLSD, HED, normal and segmentation download their annotator weights on first use); with Qwen Image 2512 also `Qwen-Image-2512-Fun-Controlnet-Union-2602.safetensors` (controlnet) |
-| Voice input | `transcribe-gemma4` | `gemma4_e4b_it_fp8_scaled.safetensors` (text_encoders) |
+| Voice input, words of a sound for the Agent | `transcribe-gemma4` | `gemma4_e4b_it_fp8_scaled.safetensors` (text_encoders) |
 | Upscale | `upscale-ultrasharp-4x` | `4x-UltraSharp.pth` (upscale_models) |
 | Remove background | `cutout-birefnet` | `birefnet.safetensors` (background_removal) |
 | AI vectorize | `vectorize-unlimited-svg` | [ComfyUI-UnlimitedSVG](https://github.com/jtydhr88/ComfyUI-UnlimitedSVG), [`unlimited_svg.safetensors`](https://huggingface.co/jtydhr88/Unlimited-SVG-ComfyUI) (text_encoders) |

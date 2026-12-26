@@ -5,7 +5,8 @@ import type { LoraPick } from './loras'
 import { ask, stripThink } from './llm'
 import { freeSpot, spawnHolder, startJob, type ErrorSink, type GenInfo } from './jobs'
 import { GENERATOR, type GeneratorShape } from './shapes/GeneratorShape'
-import { agentModels, isVideo, modelOf } from './models'
+import { runMotion } from './film'
+import { agentModels, isVideo, modelOf, MOTION } from './models'
 import { customFileGraph, customOf, withAlpha } from './customWorkflows'
 import { ACTION_MODEL, actionOfModel } from './customActions'
 import { runGenerator } from './actionRun'
@@ -34,6 +35,7 @@ export type VideoMode = 'frames' | 'refs' | 'motion' | 'lipsync' | 'story'
 const VIDEO_MODES: VideoMode[] = ['frames', 'refs', 'motion', 'lipsync', 'story']
 const CUSTOM_MODES: Partial<Record<CustomAction, VideoMode[]>> = { video: ['frames', 'story'], refVideo: ['refs'], motion: ['motion'], lipsync: ['lipsync'] }
 export function videoModesOf(workflow: string): VideoMode[] {
+  if (workflow === MOTION) return ['refs']
   const custom = customOf(workflow)
   return (custom && CUSTOM_MODES[custom.action]) || VIDEO_MODES
 }
@@ -288,6 +290,7 @@ export function generate(editor: Editor, shape: GeneratorShape, onError: ErrorSi
     if (!def) return Promise.reject(new Error(t('customActions.gone')))
     return runGenerator(editor, shape, def, runOnOf(shape), onError)
   }
+  if (shape.props.workflow === MOTION) return runMotion(editor, shape)
   const kind = isVideo(shape.props.workflow) ? 'video' : 'image'
   const name = promptText(shape, (videoModeOf(shape) === 'story' && scenesOf(shape)[0]?.prompt) || shape.props.prompt, 'natural')
   const seed = seedOf(shape) ?? randomSeed()

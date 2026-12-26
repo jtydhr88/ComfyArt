@@ -4,6 +4,7 @@ import { atom, useEditor, useValue } from 'tldraw'
 import { createGenerator } from '../generate'
 import { addComposeShape, createBoard, importLayout } from '../compose'
 import { errorText } from '../jobs'
+import { filmNodesAtom, MOTION } from '../models'
 import { GENBLOCK, QR } from '../shapes/ComposeShapes'
 import { COMMENT, commentKindAtom, type CommentKind } from '../shapes/CommentShape'
 import { DOODLE } from '../shapes/DoodleShape'
@@ -46,6 +47,7 @@ export function Dock({ onError }: { onError: (msg: string) => void }) {
   const editor = useEditor()
   const tool = useValue('tool', () => editor.getCurrentToolId(), [editor])
   const video = useValue(dockVideoAtom)
+  const films = useValue(filmNodesAtom)
   const [menu, setMenu] = useState(false)
   const [insert, setInsert] = useState(false)
   const upload = useRef<HTMLInputElement>(null)
@@ -137,6 +139,11 @@ export function Dock({ onError }: { onError: (msg: string) => void }) {
               <button type="button" className="ca-menu__item" onClick={gen(true)}>
                 <span className="ca-icon">{Icons.genVideo}</span><span className="ca-menu__grow">{t('dock.videoGeneration')}</span><span className="ca-menu__key">S</span>
               </button>
+              {films && (
+                <button type="button" className="ca-menu__item" onClick={() => { setMenu(false); createGenerator(editor, true, { workflow: MOTION }) }}>
+                  <span className="ca-icon">{Icons.animate}</span><span className="ca-menu__grow">{t('motion.title')}</span>
+                </button>
+              )}
               <button type="button" className="ca-menu__item" onClick={() => { setMenu(false); audioDialogAtom.set(true) }}>
                 <span className="ca-icon">{Icons.music}</span><span className="ca-menu__grow">{t('audio.generateAudio')}</span>
               </button>

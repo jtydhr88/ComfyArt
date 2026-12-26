@@ -1,14 +1,16 @@
 import { zipSync } from 'fflate'
 import { useLayoutEffect, useRef, useState } from 'react'
-import { useActions, useEditor, useValue, type Box, type Editor, type JsonObject, type TLFrameShape, type TLShape, type TLShapeId } from 'tldraw'
+import { useActions, useEditor, useValue, type Editor, type JsonObject, type TLFrameShape, type TLShape, type TLShapeId } from 'tldraw'
 
 import { openChat } from '../bot'
 import { refLinkedOf, setRefLinked } from '../chatFrame'
 import { isBoard, renderBoard } from '../compose'
 import { chatViewAtom } from './AgentPanel'
 import { ComposePanel } from './ComposePanel'
+import { arrangeFrame, isAuto, sizingOf } from '../frameLayout'
 import { createGenerator } from '../generate'
 import { errorText, mediaAsset } from '../jobs'
+import { PAD } from '../placement'
 import { download } from '../psd'
 import { artboardStyle, type ArtboardStyle } from '../shapes/ArtboardShape'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
@@ -23,7 +25,6 @@ import { t } from '../i18n'
 
 const GAP = 22
 const EDGE = 8
-const PAD = 24
 const GEN_LONG = 1536
 const SIZE_PRESETS: [string, number, number][] = [
   ['Instagram', 1080, 1080], [t('frameToolbar.instagramPortrait'), 1080, 1350], [t('frameToolbar.story'), 1080, 1920],
@@ -32,43 +33,21 @@ const SIZE_PRESETS: [string, number, number][] = [
   ['A4', 2480, 3508], [t('frameToolbar.a4Landscape'), 3508, 2480],
 ]
 
-type Sizing = 'fixed' | 'hug'
-const sizingOf = (frame: TLFrameShape, axis: 'w' | 'h') => ((frame.meta[axis === 'w' ? 'wMode' : 'hMode'] as Sizing | undefined) ?? 'fixed')
-const isAuto = (frame: TLFrameShape) => frame.meta.layout === 'auto'
-
 function childBoxes(editor: Editor, frame: TLFrameShape) {
   return editor.getSortedChildIdsForParent(frame.id).map((id) => ({ s: editor.getShape(id)!, b: editor.getShapePageBounds(id)! }))
 }
 
-function moveTo(editor: Editor, s: TLShape, b: Box, x: number, y: number) {
-  const local = editor.getPointInParentSpace(s.id, { x: b.x, y: b.y })
-  editor.updateShape({ id: s.id, type: s.type, x: s.x + x - local.x, y: s.y + y - local.y })
-}
-
 function autoLayout(editor: Editor, frame: TLFrameShape) {
-  const items = childBoxes(editor, frame).sort((a, b) => a.b.y - b.b.y || a.b.x - b.b.x)
+  const items = childBoxes(editor, frame)
   if (!items.length) return
+  const { w, h, spots } = arrangeFrame(editor, frame)
+  for (const { s, b } of items) {
+    const [x, y] = spots.get(s.id)!
+    const local = editor.getPointInParentSpace(s.id, { x: b.x, y: b.y })
+    editor.updateShape({ id: s.id, type: s.type, x: s.x + x - local.x, y: s.y + y - local.y })
+  }
   const fixedW = sizingOf(frame, 'w') === 'fixed'
-  const cols = Math.ceil(Math.sqrt(items.length))
-  const rows: typeof items[] = []
-  for (const item of items) {
-    const row = rows.at(-1)
-    const used = row ? row.reduce((n, r) => n + r.b.w + PAD, PAD) : PAD
-    if (row && (fixedW ? used + item.b.w + PAD <= frame.props.w : row.length < cols)) row.push(item)
-    else rows.push([item])
-  }
-  let y = PAD
-  let width = 0
-  for (const row of rows) {
-    let x = PAD
-    for (const { s, b } of row) {
-      moveTo(editor, s, b, x, y)
-      x += b.w + PAD
-    }
-    width = Math.max(width, x)
-    y += Math.max(...row.map(({ b }) => b.h)) + PAD
-  }
-  editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', props: { ...(fixedW ? {} : { w: width }), ...(sizingOf(frame, 'h') === 'hug' || !fixedW ? { h: y } : {}) } })
+  editor.updateShape<TLFrameShape>({ id: frame.id, type: 'frame', props: { ...(fixedW ? {} : { w }), ...(sizingOf(frame, 'h') === 'hug' || !fixedW ? { h } : {}) } })
 }
 
 function hugContent(editor: Editor, frame: TLFrameShape) {

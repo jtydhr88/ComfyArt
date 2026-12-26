@@ -2,7 +2,7 @@ import logging
 
 from aiohttp import web
 
-from ..bot import bot_asks, get_provider, list_providers
+from ..bot import bot_asks, get_provider, list_providers, shared_tools
 from ..bot.providers import ProviderStatus
 from . import chat_store
 from . import bot_send as send_core
@@ -11,6 +11,9 @@ from .bot_turns import ACTIVE_TURNS, QUEUED, broadcast
 from .settings import bot_disabled, bot_enabled
 
 _log = logging.getLogger(__name__)
+
+shared_tools.register_panel("comfyart", "ComfyArt", bot_enabled)
+
 
 @routes.get("/comfyart/bot/status")
 async def bot_status(request: web.Request) -> web.Response:
@@ -131,6 +134,7 @@ async def bot_delete_chat(request: web.Request) -> web.Response:
 
 async def remove_chat(chat: dict) -> None:
     QUEUED.pop(chat["id"], None)
+    bot_asks.cancel_chat_asks(chat["id"], include_run_approvals=True)
     state = ACTIVE_TURNS.get(chat["id"])
     if state is not None:
         provider = get_provider(chat["provider"])
@@ -227,7 +231,7 @@ async def bot_stop(request: web.Request) -> web.Response:
     state = ACTIVE_TURNS.get(chat["id"])
     if state is None:
         return error("no active turn", 409)
-    bot_asks.cancel_chat_asks(chat["id"])
+    bot_asks.cancel_chat_asks(chat["id"], include_run_approvals=True)
     provider = get_provider(chat["provider"])
     if provider is not None:
         await provider.stop(state.handle)

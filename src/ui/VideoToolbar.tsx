@@ -2,10 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useEditor, useValue, type TLVideoShape } from 'tldraw'
 
 import { ActionTools } from './ActionTools'
-import { actionDraftAtom } from './actionState'
+import { actionDraftAtom, filmDraftAtom } from './actionState'
 
 import * as actions from '../actions'
+import { addMotion, filmOf, NO_FILMS } from '../film'
 import { genInfoOf, remix } from '../generate'
+import { filmNodesAtom } from '../models'
 import { EXTEND_DURATIONS } from '../genOptions'
 import { VIDEO_TARGETS } from '../videoGraphs'
 import { Icons } from './icons'
@@ -80,6 +82,8 @@ export function VideoToolbar({ onError }: { onError: Err }) {
   const [mode, setMode] = useState<Mode | null>(null)
   const [upscale, setUpscale] = useState(false)
   const draft = useValue(actionDraftAtom)
+  const editing = useValue(filmDraftAtom)
+  const films = useValue(filmNodesAtom)
 
   useLayoutEffect(() => {
     if (bar.current) setWidth(bar.current.offsetWidth)
@@ -89,10 +93,11 @@ export function VideoToolbar({ onError }: { onError: Err }) {
 
   useEscape(!!mode, () => setMode(null))
 
-  if (!shape || !rect || draft) return null
+  if (!shape || !rect || draft || editing) return null
   const asset = shape.props.assetId ? editor.getAsset(shape.props.assetId) : null
   if (asset?.type !== 'video' || !asset.props.src) return null
   const { src, name } = asset.props
+  const film = filmOf(shape)
 
   if (mode === 'extend') return <ExtendPanel shape={shape} rect={rect} onClose={() => setMode(null)} onError={onError} />
 
@@ -103,6 +108,11 @@ export function VideoToolbar({ onError }: { onError: Err }) {
 
   return (
     <div ref={bar} className="ca-bar ca-toolbar" style={{ left, top }} onPointerDown={(e) => e.stopPropagation()}>
+      {film && (
+        <button type="button" className="ca-bar__btn" onClick={() => (films === false ? onError(NO_FILMS) : filmDraftAtom.set({ source: shape.id, values: film.values }))}>
+          <span className="ca-icon">{Icons.text}</span><span>{t('motion.edit')}</span>
+        </button>
+      )}
       <button type="button" className="ca-bar__btn" onClick={() => videoEditorAtom.set(shape.id)}>
         <span className="ca-icon">{Icons.trim}</span><span>{t('videoToolbar.cropVideo')}</span>
       </button>
@@ -135,6 +145,11 @@ export function VideoToolbar({ onError }: { onError: Err }) {
       {genInfoOf(shape)?.prompt && (
         <button type="button" className="ca-bar__btn" onClick={() => remix(editor, shape)}>
           <span className="ca-icon">{Icons.genVideo}</span><span>{t('imageToolbar.remix')}</span>
+        </button>
+      )}
+      {films && (
+        <button type="button" className="ca-bar__btn" onClick={() => addMotion(editor, shape, src)}>
+          <span className="ca-icon">{Icons.animate}</span><span>{t('motion.add')}</span>
         </button>
       )}
       <ActionTools editor={editor} shape={shape} kind="video" onError={onError} />

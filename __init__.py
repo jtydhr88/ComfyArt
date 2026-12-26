@@ -12,19 +12,23 @@ WORKFLOWS = ROOT / "workflows"
 WEB_DIRECTORY = "./web"
 
 routes = PromptServer.instance.routes
+pages = web.RouteTableDef()
 
 
-@routes.get("/comfyart")
+@pages.get("/comfyart")
 async def comfyart_redirect(request: web.Request) -> web.Response:
     raise web.HTTPFound("/comfyart/")
 
 
-@routes.get("/comfyart/")
+@pages.get("/comfyart/")
 async def comfyart_index(request: web.Request) -> web.StreamResponse:
     index = DIST / "index.html"
     if not index.is_file():
         return web.Response(status=503, text="ComfyArt is not built yet: run `npm install && npm run build` in " + str(ROOT))
     return web.FileResponse(index, headers={"Cache-Control": "no-cache"})
+
+
+PromptServer.instance.app.add_routes(pages)
 
 
 @routes.get("/comfyart/workflows/{name}")

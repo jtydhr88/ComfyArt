@@ -1,4 +1,4 @@
-import { loadNamed, type PromptGraph } from './comfy'
+import { loadNamed, viewUrl, type PromptGraph } from './comfy'
 import { customGraph, moveObject, padForOutpaint, pasteBack, resizeTo } from './customWorkflows'
 
 export const randomSeed = () => Math.floor(Math.random() * 2 ** 31)
@@ -9,6 +9,12 @@ export function annotated(src: string): string {
   const q = new URL(src, location.origin).searchParams
   const sub = q.get('subfolder')
   return `${sub ? `${sub}/` : ''}${q.get('filename')} [${q.get('type') || 'input'}]`
+}
+
+export function annotatedSrc(name: string): string {
+  const [, path, type = 'input'] = /^(.*?)(?: \[(\w+)\])?$/.exec(name)!
+  const at = path.lastIndexOf('/')
+  return viewUrl({ filename: path.slice(at + 1), subfolder: path.slice(0, Math.max(at, 0)), type })
 }
 
 const MODEL_SCALE = 4

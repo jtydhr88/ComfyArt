@@ -1,7 +1,8 @@
 import { createShapeId, type Editor, type VecLike } from 'tldraw'
 
-import { viewUrl, type ImageRef } from './comfy'
-import { GAP, placeMedia } from './jobs'
+import { api, viewUrl, type ImageRef } from './comfy'
+import { placeMedia } from './jobs'
+import { GAP } from './placement'
 import { t } from './i18n'
 
 export interface PdfPage { ref: ImageRef; src: string; text: string; w: number; h: number }
@@ -13,7 +14,7 @@ export const isPdf = (file: File) => file.type === 'application/pdf' || file.nam
 export async function uploadPdf(file: File, max = 30): Promise<PdfPage[]> {
   const body = new FormData()
   body.append('file', file, file.name)
-  const res = await fetch(`/comfyart/pdf?max=${max}`, { method: 'POST', body })
+  const res = await api(`/comfyart/pdf?max=${max}`, { method: 'POST', body })
   if (!res.ok) throw new Error(t('pdf.pdfUploadFailed', (await res.json().catch(() => ({}))).error ?? res.status))
   const { pages } = await res.json() as { pages: { name: string; subfolder: string; type: string; width: number; height: number; text: string }[] }
   return pages.map((p) => {

@@ -10,8 +10,9 @@ import { itemImages, libraryAtom } from '../library'
 import { DEFAULT_STRENGTH, modeOf, modesFor, refControlsOf, refModeFor, refModesOf, refStrengthsOf, usableRefs } from '../refModes'
 import { RefControls } from './RefControls'
 import { errorText, jobOf } from '../jobs'
+import { askedChat } from '../bot'
 import type { GeneratorShape } from '../shapes/GeneratorShape'
-import { generatorModels, isVideo, modelOf } from '../models'
+import { generatorModels, isVideo, modelOf, MOTION } from '../models'
 import { actionStateOf } from '../actionRun'
 import { actionOfModel, lastValues, rememberValues } from '../customActions'
 import { ActionGenFields, actionReady } from './ActionGenFields'
@@ -46,7 +47,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
   const uploadTo = useRef<Target>('ref')
   const models = useValue('gen models', () => generatorModels(!!shape && isVideo(shape.props.workflow)), [shape?.props.workflow])
   const action = useValue('gen action', () => (shape ? actionOfModel(shape.props.workflow) : null), [shape?.props.workflow])
-  const running = useValue('gen running', () => !!(shape && jobOf(editor.getShape(shape.id) ?? shape)), [editor, shape])
+  const running = useValue('gen running', () => !!shape && !!(jobOf(editor.getShape(shape.id) ?? shape) || askedChat(shape)), [editor, shape])
   const canvasPick = useValue(canvasPickAtom)
   const actionPick = useValue(actionPickAtom)
   const lan = useValue('gen lan', () => !cloudMode() && instancesAtom.get().some((i) => i.enabled), [])
@@ -62,6 +63,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
     }
     editor.updateShape<GeneratorShape>({ id: shape.id, type: shape.type, props: next })
   }
+  const motionFilm = p.workflow === MOTION
   const video = isVideo(p.workflow)
   const refs = refsOf(shape)
   const vmode = video ? videoModeOf(shape) : null
@@ -311,7 +313,7 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
         {!video && (base ? slot(base.src, t('genPanel.baseImage'), () => setMeta({ base: null })) : !model.noBase && imagePicker('base', t('genPanel.baseImage')))}
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { void upload(e.target.files).catch((err) => onError(String(err))); e.target.value = '' }} />
       </div>
-      {video && (
+      {video && !motionFilm && (
         <div className="ca-panel__chips ca-gen__modes">
           {vmodes.includes('frames') && <button type="button" className="ca-panel__chip" data-on={vmode === 'frames' || undefined} onClick={() => setMode('frames')}>{t('genPanel.firstLastFrame')}</button>}
           {vmodes.includes('refs') && <button type="button" className="ca-panel__chip" data-on={media || undefined} onClick={() => setMode('refs')}>{t('genPanel.referenceToVideo')}</button>}
@@ -327,16 +329,16 @@ export function GenPanel({ onError }: { onError: (msg: string) => void }) {
         key={shape.id}
         value={p.prompt}
         slots={slots}
-        placeholder={t('genPanel.whatDoYouWantTo')}
+        placeholder={t(motionFilm ? 'motion.prompt' : 'genPanel.whatDoYouWantTo')}
         onChange={(prompt) => update({ prompt })}
         onSubmit={submit}
         onDelete={() => editor.deleteShape(shape.id)}
       />}
       <div className="ca-gen__foot">
         <SettingsPill p={p} video={video} quality={!!model.steps} durations={durations} update={update} />
-        <AdvancedPill shape={shape} model={model} setMeta={setMeta} />
+        {!motionFilm && <AdvancedPill shape={shape} model={model} setMeta={setMeta} />}
         <div className="ca-gen__spacer" />
-        {lan && <RunOnPill runOn={validTarget(shape.meta.runOn)} onPick={(runOn) => setMeta({ runOn })} />}
+        {lan && !motionFilm && <RunOnPill runOn={validTarget(shape.meta.runOn)} onPick={(runOn) => setMeta({ runOn })} />}
         <ModelPill models={models} model={model} runOn={runOnOf(shape)} onPick={pickModel} />
         {send}
       </div>

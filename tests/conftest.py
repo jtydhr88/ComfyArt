@@ -91,6 +91,7 @@ def _install_stubs() -> None:
         instance = None
 
     ps = _PromptServer()
+    ps.app = web.Application()
     ps.routes = web.RouteTableDef()
     ps.address = "127.0.0.1"
     ps.port = 8188

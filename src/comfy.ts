@@ -1,11 +1,12 @@
 import { readLocal } from './localPrefs'
+import { missingNode } from './missingNode'
 import { t } from './i18n'
 import { progressAtom } from './progress'
 import { CLIENT_ID, onComfyEvent } from './ws'
 
 const POLL_MS = 1500
 
-export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string } }>
+export type PromptGraph = Record<string, { class_type: string; inputs: Record<string, unknown>; _meta?: { title?: string; pack?: string } }>
 
 export interface ImageRef { filename: string; subfolder: string; type: string; metadata?: { width?: number; height?: number } }
 
@@ -75,8 +76,8 @@ export function viewUrl(ref: ImageRef): string {
   return `/api/view?${q}`
 }
 
-export function thumbUrl(src: string, max = 256): string {
-  return `/comfyart/thumb?${new URLSearchParams({ url: src, max: String(max) })}`
+export function thumbUrl(src: string, max = 256, at?: number): string {
+  return `/api/comfyart/thumb?${new URLSearchParams({ url: src, max: String(max), ...(at === undefined ? {} : { t: String(at) }) })}`
 }
 
 const THUMB_SIZES = [256, 512, 1024]
@@ -130,7 +131,7 @@ export async function uploadImage(file: Blob, name: string): Promise<ImageRef> {
 }
 
 export async function loadWorkflow(name: string): Promise<PromptGraph> {
-  const res = await fetch(`/comfyart/workflows/${encodeURIComponent(name)}`)
+  const res = await api(`/comfyart/workflows/${encodeURIComponent(name)}`)
   if (!res.ok) throw new Error(`workflow ${name} not found`)
   return res.json()
 }
@@ -151,7 +152,7 @@ export async function loadNamed<T extends string>(workflow: string, ...names: T[
 let modelPaths: Record<string, string> = {}
 
 export async function loadModelPaths(): Promise<Record<string, string>> {
-  const res = await fetch('/comfyart/model-paths')
+  const res = await api('/comfyart/model-paths')
   modelPaths = res.ok ? await res.json() : {}
   return modelPaths
 }
@@ -163,7 +164,11 @@ function withModelPaths(prompt: PromptGraph): PromptGraph {
   }]))
 }
 
-function promptError(body: any, status: number): string {
+export const missingText = (node: string, pack?: string) => (pack ? t('jobs.missingPack', pack, node) : t('jobs.missingNode', node))
+
+function promptError(body: any, status: number, prompt: PromptGraph): string {
+  const missing = missingNode(body, prompt)
+  if (missing) return missingText(missing.node, missing.pack)
   const lines = Object.entries<any>(body?.node_errors ?? {}).flatMap(([id, ne]) =>
     (ne?.errors ?? []).map((er: any) => `${ne.class_type ?? ''} #${id}: ${er.message}${er.details ? ` — ${er.details}` : ''}`))
   if (lines.length) return lines.join('\n')
@@ -172,15 +177,15 @@ function promptError(body: any, status: number): string {
   return top.details ? `${top.message}: ${top.details}` : top.message
 }
 
-export async function queuePrompt(prompt: PromptGraph, runOn = defaultTarget()): Promise<string> {
+export async function queuePrompt(prompt: PromptGraph, runOn = defaultTarget(), onCloud = cloud): Promise<string> {
   const init = { method: 'POST', headers: { 'Content-Type': 'application/json' } }
-  const res = cloud
+  const res = onCloud
     ? await api('/comfyart/cloud/prompt', { ...init, body: JSON.stringify({ prompt }) })
     : !lanMode() || runOn === 'local'
       ? await api('/prompt', { ...init, body: JSON.stringify({ prompt: withModelPaths(prompt), client_id: CLIENT_ID }) })
       : await api('/comfyart/remote/prompt', { ...init, body: JSON.stringify({ prompt, client_id: CLIENT_ID, target: runOn }) })
   const body = await res.json().catch(() => null)
-  if (!res.ok) throw new Error(promptError(body, res.status))
+  if (!res.ok) throw new Error(promptError(body, res.status, prompt))
   return String(body.prompt_id)
 }
 

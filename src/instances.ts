@@ -31,6 +31,10 @@ export async function loadInstances() {
   await refreshInstanceStatus()
 }
 
+export async function instancesWithout(node: string) {
+  return (await json<{ instances: string[] }>(`/comfyart/instances/without/${node}`)).instances
+}
+
 export async function addInstance(fields: InstanceFields) {
   await json('/comfyart/instances', send(fields, 'POST'))
   await loadInstances()

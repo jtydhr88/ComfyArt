@@ -7,6 +7,7 @@ import { RefFrameButton } from './RefFrameButton'
 import { placeAsset } from '../assets'
 import { botEnabledAtom, messagesAtom } from '../bot'
 import { imageUrl } from '../comfy'
+import { filmPoster } from '../film'
 import { VIDEO_RATIOS } from '../genOptions'
 import { errorText } from '../jobs'
 import { KIND_LABELS, libraryAtom } from '../library'
@@ -44,7 +45,7 @@ function imageName(editor: Editor, s: RefShape) {
 function RefThumb({ editor, s }: { editor: Editor; s: RefShape }) {
   const kind = refKindOf(s)
   if (kind === 'audio') return <span className="ca-icon">{Icons.music}</span>
-  return kind === 'video' ? <video src={srcOf(editor, s) ?? ''} muted preload="metadata" /> : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />
+  return kind === 'video' ? <video src={srcOf(editor, s) ?? ''} poster={filmPoster(editor, srcOf(editor, s))} muted preload="metadata" /> : <img src={imageUrl(srcOf(editor, s) ?? '')} alt="" />
 }
 
 function DirectPills({ editor, video, matchSource }: { editor: Editor; video: boolean; matchSource: boolean }) {
@@ -84,6 +85,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const file = useRef<HTMLInputElement>(null)
   const [hidden, setHidden] = useState<TLShapeId[]>([])
   const [drop, setDrop] = useState(false)
+  const [waiting, setWaiting] = useState(false)
   const each = useEach()
 
   const shown = selected.filter((s) => !hidden.includes(s.id))
@@ -112,21 +114,27 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
   const fail = (e: unknown) => onError(errorText(e))
   const upload = (files: FileList | null) => uploadRefs(editor, Array.from(files ?? [])).catch(fail)
   const imageFiles = (list: DataTransfer) => Array.from(list.files)
-  const send = () => {
+  const send = async () => {
     const text = draft.trim()
-    if (!text || agentOff) return
-    draftAtom.set('')
-    extraRefsAtom.set([])
+    if (!text || agentOff || waiting) return
+    const targets = refs.length > 1 ? each.targets(refs) : []
     if (mode === 'agent') {
+      setWaiting(true)
+      try {
+        await sendToAgent(editor, text, refs, skill, kits, docs, targets.length ? eachLine(refs, targets) : '')
+      } catch (e) {
+        return fail(e)
+      } finally {
+        setWaiting(false)
+      }
       kitsAtom.set([])
       skillAtom.set(null)
       docsAtom.set([])
     }
-    const targets = refs.length > 1 ? each.targets(refs) : []
+    draftAtom.set('')
+    extraRefsAtom.set([])
     each.reset()
-    void (mode === 'agent'
-      ? sendToAgent(editor, text, refs, skill, kits, docs, targets.length ? eachLine(refs, targets) : '')
-      : generateDirect(editor, text, eachRuns(refs, targets, () => text), mode === 'video', onError)).catch(fail)
+    if (mode !== 'agent') void generateDirect(editor, text, eachRuns(refs, targets, () => text), mode === 'video', onError).catch(fail)
   }
 
   const filtered = slash ? skills.filter((s) => s.name.includes(slash[1])) : skills
@@ -200,6 +208,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
       <textarea
         className="ca-composer__input"
         value={draft}
+        readOnly={waiting}
         placeholder={t('composer.describeYourDesignNeedsFor')}
         onChange={(e) => draftAtom.set(e.target.value)}
         onPaste={(e) => { const files = imageFiles(e.clipboardData); if (!files.length) return; e.preventDefault(); e.stopPropagation(); void uploadRefs(editor, files).catch(fail) }}
@@ -207,10 +216,11 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
           e.stopPropagation()
           if (isEnter(e) && !e.shiftKey && !slash && !mentions.length && !kitMentions.length) {
             e.preventDefault()
-            send()
+            void send()
           }
         }}
       />
+      {waiting && enabled === null && <div className="ca-panel__status">{t('composer.waitingForTheAgent')}</div>}
       <div className="ca-composer__foot">
         <input ref={file} type="file" accept={FILE_ACCEPT} multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
         <Popover
@@ -308,7 +318,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         {mode === 'agent' && <ModelPrefs onError={onError} />}
         <div className="ca-gen__spacer" />
         <VoiceButton onError={onError} onText={(t) => draftAtom.set(`${draftAtom.get()}${draftAtom.get() ? ' ' : ''}${t}`)} />
-        <button type="button" className="ca-gen__send" disabled={!draft.trim() || agentOff} title={busy && mode === 'agent' ? t('composer.sendQueuedAfterTheCurrent') : t('composer.send')} onClick={send}>
+        <button type="button" className="ca-gen__send" disabled={!draft.trim() || agentOff || waiting} title={busy && mode === 'agent' ? t('composer.sendQueuedAfterTheCurrent') : t('composer.send')} onClick={() => void send()}>
           <span className="ca-icon">{Icons.send}</span>
         </button>
       </div>

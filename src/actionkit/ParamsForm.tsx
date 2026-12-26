@@ -42,6 +42,12 @@ export interface TextFieldProps {
   onChange: (value: string) => void
 }
 
+export interface ColorProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+}
+
 export type CheckboxProps = ToggleProps
 
 export interface IconButtonProps {
@@ -59,11 +65,12 @@ export interface ActionUi {
   Select: ComponentType<SelectProps>
   TextField: ComponentType<TextFieldProps>
   TextArea: ComponentType<TextFieldProps>
+  Color: ComponentType<ColorProps>
   Checkbox: ComponentType<CheckboxProps>
   IconButton: ComponentType<IconButtonProps>
 }
 
-export type ParamsUi = Pick<ActionUi, 'Slider' | 'NumberField' | 'Toggle' | 'Select' | 'TextField' | 'TextArea'>
+export type ParamsUi = Pick<ActionUi, 'Slider' | 'NumberField' | 'Toggle' | 'Select' | 'TextField' | 'TextArea' | 'Color'>
 
 export interface ParamsFormProps {
   io: ActionIo
@@ -99,7 +106,7 @@ function NumberControl({ input, values, set, ui }: ControlProps) {
     <ui.NumberField label={input.label} value={value} min={min} max={max} step={step} integer={integer}
       onChange={(v) => set(input.key, v === null ? undefined : v)} />
   )
-  if (min === undefined || max === undefined || !(step > 0) || (max - min) / step > SLIDER_STEPS) return field
+  if (min === undefined || max === undefined || !(step > 0) || (!input.props?.slider && (max - min) / step > SLIDER_STEPS)) return field
   return (
     <>
       <ui.Slider label={input.label} value={value ?? min} min={min} max={max} step={step} onChange={(v) => set(input.key, v)} />
@@ -124,6 +131,8 @@ function ValueControl(props: ControlProps) {
       const options = choices.map((c) => ({ value: String(c), label: String(c) }))
       return <ui.Select label={input.label} value={text} options={options} onChange={(v) => set(input.key, choices.find((c) => String(c) === v) ?? v)} />
     }
+    case 'COLOR':
+      return <ui.Color label={input.label} value={text} onChange={(v) => set(input.key, v)} />
     case 'INT':
     case 'FLOAT':
       return <NumberControl {...props} />
@@ -148,15 +157,23 @@ export function ParamsForm({ io, values, onChange, t, ui }: ParamsFormProps) {
   const rows = io.inputs.filter(isFormInput)
   if (!rows.length) return null
   const set = (key: string, value: unknown) => onChange({ ...values, [key]: value })
+  const row = (input: ActionInput) => (
+    <div key={input.key} className="ak-param" data-key={input.key} data-kind={input.kind} data-ptype={input.ptype}>
+      <span className="ak-param-label">{input.label}</span>
+      <div className="ak-param-control">
+        <ParamControl input={input} values={values} set={set} t={t} ui={ui} />
+      </div>
+    </div>
+  )
+  const parts = [...new Set(rows.flatMap((it) => it.part ?? []))]
   return (
     <div className="ak-params">
-      {rows.map((input) => (
-        <div key={input.key} className="ak-param" data-key={input.key} data-kind={input.kind} data-ptype={input.ptype}>
-          <span className="ak-param-label">{input.label}</span>
-          <div className="ak-param-control">
-            <ParamControl input={input} values={values} set={set} t={t} ui={ui} />
-          </div>
-        </div>
+      {rows.filter((it) => !it.part).map(row)}
+      {parts.map((part) => (
+        <section key={part} className="ak-part" aria-label={part}>
+          <h4 className="ak-part-name">{part}</h4>
+          {rows.filter((it) => it.part === part).map(row)}
+        </section>
       ))}
     </div>
   )

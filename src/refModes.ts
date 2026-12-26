@@ -48,7 +48,7 @@ export function refControlsOf(shape: GeneratorShape): Record<string, RefControl>
 
 export function preprocessNode(mode: RefMode, image: unknown, res: number) {
   const [type, inputs] = mode.node!
-  return { class_type: type, inputs: { image, ...inputs, ...('resolution' in inputs ? { resolution: res } : {}) } }
+  return { class_type: type, inputs: { image, ...inputs, ...('resolution' in inputs ? { resolution: res } : {}) }, _meta: { pack: 'comfyui_controlnet_aux' } }
 }
 
 export const PALETTE_MODE: RefMode = { id: 'palette', label: '', group: '', hint: 'Image {n} is only a color swatch: use its colors as the palette and ignore its layout, shapes and pattern.' }

@@ -3,7 +3,7 @@ import { createShapeId, type Editor, type TLImageShape, type TLShapeId } from 't
 import { cloudMode, loadNamed } from './comfy'
 import { NO_LYRICS } from './customMarkers'
 import { customFileGraph, customFiles, customGraph, customId, customLabel, customOf } from './customWorkflows'
-import { freeSpot, GAP, registerPlacer, rowSpots, selectResults, spawnHolder, startJob, type ErrorSink } from './jobs'
+import { freeSpot, registerPlacer, resultSpots, selectResults, spawnHolder, startJob, type ErrorSink } from './jobs'
 import { AUDIO, AUDIO_SIZE, MODEL } from './shapes/EmbedShapes'
 import { GENERATOR } from './shapes/GeneratorShape'
 import { annotated, randomSeed, type Built } from './workflows'
@@ -158,12 +158,13 @@ export function imageTo3d(editor: Editor, shape: TLImageShape, onError: ErrorSin
 }
 
 registerPlacer('audio', async (editor, holder, media, job) => {
+  const b = editor.getShapePageBounds(holder)!
   const ids: TLShapeId[] = []
   editor.run(() => {
     editor.deleteShape(holder.id)
-    media.forEach((m, i) => {
+    resultSpots(editor, holder, b, media.map(() => AUDIO_SIZE)).forEach((p, i) => {
       const id = createShapeId()
-      editor.createShape({ id, type: AUDIO, x: holder.x, y: holder.y + i * (AUDIO_SIZE[1] + GAP), parentId: holder.parentId, props: { src: m.src, name: job.name } })
+      editor.createShape({ id, type: AUDIO, ...p, props: { src: media[i].src, name: job.name } })
       ids.push(id)
     })
   }, { history: 'ignore' })
@@ -176,9 +177,9 @@ registerPlacer('model', async (editor, holder, media, job) => {
   const ids: TLShapeId[] = []
   editor.run(() => {
     editor.deleteShape(holder.id)
-    rowSpots(editor, holder, media.map(() => [w, h]), [b.minX, b.minY]).forEach((p, i) => {
+    resultSpots(editor, holder, b, media.map(() => [w, h])).forEach((p, i) => {
       const id = createShapeId()
-      editor.createShape({ id, type: MODEL, x: p.x, y: p.y, parentId: holder.parentId, props: { w, h, src: media[i].src, name: job.name, ext: 'glb' } })
+      editor.createShape({ id, type: MODEL, ...p, props: { w, h, src: media[i].src, name: job.name, ext: 'glb' } })
       ids.push(id)
     })
   }, { history: 'ignore' })

@@ -28,6 +28,7 @@
 - **编辑元素**：把一张成品海报还原成可编辑的画板（OCR 文字图层、抠出的产品和 logo、干净的背景），改完再重新渲染。
 - **样机**：把设计印到产品照片上，实时贴合褶皱和光影，然后烘焙成图片或用 AI 融合。
 - **音频和 3D**：配乐、配音（支持声音克隆）和音效，以可播放的卡片放在画布上；图片转带贴图的 3D 模型。
+- **动效**：片头、人名条、图表、字幕和片尾名单，文字准确。由 Agent 按一句话制作，之后在表单里改（[见下文](#动效)）。
 - **自定义动作**：把任意 ComfyUI 工作流做成工具栏里你自己的工具，或生成器里的一个模型，带着自己的输入和参数表单；Agent 也能运行和新建它们（[说明](https://comfyart.org/zh/guides/custom-actions)）。
 - **资产**：我的资产、整页的品牌套件编辑器、角色、产品和参考图板。
 - **Agent**：会调用工具的设计 Agent（见下文），通过 MCP 可以使用以上所有功能。
@@ -41,6 +42,24 @@
 ## 局域网实例
 
 局域网里其他的 ComfyUI 也能跑 ComfyArt 的任务。对方启动时加 `--listen`，在 设置 → 局域网实例… 里登记（名称、地址、端口，别的都不存）。之后 设置 → 生成位置 决定任务的默认去处：「自动」把任务发给排队最少、并且装齐了工作流所需节点和模型文件的机器，本机也算一台，关机或缺东西的机器会被跳过；选了某一台就排到那台的队列。每张生成卡片还能在模型旁边的「运行在」里单独改。放大、去背景这类工具按默认去处走，运行中的卡片会显示任务去了哪台机器。输入文件会上传到对方的 `input/comfyart/`，进度照常显示在画布上，结果下载到本机 `output/comfyart/`，文件名带 `<机器>-<任务>` 后缀。模型按文件名匹配，各台机器放在不同子目录也没关系。Qwen Image 2512 的加载器要求那台机器也装了 ComfyArt。
+
+## 动效
+
+装了 [ComfyUI-Code2Video](https://github.com/jtydhr88/ComfyUI-Code2Video) 之后，ComfyArt 可以制作动态图形。成片是视频卡片，做好以后还能接着改：
+
+- 底栏生成菜单里的**动效**会在画布上放一个占位框。写下想要的片子，加上参考素材，Agent 就在这个位置制作。
+- 选中图片或视频，点**加动效**，会打开同一个面板，并带上选中的素材。
+- 选中片子的卡片，点**改内容**，可以改文字、颜色和数字，点一下里面的素材就能换文件，卡片上实时预览。点“生成”后，右边出现一张新卡片，原来的保持不变。闪电按钮把片子存为自定义动作。
+- 告诉 Agent 想改什么，它会接着最新的那张卡片做，你在上面改过的文字、颜色、数字和素材都会带上，新版本同样是一张新卡片。想回到之前的某一版，选中那张卡片，再告诉 Agent。
+- 片子存在卡片里，复制项目后照样能改。出片可以在本机，也可以在装了 ComfyUI-Code2Video 的局域网实例上。
+
+在对话里，要求符合下面任意一条，Agent 就会用 Code2Video 来做：
+
+- 提到“代码”“Code2Video”或“c2v”，哪种语言都行，比如“用代码做一个 10 秒的片头”。
+- 要的东西视频生成模型给不了：准确的文字、数字和版式，用你的数据画的图表，跟着音乐节拍或念白走的动画，叠在你自己素材上的动态图形和动画标题，或者做完以后还要改文字、颜色和数字再重新渲染的片子。
+- 想要 Code2Video 自带的特效，比如逐字动起来的文字、互相融合的形状。
+
+其他要求，比如“一只猫在沙滩上的视频”，可能会交给视频生成模型。想指定用 Code2Video，在要求里写上它的名字就行。
 
 ## Agent
 
@@ -80,7 +99,7 @@ Claude Code、Codex、Gemini CLI、Qwen Code、Cursor、VS Code、Claude Desktop
 | 图像生成、快捷编辑、编辑文字、扩图、评论改稿 | `qwen-image-2.1-t2i`、`edit-qwen-image-2.1`、`outpaint-qwen-image-2.1` | `qwen_image_2.1_int8_convrot.safetensors`、`qwen3vl_8b_int8_convrot.safetensors`、`qwen_image_2.1_vae_bf16.safetensors` |
 | 图像生成（其他模型） | `z-image-turbo-t2i`、`krea2-turbo-t2i`、`flux2-klein-9b-t2i`、`flux3-klein-t2i`、`moss-image-t2i`、`minimax-h3-image-t2i`、`qwen-image-2512-t2i`、`ideogram4-t2i` | `z_image_turbo_bf16` + `qwen_3_4b` + `ae`；`krea2_turbo_int8_convrot` + `qwen3vl_4b_fp8_scaled` + `qwen_image_vae`；`flux-2-klein-9b-nvfp4` + `qwen_3_8b_fp8mixed` + `flux2-vae`；`flux3-image-klein-int8-convrot` + `qwen3vl_4b_int8_convrot` + `flux2-vae`；`moss_image_sft_int8_convrot` + `qwen3.5_9b_w4a8_gptq` + `flux2-vae_small`；`minimax_h3_image_pruned_int8_convrot` + `qwen3vl_32b_minimax_h3_int8_convrot` + `minimax_h3_image_vae_fp16`；`qwen_image_2512_fp8_e4m3fn` + `qwen_2.5_vl_7b_fp8_scaled` + `qwen_image_vae`（用 ComfyArt Precise UNET Loader 节点加载，见下文）；`ideogram4_fp8_scaled` + `ideogram4_unconditional_fp8_scaled` + `qwen3vl_8b_fp8_scaled` + `flux2-vae`，Ideogram 需要的结构化描述由默认 Agent 撰写（`ideogram4-caption.json`） |
 | 参考模式（线稿、景深、姿势等） | 代码内构建 | [comfyui_controlnet_aux](https://github.com/Fannovel16/comfyui_controlnet_aux) 预处理器（MLSD、HED、法线和分割首次使用时会下载标注器权重）；配合 Qwen Image 2512 还需要 `Qwen-Image-2512-Fun-Controlnet-Union-2602.safetensors`（controlnet） |
-| 语音输入 | `transcribe-gemma4` | `gemma4_e4b_it_fp8_scaled.safetensors`（text_encoders） |
+| 语音输入、Agent 听写音频 | `transcribe-gemma4` | `gemma4_e4b_it_fp8_scaled.safetensors`（text_encoders） |
 | 放大 | `upscale-ultrasharp-4x` | `4x-UltraSharp.pth`（upscale_models） |
 | 去背景 | `cutout-birefnet` | `birefnet.safetensors`（background_removal） |
 | AI 矢量化 | `vectorize-unlimited-svg` | [ComfyUI-UnlimitedSVG](https://github.com/jtydhr88/ComfyUI-UnlimitedSVG)、[`unlimited_svg.safetensors`](https://huggingface.co/jtydhr88/Unlimited-SVG-ComfyUI)（text_encoders） |

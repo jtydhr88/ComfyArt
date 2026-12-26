@@ -3,7 +3,8 @@ import { atom, useValue, type Editor, type TLShapeId } from 'tldraw'
 
 import { draftAtom, isRefShape, sendToAgent, uploadRefs, type RefShape } from '../agent'
 import { botEnabledAtom, branchFrom, chatIdAtom, chatsAtom, deleteChat, messagesAtom, openChat, providersAtom, stopTurn, type BotMessage } from '../bot'
-import { chatFrameOf, locateChatFrame } from '../chatFrame'
+import { sentSince } from '../chatView'
+import { chatFramesOf, locateChatFrame } from '../chatFrame'
 import { errorText } from '../jobs'
 import { libraryAtom } from '../library'
 import { loadSkills } from '../skills'
@@ -100,7 +101,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
   const providers = useValue(providersAtom)
   const enabled = useValue(botEnabledAtom)
   const dock = useValue(dockAtom)
-  const hasFrame = useValue('chat frame', () => !!(chat && chatFrameOf(editor, chat.id, true)), [editor, chat?.id])
+  const hasFrame = useValue('chat frame', () => !!chat && chatFramesOf(editor, chat.id).length > 0, [editor, chat?.id])
   const list = useRef<HTMLDivElement>(null)
   const busy = !!chat?.busy
   const canBranch = providers.find((p) => p.id === chat?.provider)?.branch ?? false
@@ -115,7 +116,7 @@ export function AgentPanel({ editor, projectId, max, onMax, onCollapse, onError 
   }
 
   useEffect(() => {
-    const sent = messages.length > count.current && messages[messages.length - 1]?.role === 'user'
+    const sent = sentSince(messages, count.current)
     count.current = messages.length
     if (sent || !away) toBottom()
   }, [messages])

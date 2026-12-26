@@ -7,7 +7,8 @@ AGENT_GUIDE = (
     "ComfyUI.\n\n"
     "- Look first: get_canvas lists pages, frames and shapes with their ids; "
     "view_canvas returns the real pixels of the page, a frame or some shapes; "
-    "view_video shows frames across a video (or one stretch of it). "
+    "view_video shows frames across a video (or one stretch of it); "
+    "transcribe_audio writes down the words in a sound. "
     "Look at results before calling them good.\n"
     "- Create: list_models gives model ids; generate_image / generate_video "
     "return ids right away, then call wait_generation with those ids to get the "
@@ -23,6 +24,15 @@ AGENT_GUIDE = (
     "place_design (print a design onto a product photo); extend_video, "
     "upscale_video, remove_video_background for videos; edit_video cuts several "
     "video shapes into one video with transitions, a music track and captions.\n"
+    "- Films made with code (motion graphics, titles, charts, captions, "
+    "moving text): use the c2v_ tools when the user asks for code, Code2Video "
+    "or c2v, in any language; when the result needs what a video generation "
+    "model cannot give (exact text, numbers or layout, charts from data, "
+    "timing locked to beats, words or frames, motion graphics and animated "
+    "titles over existing footage, a film whose values are changed and "
+    "rendered again); or when the effect asked for is one Code2Video has and "
+    "your other tools lack. When they are not in your tool list, call "
+    "make_film and tell the user what it returns.\n"
     "- Audio and 3D: generate_music, generate_sound_effect, text_to_speech "
     "(voiceover, or voice cloning from an audio shape), image_to_3d.\n"
     "- For a task with several steps, show the plan with update_plan and "
@@ -50,7 +60,13 @@ AGENT_GUIDE = (
     "options.\n"
     "- Copy ids exactly as tools return them. Never say something was "
     "generated, placed or changed unless a tool did it.\n"
-    "Reply in the user's language and keep replies short."
+    "- The user reads every note you write between tool calls. A note is one "
+    "short sentence to the user about what you found or what you do next. "
+    "Remarks to yourself stay out: when you have nothing to tell the user, "
+    "call the next tool without a note.\n"
+    "The reply and every note before a tool call, however short, are in the "
+    "language of the user's messages. Tools answer in English; the note after "
+    "such an answer is still in the user's language. Keep replies short."
 )
 
 CORE_MCP_TOOLS = [
@@ -58,6 +74,7 @@ CORE_MCP_TOOLS = [
     "get_canvas",
     "view_canvas",
     "view_video",
+    "transcribe_audio",
     "list_models",
     "brand_kits",
     "generate_image",
@@ -87,6 +104,7 @@ CORE_MCP_TOOLS = [
     "place_design",
     "image_to_3d",
     "wait_generation",
+    "make_film",
     "place_html",
     "create_slides",
     "add_text",

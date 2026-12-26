@@ -1,6 +1,6 @@
 import { outputNodesOf, widgetsOf } from './catalog'
 import { checkAction, readWorkflow } from './check'
-import { defaultInputLabel, emptyIo, normalizeIo } from './io'
+import { defaultInputLabel, emptyIo, isMediaKind, normalizeIo } from './io'
 import { suggestIo } from './markers'
 import { createAction, rebind, withIo } from './rebind'
 import type { ActionDef, ActionIo, InputKind, InputProps, ObjectInfo, OutputKind, ParamType, Problem, PromptGraph } from './types'
@@ -33,7 +33,8 @@ export function ioFromSpec(raw: unknown, graph: PromptGraph, objectInfo: ObjectI
   for (const it of spec.inputs ?? []) {
     const w = widgets.find((x) => x.node === String(it.node) && x.input === String(it.input))
     if (!w) throw new Error(`node ${String(it.node)} has no widget ${String(it.input)} to expose; inspect lists them`)
-    const entry = { kind: w.kind, ptype: w.ptype, props: w.props, default: w.value, ...it, node: w.node, input: w.input, label: it.label ?? defaultInputLabel(io, w) }
+    const value = isMediaKind(w.kind) ? undefined : w.value
+    const entry = { kind: w.kind, ptype: w.ptype, props: w.props, default: value, ...it, node: w.node, input: w.input, label: it.label ?? defaultInputLabel(io, w) }
     io = normalizeIo({ inputs: [...io.inputs, entry], outputs: [] })
   }
   const outputs = (spec.outputs ?? []).map((it) => {

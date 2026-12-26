@@ -53,7 +53,7 @@ export function buildSlides(editor: Editor, title: string, slides: Slide[], onEr
       if (s.image) {
         const gen = createGenerator(editor, false, { prompt: s.image, resolution: 'custom', cw: IMAGE_PX[0], ch: IMAGE_PX[1] }, false)
         editor.reparentShapes([gen], frame)
-        editor.updateShape<GeneratorShape>({ id: gen, type: GENERATOR, x: SLIDE_W - PAD - IMAGE_W, y: PAD, props: { w: IMAGE_W, h: SLIDE_H - PAD * 2 } })
+        editor.updateShape<GeneratorShape>({ id: gen, type: GENERATOR, x: SLIDE_W - PAD - IMAGE_W, y: PAD, props: { w: IMAGE_W, h: SLIDE_H - PAD * 2 }, meta: { temp: true } })
         generators.push(gen)
       }
     })

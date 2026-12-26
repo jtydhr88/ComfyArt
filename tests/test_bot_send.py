@@ -76,11 +76,11 @@ def _docx(base, name="brief.docx"):
     return f"/api/view?filename={name}&type=input"
 
 
-async def test_audio_refs_send_their_transcript_and_no_picture(fresh_user_dir):
-    refs = bot_send.parse_refs([{"src": "/api/view?filename=v.mp3&type=input", "id": "shape:s", "kind": "audio", "transcript": "hello there"}])
+async def test_audio_refs_name_the_tool_that_hears_them_and_send_no_picture(fresh_user_dir):
+    refs = bot_send.parse_refs([{"src": "/api/view?filename=v.mp3&type=input", "id": "shape:s", "kind": "audio"}])
     attachments, lines = await bot_send.prepare_attachments(refs, [])
     assert attachments == []
-    assert 'Transcript: "hello there"' in lines[0] and "reference_audios" in lines[0]
+    assert "transcribe_audio" in lines[0] and "reference_audios" in lines[0]
 
 
 async def test_video_refs_attach_a_frame_sheet(fresh_user_dir):

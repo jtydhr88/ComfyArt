@@ -20,7 +20,7 @@ def broadcast(event: str, payload: dict) -> None:
 
 
 def _mcp_endpoint(chat_id: str) -> str:
-    return f"http://127.0.0.1:{PromptServer.instance.port}/comfyart/mcp?bot_chat={chat_id}"
+    return f"http://127.0.0.1:{PromptServer.instance.port}/api/comfyart/mcp?bot_chat={chat_id}"
 
 
 def _comfy_mcp_argv() -> list[str]:

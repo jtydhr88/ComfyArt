@@ -58,6 +58,20 @@ export async function transcribeFile(src: string): Promise<string> {
   return stripThink(await waitForText(await queuePrompt(g), id.save))
 }
 
+const transcripts = new Map<string, Promise<string>>()
+
+export function transcribeAudio(src: string, timeout: number): Promise<object> {
+  if (!transcripts.has(src)) {
+    const job = transcribeFile(src)
+    job.catch(() => transcripts.delete(src))
+    transcripts.set(src, job)
+  }
+  return Promise.race([
+    transcripts.get(src)!.then((transcript) => ({ status: 'done', transcript })),
+    new Promise<object>((resolve) => setTimeout(resolve, timeout * 1000, { status: 'running', next: 'call transcribe_audio again with the same audio' })),
+  ])
+}
+
 const OCR_PROMPT = 'List every piece of text visible in this image exactly as written, one text block per line, from top to bottom. Output only the text lines, nothing else.'
 const OCR_SYSTEM = 'You are a precise OCR engine.'
 const ocrCache = new Map<string, Promise<string[]>>()

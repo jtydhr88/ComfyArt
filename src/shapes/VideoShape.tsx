@@ -1,8 +1,11 @@
 import { useEffect, useRef } from 'react'
-import { HTMLContainer, useEditor, useImageOrVideoAsset, useIsEditing, useValue, VideoShapeUtil, type TLVideoShape } from 'tldraw'
+import { atom, HTMLContainer, useEditor, useImageOrVideoAsset, useIsEditing, useValue, VideoShapeUtil, type TLShapeId, type TLVideoShape } from 'tldraw'
 
 import { isViewUrl, thumbSize, thumbUrl } from '../comfy'
+import type { Film } from '../actionkit/film'
 import { MissingSource, useSourceState } from './missingSource'
+
+export const previewedAtom = atom<TLShapeId | null>('previewed video', null)
 
 export class HoverVideoShapeUtil extends VideoShapeUtil {
   override component(shape: TLVideoShape) {
@@ -15,10 +18,11 @@ function HoverVideo({ shape }: { shape: TLVideoShape }) {
   const video = useRef<HTMLVideoElement>(null)
   const editing = useIsEditing(shape.id)
   const hovered = useValue('video hovered', () => editor.getHoveredShapeId() === shape.id, [editor, shape.id])
+  const previewed = useValue('video previewed', () => previewedAtom.get() === shape.id, [shape.id])
   const size = useValue('video poster size', () => thumbSize(shape.props.w * editor.getEfficientZoomLevel() * editor.getInstanceState().devicePixelRatio) ?? 1024, [editor, shape.props.w])
   const { url } = useImageOrVideoAsset({ shapeId: shape.id, assetId: shape.props.assetId, width: shape.props.w })
   const playing = hovered || editing
-  const poster = url && isViewUrl(url) ? thumbUrl(url, size) : undefined
+  const poster = url && isViewUrl(url) ? thumbUrl(url, size, (shape.meta.film as Partial<Film> | undefined)?.poster) : undefined
   const source = useSourceState(url, poster)
 
   useEffect(() => {
@@ -50,7 +54,7 @@ function HoverVideo({ shape }: { shape: TLVideoShape }) {
               disableRemotePlayback
               disablePictureInPicture
               controls={editing}
-              style={editing ? { pointerEvents: 'all' } : undefined}
+              style={{ pointerEvents: editing ? 'all' : undefined, visibility: previewed ? 'hidden' : undefined }}
               aria-label={shape.props.altText}
             />
           )}

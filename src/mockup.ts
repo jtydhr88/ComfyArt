@@ -1,7 +1,7 @@
 import { createShapeId, type Editor, type TLImageShape } from 'tldraw'
 
 import { loadNamed, promptHistory, uploadImage, viewUrl, type ImageRef } from './comfy'
-import { GAP, placeMedia, registerPlacer, selectResults, spawnHolder, startJob, toMedia, type ErrorSink } from './jobs'
+import { placeMedia, registerPlacer, selectResults, spawnHolder, spotBeside, startJob, toMedia, type ErrorSink } from './jobs'
 import { bakeMockup } from './mockupGl'
 import { MOCKUP, placementOf, sourcesOf, type MockupShape } from './shapes/MockupShape'
 import { annotated, editGraph } from './workflows'
@@ -43,7 +43,8 @@ async function bakedRef(shape: MockupShape) {
 export async function bakeToImage(editor: Editor, shape: MockupShape) {
   const media = await toMedia(await bakedRef(shape), 'image')
   const b = editor.getShapePageBounds(shape)!
-  const id = placeMedia(editor, media, shape.props.name, b.maxX + GAP, b.y, b.w)
+  const { x, y, parentId } = spotBeside(editor, shape, b.w, b.w * media.h / media.w)
+  const id = placeMedia(editor, media, shape.props.name, x, y, b.w, parentId)
   editor.select(id)
   return id
 }
