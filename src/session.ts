@@ -46,7 +46,7 @@ export function trackSession(editor: Editor, project: string, saved: Session, vi
     if (!timer) return
     clearTimeout(timer)
     timer = 0
-    if (!isStale()) writeLocal(keyOf(project), JSON.stringify(next))
+    if (!isStale() && resumeOnAtom.get()) writeLocal(keyOf(project), JSON.stringify(next))
   }
   const stop = react('session', () => {
     if (!resumeOnAtom.get()) return

@@ -162,14 +162,28 @@ export function openChat(id: string | null) {
   return showChat(id)
 }
 
+let loads = 0
+let changes = 0
+const STREAMED = ['turn_delta', 'turn_thinking']
+const MAX_MISSES = 2
+
+/** Loads a chat, again when it changed meanwhile: the answer may be older than the events already shown. */
 async function showChat(id: string | null) {
+  const load = ++loads
   chatIdAtom.set(id)
   if (!id) return messagesAtom.set([])
   newRunModeAtom.set('auto')
-  const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${id}`)
-  if (chatIdAtom.get() !== id) return
-  upsertChat(chat)
-  messagesAtom.set(messages)
+  for (let misses = 0; ;) {
+    const before = changes
+    const { chat, messages } = await json<{ chat: BotChat; messages: BotMessage[] }>(`/comfyart/bot/chats/${id}`)
+    if (load !== loads || chatIdAtom.get() !== id) return
+    const current = before === changes
+    if (current || ++misses > MAX_MISSES) {
+      upsertChat(chat)
+      messagesAtom.set(messages)
+    }
+    if (current) return
+  }
 }
 
 function upsertChat(chat: BotChat) {
@@ -338,8 +352,10 @@ export function startBot(projectId: string, isStale: () => boolean, pick: (chats
   project = projectId
   resuming = resumeChat(pick).catch(() => { })
   const stops = [
-    onComfyEvent('comfyart-bot', (e: { event: string }) => {
-      if (!isStale()) reducers[e.event]?.(e)
+    onComfyEvent('comfyart-bot', (e: { event: string; chat_id?: string; chat?: BotChat }) => {
+      if (isStale()) return
+      if ((e.chat_id ?? e.chat?.id) === chatIdAtom.get() && !STREAMED.includes(e.event)) changes++
+      reducers[e.event]?.(e)
     }),
     watchDirectTasks(),
     onReconnect(() => {
