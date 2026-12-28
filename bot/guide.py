@@ -122,6 +122,7 @@ CORE_MCP_TOOLS = [
     "custom_action",
     "ask_user",
     "update_plan",
+    "run_subagents",
 ]
 
 HOST = AgentHost(

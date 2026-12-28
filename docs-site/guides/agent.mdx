@@ -26,6 +26,8 @@ An empty chat offers three quick starts: **Upload a reference**, **Start from a 
 - **Audio**: placed on the canvas as an audio element. The agent can call `transcribe_audio` to write down the words in it with the local speech model, and can use the clip as a voice, lip-sync or reference audio.
 - **Documents** (PDF, DOCX, Markdown, TXT): shown as file chips; their text goes to the agent, and for a PDF the first pages are attached as images too. PDFs imported onto the canvas keep each page's text, so the agent can read it with `get_canvas`.
 
+**Sub-agents** above the send button is off by default. Turn it on and the Agent can split a task with independent parts (for example one poster per product) among up to 4 sub-agents that work at the same time on the same canvas; the chat lists each one with its task and result. It is faster for such tasks and uses more of your agent quota. The switch applies to the messages you send from then on and is remembered in this browser.
+
 While it works, the Agent can post a plan as a checklist and ticks items off. Its tool calls fold into one line ("Ran 17 steps") that you can expand to see each step and how long it took. When the agent returns readable reasoning (for example a local model that sends `reasoning_content` or `<think>` text), it appears as a folded **Thought** line you can expand. Claude Code only returns encrypted thinking, so nothing is shown for it.
 
 ## Films made with code

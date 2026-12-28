@@ -182,7 +182,7 @@ async def bot_send(request: web.Request) -> web.Response:
         text, skill_name=skill_name, memory=str(body.get("memory") or ""), lines=[*lines, *([context] if context else [])])
     user_msg, assistant_msg = send_core.queue_or_begin(
         chat, text=text, provider_text=provider_text,
-        attachments=attachments, display_blocks=display_blocks)
+        attachments=attachments, display_blocks=display_blocks, subagents=bool(body.get("subagents")))
     if assistant_msg is None:
         return web.json_response({"queued": True, "user_message": user_msg})
     return web.json_response({"user_message": user_msg, "assistant_message": assistant_msg})

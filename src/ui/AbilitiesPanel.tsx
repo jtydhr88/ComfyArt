@@ -16,7 +16,7 @@ const ABILITIES: [Ability, string, string][] = [
   ['skills', t('abilities.skillsTitle'), t('abilities.skillsDesc')],
 ]
 
-function Switch({ on, disabled, onChange }: { on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+export function Switch({ on, disabled, onChange }: { on: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
   return <button type="button" className="ca-switch" role="switch" aria-checked={on} data-on={on || undefined} disabled={disabled} onClick={() => onChange(!on)}><span /></button>
 }
 

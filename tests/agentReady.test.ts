@@ -74,3 +74,18 @@ test('a message handed over from the home page that the server refuses comes bac
   await assert.rejects(takeHandoff({ ...editor, getViewportPageBounds: () => ({ center: { x: 0, y: 0 } }) }, () => {}), /the agent is off/)
   assert.equal(draftAtom.get(), 'hello')
 })
+
+test('the sub-agents switch is off at first, goes out with each message and is remembered', async () => {
+  const { sendToAgent } = await agent()
+  release()
+  bot.startBot('p', () => false)
+  await sendToAgent(editor, 'one', [], null)
+  bot.setSubagents(true)
+  await sendToAgent(editor, 'two', [], null)
+  assert.deepEqual(sent.filter((s) => s.path.endsWith('/send')).map((s) => s.body.subagents), [false, true])
+  server.moduleGraph.invalidateAll()
+  bot = await server.ssrLoadModule('/src/bot.ts')
+  assert.equal(bot.subagentsAtom.get(), true)
+  bot.setSubagents(false)
+  assert.equal(page.localStorage.getItem('comfyart.subagents'), '')
+})

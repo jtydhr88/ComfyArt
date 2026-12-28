@@ -2,16 +2,18 @@ from __future__ import annotations
 
 import asyncio
 
+import pytest
 from conftest import SENT, write_settings
 from server import PromptServer
 
 from ComfyArt.api import chat_store, mcp_commands
 from ComfyArt.api.mcp_tools import bot_tools
-from ComfyArt.api.bot_turns import ACTIVE_TURNS
+from ComfyArt.api.bot_turns import ACTIVE_TURNS, QUEUED
 from ComfyArt.bot.turns import TurnState
 from ComfyArt.bot import shared_tools
-from ComfyArt.bot.guide import CORE_MCP_TOOLS
-from ComfyArt.bot.providers import TurnHandle
+from ComfyArt.bot.guide import CORE_MCP_TOOLS, HOST
+from ComfyArt.bot.providers import BotEvent, TurnHandle
+from ComfyArt.bot.subagents import SUBAGENTS_OFF
 
 
 async def _open(client, project="p", tab="tab-1"):
@@ -47,7 +49,7 @@ async def test_tools_list_matches_the_core_list(bot_client):
     assert names == set(CORE_MCP_TOOLS) - set(bot_tools.TOOLS)
     chat = chat_store.create_chat(user="default", project="p", provider="codex")
     with_chat = await (await bot_client.post(f"/comfyart/mcp?bot_chat={chat['id']}", json=_rpc("tools/list"))).json()
-    assert set(bot_tools.TOOLS) <= {t["name"] for t in with_chat["result"]["tools"]}
+    assert set(bot_tools.TOOLS) - {"run_subagents"} <= {t["name"] for t in with_chat["result"]["tools"]}
 
 
 async def test_make_film_is_offered_only_while_no_film_tools_are(bot_client):
@@ -170,3 +172,71 @@ async def test_a_late_always_answer_closes_the_card_and_switches_the_chat_to_aut
     assert chat_store.list_messages(chat["id"])[0]["blocks"][0]["status"] == "answered"
     assert chat_store.get_chat(chat["id"])["run_mode"] == "auto"
     ACTIVE_TURNS.clear()
+
+
+def _turn(subagents=True):
+    chat = chat_store.create_chat(user="default", project="p", provider="fake-test")
+    msg = chat_store.create_message(chat_id=chat["id"], role="assistant", blocks=[], status="streaming")
+    ACTIVE_TURNS[chat["id"]] = state = TurnState(TurnHandle(), chat["id"], msg["id"], subagents=subagents)
+    return chat, state
+
+
+async def _subagents(client, chat, tasks):
+    call = _rpc("tools/call", {"name": "run_subagents", "arguments": {"agents": tasks}})
+    return (await (await client.post(f"/comfyart/mcp?bot_chat={chat['id']}", json=call)).json())["result"]
+
+
+async def test_the_agent_hands_work_to_subagents_on_the_same_canvas(bot_client, fake_provider):
+    fake_provider.script = [BotEvent(t="tool_use", name="mcp__comfyart__add_text", input={}), BotEvent(t="delta", text="made s-1")]
+    chat, state = _turn()
+    result = await _subagents(bot_client, chat, [{"name": "first", "task": "do one"}, {"task": "do two"}, {"task": " "}])
+    text = result["content"][0]["text"]
+    assert result["isError"] is False
+    assert text.count('"status": "done"') == 2 and '"name": "first"' in text and '"tools": ["add_text"]' in text
+    turn = fake_provider.last_turn
+    assert turn.chat_id.startswith(chat["id"] + "-sub") and turn.resume_token is None
+    assert turn.mcp_endpoint.endswith(f"bot_chat={chat['id']}") and "Task: do " in turn.user_text
+    assert state.children == []
+    ACTIVE_TURNS.clear()
+
+
+@pytest.mark.parametrize("ends", ["stop", "delete"])
+async def test_ending_the_turn_ends_its_subagents(bot_client, fake_provider, ends):
+    fake_provider.gate = asyncio.Event()
+    chat, state = _turn()
+    call = asyncio.create_task(_subagents(bot_client, chat, [{"task": "a"}]))
+    for _ in range(200):
+        if state.children:
+            break
+        await asyncio.sleep(0.01)
+    assert (await _subagents(bot_client, chat, [{"task": "b"}]))["isError"] is True
+    url = f"/comfyart/bot/chats/{chat['id']}"
+    await (bot_client.post(url + "/stop") if ends == "stop" else bot_client.delete(url))
+    assert "cancelled" in (await asyncio.wait_for(call, 5))["content"][0]["text"] and state.children == []
+    ACTIVE_TURNS.clear()
+
+
+async def _tool_names(client, query=""):
+    listed = await (await client.post(f"/comfyart/mcp{query}", json=_rpc("tools/list"))).json()
+    return {t["name"] for t in listed["result"]["tools"]}
+
+
+@pytest.mark.parametrize("on", [False, True])
+async def test_the_switch_sent_with_a_message_decides_whether_its_turn_has_subagents(bot_client, fake_provider, on):
+    fake_provider.gate = asyncio.Event()
+    chat = chat_store.create_chat(user="default", project="p", provider="fake-test")
+    url, query = f"/comfyart/bot/chats/{chat['id']}", f"?bot_chat={chat['id']}"
+    for text in ("draw", "queued"):
+        assert (await bot_client.post(url + "/send", json={"text": text, **({"subagents": True} if on else {})})).status == 200
+    assert QUEUED[chat["id"]][0]["subagents"] is on
+    assert ("run_subagents" in await _tool_names(bot_client, query)) is on
+    assert "run_subagents" not in await _tool_names(bot_client)
+    if not on:
+        refusal = await _subagents(bot_client, chat, [{"task": "a"}])
+        assert refusal["isError"] is True and SUBAGENTS_OFF in refusal["content"][0]["text"]
+    QUEUED.clear()
+    await bot_client.post(url + "/stop")
+
+
+def test_the_guide_does_not_mention_subagents():
+    assert not [text for text in (HOST.claude_prompt, HOST.local_llm_prompt, HOST.codex_instructions, HOST.qwen_guide) if "agents" in text]

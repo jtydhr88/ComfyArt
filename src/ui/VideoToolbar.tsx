@@ -12,6 +12,7 @@ import { EXTEND_DURATIONS } from '../genOptions'
 import { VIDEO_TARGETS } from '../videoGraphs'
 import { Icons } from './icons'
 import { Popover } from './Popover'
+import { SoundButton } from './SoundButton'
 import { useElementSize, useOnlySelected, useSelectionRect, type ScreenRect } from './selection'
 import { videoEditorAtom } from './VideoEditor'
 import { t } from '../i18n'
@@ -154,6 +155,7 @@ export function VideoToolbar({ onError }: { onError: Err }) {
       )}
       <ActionTools editor={editor} shape={shape} kind="video" onError={onError} />
       <div className="ca-bar__sep" />
+      <SoundButton shape={shape} />
       <a className="ca-bar__btn" href={src} download={name} title={t('common.download')}>
         <span className="ca-icon">{Icons.download}</span>
       </a>

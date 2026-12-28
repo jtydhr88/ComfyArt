@@ -20,6 +20,7 @@ import { AssetGrid } from './AssetPicker'
 import { ModelPill, SettingsPill } from './GenSettings'
 import { schedulesOpenAtom } from '../schedules'
 import { AgentPicker } from './AgentPicker'
+import { SubagentsSwitch } from './SubagentsSwitch'
 import { Icons } from './icons'
 import { ModelPrefs } from './ModelPrefs'
 import { VoiceButton } from './VoiceButton'
@@ -221,6 +222,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         }}
       />
       {waiting && enabled === null && <div className="ca-panel__status">{t('composer.waitingForTheAgent')}</div>}
+      {mode === 'agent' && !agentOff && <SubagentsSwitch />}
       <div className="ca-composer__foot">
         <input ref={file} type="file" accept={FILE_ACCEPT} multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
         <Popover

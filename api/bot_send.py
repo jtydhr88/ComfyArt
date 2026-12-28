@@ -121,7 +121,8 @@ def compose_provider_text(text: str, *, skill_name: str = "", memory: str = "",
 
 
 def queue_or_begin(chat: dict, *, text: str, provider_text: str,
-                   attachments: list[dict], display_blocks: list[dict]) -> tuple[dict, Optional[dict]]:
+                   attachments: list[dict], display_blocks: list[dict],
+                   subagents: bool) -> tuple[dict, Optional[dict]]:
     if chat["id"] in ACTIVE_TURNS:
         user_msg = chat_store.create_message(chat_id=chat["id"], role="user", blocks=display_blocks, status="queued")
         QUEUED.setdefault(chat["id"], []).append({
@@ -129,10 +130,11 @@ def queue_or_begin(chat: dict, *, text: str, provider_text: str,
             "text": text,
             "provider_text": provider_text,
             "attachments": attachments,
+            "subagents": subagents,
         })
         broadcast("message_queued", {"chat_id": chat["id"], "user_message": user_msg})
         return user_msg, None
     user_msg = chat_store.create_message(chat_id=chat["id"], role="user", blocks=display_blocks)
     assistant_msg = RUNNER.begin(chat, text=text, provider_text=provider_text,
-                                 attachments=attachments, user_msg=user_msg)
+                                 attachments=attachments, user_msg=user_msg, subagents=subagents)
     return user_msg, assistant_msg

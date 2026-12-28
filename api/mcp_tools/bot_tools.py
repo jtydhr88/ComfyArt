@@ -1,9 +1,16 @@
 import asyncio
 
 from ...bot import bot_asks
+from ...bot.subagents import subagent_tool
 from .. import chat_store
-from ..bot_turns import ACTIVE_TURNS, broadcast
+from ..bot_turns import ACTIVE_TURNS, RUNNER, broadcast
 from ._context import BOT_CHAT_ID
+
+SUBAGENT_GUIDE = (
+    "You are a sub-agent of the ComfyArt Agent, working on the same canvas with the same comfyart tools. "
+    "Do only the task below, then reply with a short report of what you did or found, "
+    "with the ids of the shapes you created or changed. "
+    "Do not call ask_user, update_plan or run_subagents.\n\nTask: ")
 
 
 def bot_turn_state():
@@ -210,4 +217,5 @@ TOOLS: dict[str, dict] = {
         "inputSchema": PLAN_SCHEMA,
         "handler": update_plan,
     },
+    "run_subagents": subagent_tool(RUNNER, BOT_CHAT_ID.get, guide=SUBAGENT_GUIDE, label="ComfyArt"),
 }

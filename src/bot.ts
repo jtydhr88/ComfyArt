@@ -101,6 +101,7 @@ export const TOOL_LABELS: Record<string, string> = {
   custom_action: t('customActions.title'),
   ask_user: t('bot.askYou'),
   update_plan: t('bot.plan'),
+  run_subagents: t('bot.subagents'),
 }
 
 const toolTitlesAtom = atom<Record<string, string>>('tool titles', {})
@@ -116,6 +117,14 @@ export const chatIdAtom = atom<string | null>('bot chat id', null)
 export const messagesAtom = atom<BotMessage[]>('bot messages', [])
 export const newProviderAtom = atom<string>('bot new provider', '')
 export const newRunModeAtom = atom<BotChat['run_mode']>('bot new run mode', 'auto')
+
+const SUBAGENTS_KEY = 'comfyart.subagents'
+export const subagentsAtom = atom('bot subagents', readLocal(SUBAGENTS_KEY) === '1')
+
+export function setSubagents(on: boolean) {
+  subagentsAtom.set(on)
+  writeLocal(SUBAGENTS_KEY, on ? '1' : '')
+}
 
 let project = ''
 let me = ''
@@ -202,7 +211,7 @@ export interface SendInput { text: string; refs: { id: string; src: string; name
 
 export async function sendMessage(input: SendInput): Promise<BotMessage> {
   const chat = await ensureChat()
-  return (await json<{ user_message: BotMessage }>(`/comfyart/bot/chats/${chat.id}/send`, send(input))).user_message
+  return (await json<{ user_message: BotMessage }>(`/comfyart/bot/chats/${chat.id}/send`, send({ ...input, subagents: subagentsAtom.get() }))).user_message
 }
 
 export async function logDirect(text: string, blocks: BotBlock[]) {

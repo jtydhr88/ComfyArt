@@ -294,5 +294,7 @@ select.ca-panel__input { appearance: none; padding-right: 30px; background-image
 .ca-gen-card__stop:hover { background: #dc2626; color: #fff; }
 .ca-gen-card__stop:disabled { opacity: .5; cursor: default; background: var(--ca-float); color: var(--ca-text); }
 .ca-gen-card__stop svg { width: 50%; height: 50%; }
+.ca-video-sound { position: absolute; right: 8px; bottom: 8px; border-radius: 8px; background: var(--ca-float); color: var(--ca-text); box-shadow: var(--ca-shadow); font: 400 13px/20px var(--ca-font); pointer-events: all; }
+.ca-video-sound:empty { display: none; }
 .ca-missing { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 12px; box-sizing: border-box; background: linear-gradient(var(--ca-field), var(--ca-field)), var(--ca-float); color: var(--ca-muted); font: 400 13px/18px var(--ca-font); text-align: center; pointer-events: none; }
 .ca-missing__title { color: var(--ca-text); font-weight: 600; }

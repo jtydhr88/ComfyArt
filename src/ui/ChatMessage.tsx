@@ -7,7 +7,7 @@ import { actionsAtom } from '../customActions'
 import { errorText } from '../jobs'
 import { schedulesOpenAtom } from '../schedules'
 import { toolAskOf, toolAskOption, toolAskOptions } from '../toolAsk'
-import { framesOf, toolName } from '../toolSteps'
+import { framesOf, subAgentsOf, toolName } from '../toolSteps'
 import { Icons } from './icons'
 import { Markdown } from './Markdown'
 import { Thumb } from './TaskDetails'
@@ -47,6 +47,24 @@ function summary(b: BotBlock, result?: BotBlock): string {
   return String(input.prompt ?? input.text ?? input.name ?? input.title ?? '').slice(0, 80)
 }
 
+const SUBAGENT_ICONS = { run: Icons.agent, done: Icons.check, fail: Icons.close }
+
+function SubAgents({ use, result }: { use: BotBlock; result?: BotBlock }) {
+  const agents = subAgentsOf(use, result)
+  if (!agents.length) return null
+  return (
+    <div className="ca-chat__group">
+      {agents.map((a, i) => (
+        <div key={i} className="ca-chat__step ca-subagent" data-state={a.state} title={a.text}>
+          <span className="ca-icon">{SUBAGENT_ICONS[a.state]}</span>
+          <b>{a.name || t('bot.subagentN', i + 1)}</b>
+          <span className="ca-chat__arg">{a.text}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 function Step({ editor, use, result, thumbs = true }: { editor: Editor; use: BotBlock; result?: BotBlock; thumbs?: boolean }) {
   const [open, setOpen] = useState(false)
   const outputs = result && thumbs ? outputsOf([result]) : []
@@ -60,6 +78,7 @@ function Step({ editor, use, result, thumbs = true }: { editor: Editor; use: Bot
         <span className="ca-chat__arg">{summary(use, result)}</span>
         <span className="ca-chat__status">{state}</span>
       </button>
+      <SubAgents use={use} result={result} />
       {open && (
         <div className="ca-chat__io">
           <pre>{JSON.stringify(use.input ?? {}, null, 2)}</pre>
