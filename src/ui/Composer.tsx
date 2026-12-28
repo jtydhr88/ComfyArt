@@ -20,7 +20,7 @@ import { AssetGrid } from './AssetPicker'
 import { ModelPill, SettingsPill } from './GenSettings'
 import { schedulesOpenAtom } from '../schedules'
 import { AgentPicker } from './AgentPicker'
-import { SubagentsSwitch } from './SubagentsSwitch'
+import { SubagentsButton } from './SubagentsButton'
 import { Icons } from './icons'
 import { ModelPrefs } from './ModelPrefs'
 import { VoiceButton } from './VoiceButton'
@@ -222,7 +222,6 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         }}
       />
       {waiting && enabled === null && <div className="ca-panel__status">{t('composer.waitingForTheAgent')}</div>}
-      {mode === 'agent' && !agentOff && <SubagentsSwitch />}
       <div className="ca-composer__foot">
         <input ref={file} type="file" accept={FILE_ACCEPT} multiple hidden onChange={(e) => { void upload(e.target.files); e.target.value = '' }} />
         <Popover
@@ -316,6 +315,7 @@ export function Composer({ editor, busy, onError }: { editor: Editor; busy: bool
         </Popover>
         {mode !== 'agent' && <DirectPills editor={editor} video={mode === 'video'} matchSource={mode === 'video' ? refs.some((r) => r.type === 'image') : refs.length > 1 && each.targets(refs).length > 0} />}
         {mode === 'agent' && !agentOff && <AgentPicker onError={onError} />}
+        {mode === 'agent' && !agentOff && <SubagentsButton />}
         {mode === 'agent' && !agentOff && <RefFrameButton editor={editor} />}
         {mode === 'agent' && <ModelPrefs onError={onError} />}
         <div className="ca-gen__spacer" />
