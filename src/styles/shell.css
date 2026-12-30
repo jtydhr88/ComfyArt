@@ -148,7 +148,7 @@
 button.ca-head__logo { padding: 0; border: none; border-radius: 8px; background: none; cursor: pointer; }
 button.ca-head__logo:hover, button.ca-head__logo[data-open] { background: var(--ca-hover); }
 .ca-root[data-chat="max"] .ca-main { display: none; }
-.ca-agent[data-max] { flex: 1; width: auto; border-right: none; }
+.ca-agent[data-max] { flex: 1; width: auto; min-width: 0; border-right: none; }
 .ca-agent[data-max] .ca-chat, .ca-agent[data-max] .ca-composer { width: min(760px, calc(100% - 24px)); margin-left: auto; margin-right: auto; box-sizing: border-box; }
 .ca-agent[data-max] .ca-composer { margin-bottom: 24px; }
 
