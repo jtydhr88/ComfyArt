@@ -66,7 +66,10 @@
 .ca-chat__user .ca-chat__thumb { width: 56px; height: 56px; }
 .ca-chat__thumbwrap { position: relative; display: inline-flex; }
 .ca-chat__dl { position: absolute; top: 6px; right: 6px; display: none; width: 24px; height: 24px; padding: 4px; border-radius: 6px; background: rgba(0,0,0,.55); color: #fff; box-sizing: border-box; }
-.ca-chat__thumbwrap:hover .ca-chat__dl { display: inline-flex; }
+.ca-chat__thumbwrap:hover .ca-chat__dl, .ca-chat__thumbwrap:focus-within .ca-chat__dl { display: inline-flex; }
+.ca-chat__copy { right: 34px; border: none; cursor: pointer; }
+.ca-chat__user .ca-chat__copy { top: auto; bottom: 4px; right: 6px; }
+@media (hover: none) { .ca-chat__dl { display: inline-flex; } }
 .ca-chat__thumb img, .ca-chat__thumb video { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ca-composer { margin: 0 12px 12px; padding: 12px; border: .5px solid var(--ca-border); border-radius: 18px; box-shadow: var(--ca-shadow); display: flex; flex-direction: column; gap: 8px; }
 .ca-composer__refs img { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; }
