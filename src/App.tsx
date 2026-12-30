@@ -1,6 +1,6 @@
 import { getAssetUrlsByImport } from '@tldraw/assets/imports.vite'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { loadSnapshot, Tldraw, useValue, type Editor, type TLAssetStore, type TLComponents, type TLShape } from 'tldraw'
+import { atom, loadSnapshot, Tldraw, useValue, type Editor, type TLAssetStore, type TLComponents, type TLShape } from 'tldraw'
 import 'tldraw/tldraw.css'
 
 import { isViewUrl, maxUploadSize, thumbSize, thumbUrl, uploadImage, viewUrl } from './comfy'
@@ -19,7 +19,8 @@ import { loadActions } from './customActions'
 import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
 import { staleBuildAtom, watchStaleBuild } from './stale'
-import { takeHandoff } from './home/handoff'
+import { hasHandoff, takeHandoff } from './home/handoff'
+import { restorePanel, restoreView, savedSession, trackSession } from './session'
 import { markDark, themeAtom } from './theme'
 import { registerGestures } from './gestures'
 import { registerClipboard } from './canvasClipboard'
@@ -75,6 +76,7 @@ import { startProactive } from './proactive'
 import { startChatFrames } from './chatFrame'
 import { ScheduleDialog } from './ui/ScheduleDialog'
 import { startBot } from './bot'
+import { watchWake } from './ws'
 import { registerCommandBus } from './botCommands'
 import { BotSettings } from './ui/BotSettings'
 import { TaskDetails } from './ui/TaskDetails'
@@ -106,6 +108,7 @@ const TAB = uuid()
 const assetUrls = getAssetUrlsByImport()
 
 watchStaleBuild()
+watchWake()
 const shapeUtils = [ArtboardShapeUtil, GeneratorShapeUtil, CommentShapeUtil, DoodleShapeUtil, TextShapeUtil, VectorShapeUtil, LottieShapeUtil, ModelShapeUtil, HtmlShapeUtil, AudioShapeUtil, MockupShapeUtil, GenBlockShapeUtil, QrShapeUtil, HoverVideoShapeUtil, SourceImageShapeUtil]
 const tools = [GestureSelectTool, CommentTool, DoodleTool, TextTool, VectorTool, PenTool]
 const getShapeVisibility = (shape: TLShape) => (shape.meta.hidden ? 'hidden' as const : 'inherit' as const)
@@ -185,6 +188,10 @@ export function App({ id }: { id: string }) {
     let stopChatFrames = () => { }
     let stopCommands = () => { }
     let stopAutosave = () => { }
+    const saved = savedSession(id)
+    if (!hasHandoff()) restorePanel(saved)
+    const viewReady = atom('view ready', false)
+    const stopSession = trackSession(editor, id, saved, () => viewReady.get(), () => staleRef.current)
     const stopBot = startBot(id, () => staleRef.current)
     Promise.all([loadProject(id), loadLibrary()])
       .then(([snap]) => {
@@ -201,9 +208,11 @@ export function App({ id }: { id: string }) {
         for (const page of editor.getPages()) {
           if (/^Page \d+$/.test(page.name)) editor.renamePage(page.id, page.name.replace('Page', t('app.page')))
         }
+        const restored = restoreView(editor, saved)
         const content = editor.getCurrentPageBounds()
-        if (content) editor.zoomToBounds(content, { targetZoom: 1 })
+        if (!restored && content) editor.zoomToBounds(content, { targetZoom: 1 })
         editor.clearHistory()
+        viewReady.set(true)
         stopJobs = resumeJobs(editor, setError)
         stopMentions = trackMentions(editor)
         stopScheduler = startScheduler(editor, setError)
@@ -238,6 +247,7 @@ export function App({ id }: { id: string }) {
       stopBot()
       channel.close()
       stopAutosave()
+      stopSession()
     }
   }, [editor, id])
 

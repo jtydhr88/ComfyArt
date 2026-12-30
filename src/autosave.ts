@@ -23,10 +23,11 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
     timer = 0
     if (!canSave()) return
     while (running) await running
+    if (!canSave()) return
     saveStateAtom.set({ state: 'saving' })
     running = saveProject(id, getSnapshot(editor.store), editor.getDocumentSettings().name, coversOf(editor.store.allRecords()))
       .then(() => {
-        saveStateAtom.set({ state: 'saved', time: Date.now() })
+        saveStateAtom.set({ state: timer ? 'pending' : 'saved', time: Date.now() })
         onSaved()
         maybeSaveVersion(id, () => getSnapshot(editor.store), editor.store.query.records('shape').get().length)
       })
@@ -47,7 +48,9 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
   const warn = (e: BeforeUnloadEvent) => {
     if (saveStateAtom.get().state !== 'saved' && canSave()) e.preventDefault()
   }
+  const onHide = () => { if (document.hidden && timer) void save() }
   window.addEventListener('beforeunload', warn)
+  document.addEventListener('visibilitychange', onHide)
   flushCurrent = save
   return {
     save,
@@ -55,6 +58,7 @@ export function startAutosave(editor: Editor, id: string, canSave: () => boolean
       stop()
       clearTimeout(timer)
       window.removeEventListener('beforeunload', warn)
+      document.removeEventListener('visibilitychange', onHide)
       flushCurrent = null
     },
   }
