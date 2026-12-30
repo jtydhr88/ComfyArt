@@ -1,7 +1,7 @@
 [project]
 name = "ComfyArt"
 description = "A free, open-source AI design canvas that runs fully on your own ComfyUI"
-version = "1.10.1"
+version = "1.11.0"
 license = {text = "GPL-3.0-only"}
 dependencies = ["pypdfium2", "rapidocr", "vtracer"]
 
