@@ -71,6 +71,17 @@ The film print appears next to the photo, named after the photo and the action.
 
 When you open the file, ComfyArt ticks the media loaders (Load Image, Load Video, Load Audio) as required inputs, and a workflow with a single output node gets that output ticked too. Titles with the [custom workflow markers](/guides/custom-workflows#1-title-the-nodes) (`@image`, `@prompt`, `@size`, `@save`...) decide instead: the marked widgets and outputs are ticked, so a workflow already prepared for custom workflows needs only a name.
 
+## Link an action to its workflow
+
+You can make an action right in the ComfyUI editor and keep it connected to the workflow it comes from.
+
+1. Open a saved workflow in ComfyUI and open the **ComfyArt** tab in the sidebar.
+2. Click **Link as action**, name it, tick its inputs and outputs as described above and click **Save**. The action is ready to use in ComfyArt.
+3. Change the workflow in ComfyUI whenever you like and save it. The action then shows **Source workflow updated** in the sidebar tab and in the **Custom actions** dialog, and keeps running the version you linked.
+4. Click **Relink** in either place to bring in the new version. Ticked widgets and outputs follow their nodes by node type and title, and a node you replaced is followed when it is the only one of its type. Defaults become the values now in the workflow, and the values you set in the action's panel and in generators stay. If a node is gone, the action opens with that row marked: pick its replacement under **Use another node** and save.
+
+**Edit** in the sidebar tab opens the action's name, inputs and outputs and leaves its workflow as it is. The link follows the workflow when you rename it in ComfyUI. **Unlink** ends the connection and keeps the action as it is; replacing its workflow with a file does the same.
+
 ## Where it shows up
 
 The required media inputs decide it:
@@ -99,7 +110,7 @@ Model actions appear in the generator's model list. Pick one and the generator s
 
 **Custom actions** in the project menu lists every action with where it shows up:
 
-- **Edit** opens the same panel. **Replace workflow** loads a new export of the workflow and keeps the bindings it can match by node type and title; inputs it cannot match are listed so you can tick them again.
+- **Edit** opens the same panel. **Replace workflow** loads a new export of the workflow and keeps the bindings it can match by node type and title; rows it cannot match are marked, so you can pick their replacement under **Use another node**.
 - **Export** downloads the action as one JSON file. **Import** adds such a file.
 - **Delete** removes the action. Results it made stay on the canvas.
 

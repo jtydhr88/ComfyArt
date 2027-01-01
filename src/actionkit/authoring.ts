@@ -1,9 +1,9 @@
 import { outputNodesOf, widgetsOf } from './catalog'
 import { checkAction, readWorkflow } from './check'
-import { defaultInputLabel, emptyIo, isMediaKind, normalizeIo } from './io'
+import { assignSlots, defaultInputLabel, emptyIo, isMediaKind, normalizeIo } from './io'
 import { suggestIo } from './markers'
 import { createAction, rebind, withIo } from './rebind'
-import type { ActionDef, ActionIo, InputKind, InputProps, ObjectInfo, OutputKind, ParamType, Problem, PromptGraph } from './types'
+import type { ActionDef, ActionInput, ActionIo, InputKind, InputProps, ObjectInfo, OutputKind, ParamType, Problem, PromptGraph } from './types'
 
 export const AUTHORING_RULES = [
   'A custom action wraps an API-format ComfyUI workflow (in ComfyUI: File > Export (API)) with a name, inputs, params and outputs.',
@@ -43,6 +43,11 @@ export function ioFromSpec(raw: unknown, graph: PromptGraph, objectInfo: ObjectI
     return { kind: o.kind, ...it, node: o.node, label: it.label ?? (o.customTitle || o.title) }
   })
   return normalizeIo({ inputs: io.inputs, outputs })
+}
+
+function withKeysOf(previous: ActionIo, io: ActionIo): ActionIo {
+  const keyOf = (it: ActionInput) => previous.inputs.find((p) => p.node === it.node && p.input === it.input)?.key ?? ''
+  return assignSlots({ inputs: io.inputs.map((it) => ({ ...it, key: keyOf(it) })), outputs: io.outputs })
 }
 
 export interface InspectedWidget extends InputProps {
@@ -98,7 +103,7 @@ export function saveDraft({ old, workflow, name, description, io }: DraftArgs, o
     const graph = workflowFrom(workflow)
     def = createAction({ name: named, workflow: graph, io: suggestIo(graph, objectInfo) })
   }
-  if (io != null) def = withIo(def, ioFromSpec(io, def.workflow, objectInfo))
+  if (io != null) def = withIo(def, withKeysOf(def.io, ioFromSpec(io, def.workflow, objectInfo)))
   if (named) def = { ...def, name: named }
   if (description != null) def = { ...def, description: String(description).trim() || undefined }
   return { def, problems: checkAction(def, objectInfo), unmatched }

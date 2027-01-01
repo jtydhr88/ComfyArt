@@ -1,4 +1,5 @@
-import { titleTags, type PromptGraph, type RefKind } from './comfy'
+import { titleTags } from './actionkit/catalog'
+import type { PromptGraph, RefKind } from './comfy'
 import { t } from './i18n'
 
 export type CustomAction = 'generate' | 'edit' | 'style' | 'inpaint' | 'expand' | 'upscale' | 'cutout' | 'vectorize' | 'erase' | 'angles' | 'layers' | 'video' | 'animate' | 'creativeUpscale' | 'refVideo' | 'motion' | 'lipsync' | 'extend' | 'videoUpscale' | 'videoCutout' | 'model3d' | 'views' | 'music' | 'speech' | 'clone' | 'sfx'
@@ -37,6 +38,12 @@ export const CUSTOM_ACTIONS: ActionSpec[] = [
   { id: 'clone', group: 'audio', required: ['audio', 'prompt'], optional: [], note: 'Voice clone. @audio receives the selected recording and @prompt the text to read.' },
   { id: 'sfx', group: 'audio', required: ['prompt'], optional: ['seconds'], note: 'Sound effect. The workflow picked for it replaces the built-in model. @prompt receives the description. Without @seconds the workflow keeps its own length.' },
 ]
+
+export const PICKED_ACTIONS: CustomAction[] = ['generate', 'video', 'refVideo', 'motion', 'lipsync', 'model3d', 'music', 'speech']
+export const WORKFLOW_DIR = 'comfyart/workflows'
+export const WORKFLOW_CONFIG = 'comfyart/workflow-config.json'
+
+export const workflowFile = (name: string) => name.replace(/[\\/:*?"<>|]/g, '_').replace(/(\.api)?\.json$/i, '') + '.json'
 
 export const MARKERS: { id: Marker; fill: string }[] = [
   { id: 'image', fill: 'Load Image (LoadImage or LoadImageMask): the input image' },
@@ -128,6 +135,8 @@ function textKey(node: PromptGraph[string], names = TEXT_KEYS): string | null {
   return names.find((k) => keys.includes(k)) ?? (keys.length === 1 ? keys[0] : null)
 }
 
+export const textKeyOf = (node: PromptGraph[string], marker: Marker) => textKey(node, marker === 'lyrics' ? LYRICS_KEYS : TEXT_KEYS)
+
 function numberKey(node: PromptGraph[string], marker: Marker): string | null {
   const keys = Object.keys(node.inputs).filter((k) => typeof node.inputs[k] === 'number')
   return (NUMBER_KEYS[marker] ?? []).find((k) => keys.includes(k)) ?? null
@@ -145,6 +154,23 @@ function fillProblem(graph: PromptGraph, id: string, marker: Marker): string | n
   return numberKey(node, marker) ? null : t('customWorkflows.noNumberWidget', `@${marker}`, label(graph, id))
 }
 
+function outputProblem(graph: PromptGraph, id: string, { needsImages, needsFrames }: ActionSpec): string | null {
+  const { images, video } = graph[id].inputs
+  if (needsImages && !Array.isArray(images)) return t('customWorkflows.outputNeedsImages', label(graph, id))
+  if (needsFrames && !Array.isArray(images) && !Array.isArray(video)) return t('customWorkflows.outputNeedsFrames', label(graph, id))
+  return null
+}
+
+export const candidatesFor = (graph: PromptGraph, action: CustomAction, marker: Marker) =>
+  Object.keys(graph).filter((id) => !fillProblem(graph, id, marker) && (marker !== 'save' || !outputProblem(graph, id, specOf(action))))
+
+export const requiredMarkers = (graph: PromptGraph, action: CustomAction): Marker[] => (sinkOf(graph) ? specOf(action).required : [...specOf(action).required, 'save'])
+
+export function missingMarkers(graph: PromptGraph, action: CustomAction): Marker[] {
+  const markers = findMarkers(graph)
+  return requiredMarkers(graph, action).filter((m) => !markers[m] && !(m === 'size' && markers.width && markers.height))
+}
+
 export interface Check { markers: Markers; errors: string[]; warnings: string[] }
 
 export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
@@ -152,8 +178,7 @@ export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
   const markers = findMarkers(graph)
   const errors: string[] = []
   const warnings: string[] = []
-  const has = (m: Marker) => !!markers[m] || (m === 'size' && !!markers.width && !!markers.height)
-  const missing = spec.required.filter((m) => !has(m))
+  const missing = missingMarkers(graph, action).filter((m) => m !== 'save')
   if (missing.length) errors.push(t('customWorkflows.missingMarkers', missing.map((m) => (m === 'size' ? t('customWorkflows.sizeMarkers') : `@${m}`)).join(', ')))
   const titles = new Map<string, string[]>()
   for (const [id, node] of Object.entries(graph) as [string, PromptGraph[string]][]) {
@@ -173,8 +198,10 @@ export function checkWorkflow(graph: PromptGraph, action: CustomAction): Check {
   }
   const out = outputOf(graph, markers)
   if (!out) errors.push(t('customWorkflows.noOutput'))
-  else if (spec.needsImages && !Array.isArray(graph[out].inputs.images)) errors.push(t('customWorkflows.outputNeedsImages', label(graph, out)))
-  else if (spec.needsFrames && !Array.isArray(graph[out].inputs.images) && !Array.isArray(graph[out].inputs.video)) errors.push(t('customWorkflows.outputNeedsFrames', label(graph, out)))
+  else {
+    const problem = outputProblem(graph, out, spec)
+    if (problem) errors.push(problem)
+  }
   return { markers, errors, warnings }
 }
 

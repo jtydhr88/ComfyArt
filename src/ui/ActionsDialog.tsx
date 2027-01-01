@@ -1,18 +1,21 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { atom, useValue } from 'tldraw'
 
 import { checkAction, problemText, readWorkflow } from '../actionkit/check'
+import { isStale, relink, unlink } from '../actionkit/link'
 import { suggestIo } from '../actionkit/markers'
 import { createAction, newActionId } from '../actionkit/rebind'
 import type { ActionDef } from '../actionkit/types'
 import { actionsAtom, deleteAction, objectInfo, parseAction, placeOf, saveAction } from '../customActions'
 import { errorText } from '../jobs'
 import { download } from '../psd'
+import { hashesAtom, loadSources, sourceGraph } from '../sources'
 import { t } from '../i18n'
 import { ActionEditor } from './ActionEditor'
 import { confirmAtom } from './Confirm'
 import { Icons } from './icons'
 import { Modal } from './Modal'
+import { SourceLine } from './SourceLine'
 
 export const actionsOpenAtom = atom('actions open', false)
 
@@ -22,11 +25,16 @@ const baseName = (name: string) => name.replace(/(\.api)?\.json$/i, '')
 export function ActionsDialog({ onError }: { onError: (msg: string) => void }) {
   const open = useValue(actionsOpenAtom)
   const list = useValue(actionsAtom)
+  const hashes = useValue(hashesAtom)
   const [editing, setEditing] = useState<{ def: ActionDef; isNew: boolean } | null>(null)
   const [problem, setProblem] = useState('')
   const workflowFile = useRef<HTMLInputElement>(null)
   const importFile = useRef<HTMLInputElement>(null)
   const run = (p: Promise<unknown>) => void p.catch((e) => onError(errorText(e)))
+
+  useEffect(() => {
+    if (open) run(loadSources())
+  }, [open])
 
   if (!open) return null
   const close = () => {
@@ -48,7 +56,7 @@ export function ActionsDialog({ onError }: { onError: (msg: string) => void }) {
     if (!f) return
     let def: ActionDef
     try {
-      def = parseAction(JSON.parse(await f.text()))
+      def = unlink(parseAction(JSON.parse(await f.text())))
     } catch (e) {
       return setProblem(`${f.name}: ${errorText(e)}`)
     }
@@ -56,6 +64,15 @@ export function ActionsDialog({ onError }: { onError: (msg: string) => void }) {
     if (actionsAtom.get().some((d) => d.id === def.id)) def = { ...def, id: newActionId() }
     if (checkAction(def, await objectInfo()).some((p) => p.level === 'error')) return setEditing({ def, isNew: true })
     await saveAction(def)
+  }
+
+  const refresh = async (def: ActionDef, path: string) => {
+    const graph = await sourceGraph(path)
+    if (!graph) return
+    const next = relink(def, graph, hashes[path])
+    const settled = !next.unmatched.length && !next.unmatchedOutputs.length && !checkAction(next.def, await objectInfo()).some((p) => p.level === 'error')
+    if (settled) await saveAction(next.def)
+    else setEditing({ def: next.def, isNew: false })
   }
 
   const remove = (def: ActionDef) => confirmAtom.set({
@@ -83,6 +100,7 @@ export function ActionsDialog({ onError }: { onError: (msg: string) => void }) {
               <span className="ca-menu__grow ca-actions__name">
                 <span>{def.name}</span>
                 <span className="ca-chat__hint">{t(`customActions.place.${placeOf(def)}`)}</span>
+                {def.source && <SourceLine path={def.source.path} stale={isStale(def, hashes)} onRelink={() => run(refresh(def, def.source!.path))} />}
               </span>
               <button type="button" className="ca-panel__icon" title={t('customActions.edit')} onClick={() => setEditing({ def, isNew: false })}>{Icons.settings}</button>
               <button type="button" className="ca-panel__icon" title={t('customActions.export')} onClick={() => exportAction(def)}>{Icons.download}</button>
@@ -90,7 +108,7 @@ export function ActionsDialog({ onError }: { onError: (msg: string) => void }) {
             </div>
           )) : <div className="ca-side__empty">{t('customActions.empty')}</div>}
           {problem && <div className="ca-workflows__warn">{problem}</div>}
-          <div className="ca-chat__hint">{t('customActions.apiHint')}</div>
+          <div className="ca-chat__hint">{t('customActions.apiHint')} {t('links.hint')}</div>
           <input ref={workflowFile} type="file" accept=".json,application/json" hidden onChange={(e) => { run(fromWorkflow(e.target.files?.[0])); e.target.value = '' }} />
           <input ref={importFile} type="file" accept=".json,application/json" hidden onChange={(e) => { run(importAction(e.target.files?.[0])); e.target.value = '' }} />
           <div className="ca-panel__foot">

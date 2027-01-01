@@ -86,6 +86,26 @@ class ProjectVersion(Base):
     snapshot: Mapped[str] = mapped_column(Text)
 
 
+class WorkflowSource(Base):
+    __tablename__ = "comfyart_sources"
+
+    user:    Mapped[str] = mapped_column(String, primary_key=True)
+    path:    Mapped[str] = mapped_column(String, primary_key=True)
+    graph:   Mapped[str] = mapped_column(Text)
+    hash:    Mapped[str] = mapped_column(String)
+    updated: Mapped[float] = mapped_column(Float)
+
+
+class WorkflowLink(Base):
+    __tablename__ = "comfyart_workflow_links"
+
+    user:   Mapped[str] = mapped_column(String, primary_key=True)
+    action: Mapped[str] = mapped_column(String, primary_key=True)
+    file:   Mapped[str] = mapped_column(String, primary_key=True)
+    path:   Mapped[str] = mapped_column(String)
+    hash:   Mapped[str] = mapped_column(String)
+
+
 class Migration(Base):
     __tablename__ = "comfyart_migrations"
 

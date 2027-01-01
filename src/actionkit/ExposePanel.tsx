@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
-import { outputNodesOf, widgetsOf } from './catalog'
+import { isLink, outputNodesOf, widgetsOf } from './catalog'
 import {
-  defaultInputLabel, isInputExposed, isMediaKind, isOutputExposed, moveInput, moveOutput, removeInput, removeOutput, toggleBatch, toggleInput,
-  toggleOutput, updateInput, updateOutput,
+  defaultInputLabel, inputTargets, isInputExposed, isMediaKind, isOutputExposed, moveInput, moveOutput, outputTargets, removeInput, removeOutput,
+  toggleBatch, toggleInput, toggleOutput, updateInput, updateOutput,
 } from './io'
+import { splitInput } from './jsonInput'
 import type { ActionUi } from './ParamsForm'
 import { isMatched } from './rebind'
 import type { ActionInput, ActionIo, InputKind, NodeFingerprint, ObjectInfo, OutputKind, OutputNode, PromptGraph, Translate, Widget } from './types'
 
-export type ExposeUi = Pick<ActionUi, 'TextField' | 'Toggle' | 'Checkbox' | 'IconButton'>
+export type ExposeUi = Pick<ActionUi, 'TextField' | 'Toggle' | 'Checkbox' | 'Select' | 'IconButton'>
 
 export interface ExposePanelProps {
   graph: PromptGraph
@@ -16,6 +17,8 @@ export interface ExposePanelProps {
   io: ActionIo
   nodes?: Record<string, NodeFingerprint>
   onChange: (io: ActionIo) => void
+  onRetargetInput?: (index: number, target: Widget) => void
+  onRetargetOutput?: (index: number, target: OutputNode) => void
   t: Translate
   ui: ExposeUi
 }
@@ -41,6 +44,24 @@ const matches = (q: string, ...words: string[]) => !q || words.some((w) => w.toL
 
 function Kind({ kind, t }: { kind: InputKind | OutputKind; t: Translate }) {
   return <span className="ak-kind" data-kind={kind}>{t(`actionkit.kind.${kind}`)}</span>
+}
+
+interface RetargetProps<T> {
+  targets: T[]
+  nameOf: (target: T) => string
+  onPick: (target: T) => void
+  t: Translate
+  ui: ExposeUi
+}
+
+function Retarget<T extends { node: string }>({ targets, nameOf, onPick, t, ui }: RetargetProps<T>) {
+  if (!targets.length) return null
+  const label = t('actionkit.expose.retarget')
+  const names = targets.map(nameOf)
+  const options = names.map((name, i) => ({
+    value: String(i), label: names.indexOf(name) === names.lastIndexOf(name) ? name : `${name} #${targets[i].node}`,
+  }))
+  return <ui.Select label={label} value="" options={[{ value: '', label }, ...options]} onChange={(v) => v && onPick(targets[Number(v)])} />
 }
 
 interface RowProps {
@@ -81,7 +102,7 @@ function InputFlags({ input, set, t, ui }: { input: ActionInput; set: (patch: Pa
   )
 }
 
-export function ExposePanel({ graph, objectInfo, io, nodes, onChange, t, ui }: ExposePanelProps) {
+export function ExposePanel({ graph, objectInfo, io, nodes, onChange, onRetargetInput, onRetargetOutput, t, ui }: ExposePanelProps) {
   const [query, setQuery] = useState('')
   const widgets = useMemo(() => widgetsOf(graph, objectInfo), [graph, objectInfo])
   const outputNodes = useMemo(() => outputNodesOf(graph, objectInfo), [graph, objectInfo])
@@ -101,12 +122,16 @@ export function ExposePanel({ graph, objectInfo, io, nodes, onChange, t, ui }: E
           <div className="ak-exposed-list">
             {io.inputs.map((it, i) => {
               const missing = !isMatched(graph, nodes, it.node, it.input)
+              const lost = missing || isLink(graph[it.node].inputs[splitInput(it.input).input])
               return (
                 <div key={`${it.node}/${it.input}`} className="ak-exposed" data-kind={it.kind} data-missing={missing ? '1' : undefined}>
                   <Kind kind={it.kind} t={t} />
                   <ui.TextField label={t('actionkit.expose.label')} value={it.label} onChange={(label) => onChange(updateInput(io, i, { label }))} />
                   <InputFlags input={it} set={(patch) => onChange(updateInput(io, i, patch))} t={t} ui={ui} />
                   {missing ? <span className="ak-missing">{t('actionkit.expose.missing')}</span> : null}
+                  {lost && onRetargetInput ? (
+                    <Retarget targets={inputTargets(io, i, widgets)} nameOf={(w) => `${w.title} · ${w.input}`} onPick={(w) => onRetargetInput(i, w)} t={t} ui={ui} />
+                  ) : null}
                   <RowButtons index={i} count={io.inputs.length} t={t} ui={ui}
                     onMove={(to) => onChange(moveInput(io, i, to))} onRemove={() => onChange(removeInput(io, i))} />
                 </div>
@@ -143,6 +168,9 @@ export function ExposePanel({ graph, objectInfo, io, nodes, onChange, t, ui }: E
                     <ui.IconButton icon="batch" label={t('actionkit.expose.batch')} active={o.kind === 'images'} onClick={() => onChange(toggleBatch(io, i))} />
                   ) : null}
                   {missing ? <span className="ak-missing">{t('actionkit.expose.missing')}</span> : null}
+                  {missing && onRetargetOutput ? (
+                    <Retarget targets={outputTargets(io, i, outputNodes)} nameOf={(n) => n.title} onPick={(n) => onRetargetOutput(i, n)} t={t} ui={ui} />
+                  ) : null}
                   <RowButtons index={i} count={io.outputs.length} t={t} ui={ui}
                     onMove={(to) => onChange(moveOutput(io, i, to))} onRemove={() => onChange(removeOutput(io, i))} />
                 </div>

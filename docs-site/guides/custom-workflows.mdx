@@ -66,6 +66,17 @@ Where an uploaded workflow shows up depends on the feature:
 
 Delete a workflow with the button next to it. Deleting the picked one sends the feature back to **Built in**.
 
+## Link it from ComfyUI
+
+You can also add a workflow right from the ComfyUI editor and keep it connected to its source.
+
+1. Save the workflow in ComfyUI.
+2. Open the **ComfyArt** tab in the sidebar and click **Link to a built-in feature**. Pick the feature and give the workflow a name.
+3. Choose a node for each marker. Each list holds the nodes that can take the marker, and a node that already has it in its title, or is the only one a required marker can go on, is selected for you. What each marker receives is in [Title the nodes](#1-title-the-nodes). Click **Save**: ComfyArt adds the markers to the node titles, saves the workflow and links it. To change the markers later, click **Edit** on the linked workflow.
+4. After you change and save the workflow, it shows **Source workflow updated** in the sidebar tab and in the **Custom workflows** dialog. Click **Relink** in either place to bring in the new version. ComfyArt checks the markers first and keeps the version you have until they are all there. When one is missing, **Relink** in the sidebar tab shows the markers so you can choose the nodes there.
+
+**Unlink** ends the connection and keeps the workflow in ComfyArt as it is.
+
 ## Markers per feature
 
 | Feature | Required | Optional | Notes |

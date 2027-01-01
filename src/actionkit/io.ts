@@ -19,10 +19,28 @@ export function emptyIo(): ActionIo {
   return { inputs: [], outputs: [] }
 }
 
+function keysOf(inputs: ActionInput[]): string[] {
+  const taken = new Set<string>()
+  const keys = inputs.map(({ key }) => {
+    if (!key || taken.has(key)) return ''
+    taken.add(key)
+    return key
+  })
+  return keys.map((key, i) => {
+    if (key) return key
+    const base = inputKey(inputs[i].node, inputs[i].input)
+    let next = base
+    for (let n = 2; taken.has(next); n++) next = `${base}_${n}`
+    taken.add(next)
+    return next
+  })
+}
+
 export function assignSlots(io: ActionIo): ActionIo {
   const counters: Partial<Record<InputKind, number>> = {}
-  const inputs = io.inputs.map((it) => {
-    const next: ActionInput = { ...it, key: inputKey(it.node, it.input) }
+  const keys = keysOf(io.inputs)
+  const inputs = io.inputs.map((it, i) => {
+    const next: ActionInput = { ...it, key: keys[i] }
     if (it.kind === 'param') delete next.slot
     else {
       next.slot = counters[it.kind] ?? 0
@@ -48,7 +66,7 @@ function asParamType(raw: unknown): ParamType {
 function normalizeInput(it: Record<string, unknown>, kind: InputKind): ActionInput {
   const node = String(it.node)
   const name = String(it.input)
-  const entry: ActionInput = { node, input: name, kind, label: String(it.label || name), key: inputKey(node, name) }
+  const entry: ActionInput = { node, input: name, kind, label: String(it.label || name), key: typeof it.key === 'string' ? it.key : '' }
   if (kind !== 'param') entry.required = Boolean(it.required ?? isMediaKind(kind))
   if (kind === 'image' && it.role === 'mask') entry.role = 'mask'
   if (isMediaKind(kind) && typeof it.default === 'string' && it.default) entry.default = it.default
@@ -100,7 +118,8 @@ export function defaultInputLabel(io: ActionIo, w: Widget, kindName?: string): s
 
 export function inputFromWidget(io: ActionIo, w: Widget, label?: string): ActionInput {
   return normalizeInput({
-    node: w.node, input: w.input, label: label ?? defaultInputLabel(io, w), ptype: w.ptype, props: w.props, default: isMediaKind(w.kind) ? undefined : w.value,
+    node: w.node, input: w.input, key: inputKey(w.node, w.input), label: label ?? defaultInputLabel(io, w), ptype: w.ptype, props: w.props,
+    default: isMediaKind(w.kind) ? undefined : w.value,
   }, w.kind)
 }
 
@@ -176,6 +195,17 @@ export function moveInput(io: ActionIo, from: number, to: number): ActionIo {
 
 export function moveOutput(io: ActionIo, from: number, to: number): ActionIo {
   return { inputs: io.inputs, outputs: moveItem(io.outputs, from, to) }
+}
+
+export function inputTargets(io: ActionIo, index: number, widgets: Widget[]): Widget[] {
+  const others = { inputs: io.inputs.filter((_, i) => i !== index), outputs: [] }
+  return widgets.filter((w) => w.kind === io.inputs[index].kind && !isInputExposed(others, w))
+}
+
+export function outputTargets(io: ActionIo, index: number, nodes: OutputNode[]): OutputNode[] {
+  const { kind } = io.outputs[index]
+  const others = { inputs: [], outputs: io.outputs.filter((_, i) => i !== index) }
+  return nodes.filter((n) => (n.kind === kind || SIBLING[n.kind] === kind) && !isOutputExposed(others, n))
 }
 
 export const fullLabel = (it: ActionInput): string => (it.part ? `${it.part} · ${it.label}` : it.label)

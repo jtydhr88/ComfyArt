@@ -3,7 +3,7 @@ import { fullLabel, isMediaKind, normalizeIo } from './io'
 import { inputName, splitInput } from './jsonInput'
 import { createAction } from './rebind'
 import type { ActionDef, ActionInput, ActionIo, ActionValues, MediaKind, ParamType, PromptGraph } from './types'
-import { valueFor } from './values'
+import { fits, valueFor } from './values'
 
 export interface FilmField {
   type: string
@@ -107,12 +107,6 @@ export function filmValues(film: Film): FilmValue[] {
     const { input, path } = splitInput(it.input)
     return value === undefined ? [] : [{ node: it.node, input, ...(path.length ? { path } : {}), value }]
   })
-}
-
-function fits(it: ActionInput, value: unknown): boolean {
-  const { values, min = -Infinity, max = Infinity } = it.props ?? {}
-  if (it.ptype === 'COMBO') return !!values?.some((v) => v === value)
-  return typeof value !== 'number' || (value >= min && value <= max)
 }
 
 export function carryOver(from: Film, to: Film): CarriedOver {

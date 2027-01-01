@@ -4,11 +4,12 @@ import { readWorkflow } from './actionkit/check'
 import { normalizeIo, primaryInput } from './actionkit/io'
 import { createAction, newActionId } from './actionkit/rebind'
 import { acceptsKind, producesKind, resultKind, surfaceOf } from './actionkit/surface'
-import type { ActionDef, ActionValues, MediaKind, NodeFingerprint, ObjectInfo } from './actionkit/types'
-import { defaultValues, randomKey } from './actionkit/values'
-import { api, deleteUserFile, listUserFiles, readUserJson, writeUserText } from './comfy'
+import type { ActionDef, ActionSource, ActionValues, MediaKind, NodeFingerprint, ObjectInfo } from './actionkit/types'
+import { defaultValues } from './actionkit/values'
+import { api, listUserFiles, readUserJson } from './comfy'
 import { readLocal, writeLocal } from './localPrefs'
 import { t } from './i18n'
+import { call, send } from './projects'
 
 const DIR = 'comfyart/actions'
 const VALUES_KEY = 'comfyart.actionValues'
@@ -17,7 +18,14 @@ const SAFE_ID = /^[a-z0-9_-]+$/i
 export const ACTION_MODEL = 'action:'
 export const actionsAtom = atom<ActionDef[]>('custom actions', [])
 
+const actionUrl = (id: string) => `/comfyart/custom-actions/${id}`
+
 const byName = (a: ActionDef, b: ActionDef) => a.name.localeCompare(b.name)
+
+function sourceOf(raw: unknown): ActionSource | undefined {
+  const { path, hash } = (raw ?? {}) as Partial<ActionSource>
+  return path && hash ? { path, hash } : undefined
+}
 
 export function parseAction(data: unknown): ActionDef {
   if (!data || typeof data !== 'object' || Array.isArray(data)) throw new Error(t('customActions.notAction'))
@@ -34,6 +42,7 @@ export function parseAction(data: unknown): ActionDef {
     description: typeof raw.description === 'string' ? raw.description : undefined,
     icon: typeof raw.icon === 'string' ? raw.icon : undefined,
     keepSeeds: raw.keepSeeds === true,
+    source: sourceOf(raw.source),
   })
   if (raw.nodes && typeof raw.nodes === 'object') def.nodes = { ...def.nodes, ...(raw.nodes as Record<string, NodeFingerprint>) }
   return def
@@ -55,12 +64,12 @@ export async function loadActions() {
 }
 
 export async function saveAction(def: ActionDef) {
-  await writeUserText(`${DIR}/${def.id}.json`, JSON.stringify(def, null, 2))
+  await call(actionUrl(def.id), send('PUT', def))
   actionsAtom.set([...actionsAtom.get().filter((d) => d.id !== def.id), def].sort(byName))
 }
 
 export async function deleteAction(id: string) {
-  await deleteUserFile(`${DIR}/${id}.json`)
+  await call(actionUrl(id), { method: 'DELETE' })
   actionsAtom.set(actionsAtom.get().filter((d) => d.id !== id))
 }
 
@@ -121,13 +130,4 @@ export const lastValues = (def: ActionDef): ActionValues => ({ ...defaultValues(
 
 export function rememberValues(id: string, values: ActionValues) {
   writeLocal(VALUES_KEY, JSON.stringify({ ...storedValues(), [id]: values }))
-}
-
-export function renameValues(id: string, keys: Record<string, string>) {
-  const stored = storedValues()[id]
-  if (!stored || !Object.keys(keys).length) return
-  rememberValues(id, Object.fromEntries(Object.entries(stored).map(([k, v]) => {
-    const base = k.endsWith('.random') ? k.slice(0, -'.random'.length) : k
-    return [keys[base] ? (k === base ? keys[base] : randomKey(keys[base])) : k, v]
-  })))
 }

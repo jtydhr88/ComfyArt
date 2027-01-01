@@ -3,6 +3,7 @@ import type { Editor } from 'tldraw'
 import { describeAction, parseRunArgs } from './actionkit/agent'
 import { inspectWorkflow, saveDraft, workflowFrom } from './actionkit/authoring'
 import { primaryInput } from './actionkit/io'
+import { unlink } from './actionkit/link'
 import type { ActionDef } from './actionkit/types'
 import { defaultValues } from './actionkit/values'
 import { runAction, type Sources } from './actionRun'
@@ -17,7 +18,7 @@ async function save(args: Args) {
   const old = args.action == null ? undefined : findAction(args.action)
   const { def, problems, unmatched } = saveDraft({ old, workflow: args.workflow, name: args.name, description: args.description, io: args.io }, await objectInfo())
   if (problems.some((p) => p.level === 'error')) return { saved: false, problems: problems.map((p) => p.text), ...(unmatched.length ? { unmatched } : {}) }
-  await saveAction(def)
+  await saveAction(args.workflow == null ? def : unlink(def))
   return { saved: true, action: describeAction(def), warnings: problems.map((p) => p.text) }
 }
 

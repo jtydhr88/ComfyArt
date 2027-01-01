@@ -16,6 +16,8 @@ import { trackCanvasUse } from './follow'
 import { loadModels } from './models'
 import { loadCustomWorkflows } from './customWorkflows'
 import { loadActions } from './customActions'
+import { loadSources } from './sources'
+import { watchSources } from './watchSources'
 import { loadProject, NEW_PARAM } from './projects'
 import { startAutosave } from './autosave'
 import { staleBuildAtom, watchStaleBuild } from './stale'
@@ -164,8 +166,9 @@ export function App({ id }: { id: string }) {
   }, [editor, dark])
 
   useEffect(() => {
-    void Promise.all([loadMemory(), loadCustomWorkflows(), loadActions(), loadModels(), loadNotices(), loadInstances(), loadFilms()]).catch((e) => setError(String(e)))
+    void Promise.all([loadMemory(), loadCustomWorkflows(), loadActions(), loadSources(), loadModels(), loadNotices(), loadInstances(), loadFilms()]).catch((e) => setError(String(e)))
   }, [])
+  useEffect(watchSources, [])
 
   const onMount = useCallback((ed: Editor) => {
     ed.user.updateUserPreferences({ colorScheme: themeAtom.get(), locale: lang === 'zh' ? 'zh-cn' : 'en' })

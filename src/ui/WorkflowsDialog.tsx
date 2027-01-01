@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { atom, useValue } from 'tldraw'
 
-import { checkWorkflow, CUSTOM_ACTIONS, parseApiWorkflow, rulesText, type CustomAction, type CustomGroup } from '../customMarkers'
-import { addCustomWorkflow, customFilesAtom, customLabel, deleteCustomWorkflow, loadCustomWorkflows, PICKED_ACTIONS, setToolWorkflow, toolWorkflowsAtom } from '../customWorkflows'
+import { checkWorkflow, CUSTOM_ACTIONS, parseApiWorkflow, PICKED_ACTIONS, rulesText, type CustomAction, type CustomGroup } from '../customMarkers'
+import { addCustomWorkflow, customFilesAtom, customLabel, deleteCustomWorkflow, loadCustomWorkflows, relinkCustomWorkflow, setToolWorkflow, toolWorkflowsAtom, unlinkCustomWorkflow } from '../customWorkflows'
 import { errorText } from '../jobs'
+import { isStaleLink } from '../sourceLinks'
+import { hashesAtom, loadSources, workflowLinksAtom } from '../sources'
 import { CopyButton } from './CopyButton'
 import { Icons } from './icons'
 import { Modal } from './Modal'
+import { SourceLine } from './SourceLine'
 import { defaultTab, GROUPS, issueOf, withCode, type Tab } from './workflowTabs'
 import { t } from '../i18n'
 
@@ -18,13 +21,15 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
   const open = useValue(workflowsOpenAtom)
   const files = useValue(customFilesAtom)
   const picked = useValue(toolWorkflowsAtom)
+  const hashes = useValue(hashesAtom)
+  const links = useValue(workflowLinksAtom)
   const [chosen, setChosen] = useState<Tab | null>(null)
   const upload = useRef<HTMLInputElement>(null)
   const target = useRef<CustomAction>('generate')
   const run = (p: Promise<unknown>) => void p.catch((e) => onError(errorText(e)))
 
   useEffect(() => {
-    if (open) run(loadCustomWorkflows())
+    if (open) run(Promise.all([loadCustomWorkflows(), loadSources()]))
   }, [open])
 
   if (!open) return null
@@ -68,6 +73,7 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
                 <span className="ca-menu__grow ca-chat__hint">{t('customWorkflows.agentHint')}</span>
                 <CopyButton text={rulesText()} className="ca-panel__icon" />
               </div>
+              <p className="ca-wf__text">{t('links.hint')}</p>
               <p className="ca-wf__text">{withCode(t('customWorkflows.where'), 'comfyart/workflows/')}</p>
             </>
           ) : (
@@ -82,14 +88,25 @@ export function WorkflowsDialog({ onError }: { onError: (msg: string) => void })
                     </select>
                   )}
                   <button type="button" className="ca-panel__icon" title={`${t('customWorkflows.upload')} (comfyart/workflows/${id}/)`} onClick={() => { target.current = id; upload.current?.click() }}>{Icons.upload}</button>
-                  {(files[id] ?? []).map(({ file, errors, warnings }) => (
-                    <div key={file} className="ca-workflows__file">
-                      <span className="ca-menu__grow">{customLabel(file)}</span>
-                      <button type="button" className="ca-panel__icon" title={t('common.delete')} onClick={() => { setChosen(tab); run(deleteCustomWorkflow(id, file)) }}>{Icons.trash}</button>
-                      {errors.length > 0 && <span className="ca-workflows__warn">{errors.join(' ')}</span>}
-                      {warnings.length > 0 && <span className="ca-workflows__warn ca-workflows__warn--soft">{warnings.join(' ')}</span>}
-                    </div>
-                  ))}
+                  {(files[id] ?? []).map(({ file, errors, warnings }) => {
+                    const link = links.find((w) => w.action === id && w.file === file)
+                    return (
+                      <div key={file} className="ca-workflows__file">
+                        <span className="ca-menu__grow">{customLabel(file)}</span>
+                        <button type="button" className="ca-panel__icon" title={t('common.delete')} onClick={() => { setChosen(tab); run(deleteCustomWorkflow(id, file)) }}>{Icons.trash}</button>
+                        {link && (
+                          <SourceLine
+                            path={link.path}
+                            stale={isStaleLink(link, hashes)}
+                            onRelink={() => run(relinkCustomWorkflow(id, file, { path: link.path, hash: hashes[link.path] }))}
+                            onUnlink={() => run(unlinkCustomWorkflow(id, file))}
+                          />
+                        )}
+                        {errors.length > 0 && <span className="ca-workflows__warn">{errors.join(' ')}</span>}
+                        {warnings.length > 0 && <span className="ca-workflows__warn ca-workflows__warn--soft">{warnings.join(' ')}</span>}
+                      </div>
+                    )
+                  })}
                 </div>
               ))}
             </div>

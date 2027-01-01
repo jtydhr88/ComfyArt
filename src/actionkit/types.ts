@@ -55,6 +55,11 @@ export interface NodeFingerprint {
   title: string
 }
 
+export interface ActionSource {
+  path: string
+  hash: string
+}
+
 export interface ActionDef {
   version: 1
   id: string
@@ -65,6 +70,7 @@ export interface ActionDef {
   workflow: PromptGraph
   nodes: Record<string, NodeFingerprint>
   keepSeeds?: boolean
+  source?: ActionSource
 }
 
 export type InputSpec = readonly unknown[]

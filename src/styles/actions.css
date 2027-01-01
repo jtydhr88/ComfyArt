@@ -34,6 +34,12 @@
 .ca-actions__name { display: flex; flex-direction: column; min-width: 0; }
 .ca-actions__name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ca-actions__small { height: 30px; padding: 0 12px; border-radius: 8px; font: inherit; cursor: pointer; flex: none; }
+.ca-source { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; font-size: 12px; color: var(--ca-muted); }
+.ca-source > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ca-source > em { font-style: normal; color: var(--ca-warn-text); }
+.ca-source > button { height: 24px; padding: 0 8px; border-radius: 6px; color: var(--ca-text); font: inherit; white-space: nowrap; cursor: pointer; }
+.ca-actions__name > .ca-source { padding-bottom: 6px; }
+.ca-workflows__file > .ca-source { flex-basis: 100%; padding-bottom: 4px; }
 .ca-actions__problems { margin: 0; padding-left: 18px; font-size: 12px; color: var(--ca-muted); }
 .ca-actions__problems li[data-level="error"] { color: var(--ca-error-text); }
 

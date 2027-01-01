@@ -5,9 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && vite build -c vite.editor.config.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/actionMask.test.ts tests/agentReady.test.ts tests/chatView.test.ts tests/clipboard.test.ts tests/comfyGestures.test.ts tests/filmVersions.test.ts tests/htmlViews.test.ts tests/mentions.test.ts tests/missingNode.test.ts tests/numberLimits.test.ts tests/placement.test.ts tests/session.test.ts tests/toolSteps.test.ts tests/videoSound.test.ts tests/workflowTabs.test.ts"
+    "test": "node --test tests/actionMask.test.ts tests/agentReady.test.ts tests/chatView.test.ts tests/clipboard.test.ts tests/comfyGestures.test.ts tests/editorLinks.test.ts tests/filmVersions.test.ts tests/htmlViews.test.ts tests/markerRows.test.ts tests/mentions.test.ts tests/missingNode.test.ts tests/numberLimits.test.ts tests/placement.test.ts tests/session.test.ts tests/sources.test.ts tests/toolSteps.test.ts tests/videoSound.test.ts tests/workflowTabs.test.ts"
   },
   "dependencies": {
     "@tiptap/core": "^3.32.0",

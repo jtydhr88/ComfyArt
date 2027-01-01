@@ -37,6 +37,8 @@ beforeEach(async () => {
     return Response.json({})
   }
   server.moduleGraph.invalidateAll()
+  const { default: texts } = await server.ssrLoadModule('/src/locales/en.ts')
+  ;(await server.ssrLoadModule('/src/i18n.ts')).setMessages('en', texts)
   bot = await server.ssrLoadModule('/src/bot.ts')
 })
 

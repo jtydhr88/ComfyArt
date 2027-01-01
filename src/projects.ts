@@ -10,7 +10,7 @@ const COVERS = 2
 export interface ProjectEntry { id: string; name: string; updated: number; covers?: string[] | null; pinned?: boolean }
 
 const url = (id: string, rest = '') => `/comfyart/projects/${encodeURIComponent(id)}${rest}`
-const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+export const send = (method: string, body: unknown): RequestInit => ({ method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 
 export async function call<T>(path: string, init?: RequestInit): Promise<T | null> {
   const res = await api(path, init)

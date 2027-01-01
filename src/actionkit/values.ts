@@ -42,6 +42,12 @@ export function coerce(input: ActionInput, raw: unknown): unknown {
   }
 }
 
+export function fits(it: ActionInput, value: unknown): boolean {
+  const { values, min = -Infinity, max = Infinity } = it.props ?? {}
+  if (it.ptype === 'COMBO') return !!values?.some((v) => v === value)
+  return typeof value !== 'number' || (value >= min && value <= max)
+}
+
 export function defaultValues(def: Pick<ActionDef, 'io'>): ActionValues {
   const out: ActionValues = {}
   for (const it of def.io.inputs) {

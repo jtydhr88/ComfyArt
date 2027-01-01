@@ -2,19 +2,19 @@ import { useEffect, useRef, useState } from 'react'
 
 import { checkAction, problemText, readWorkflow } from '../actionkit/check'
 import { ExposePanel } from '../actionkit/ExposePanel'
-import { rebind, withIo } from '../actionkit/rebind'
+import { unlink } from '../actionkit/link'
+import { rebind, retargetInput, retargetOutput, withIo } from '../actionkit/rebind'
 import type { ActionDef, ObjectInfo } from '../actionkit/types'
-import { objectInfo, placeOf, renameValues, saveAction } from '../customActions'
+import { objectInfo, placeOf, saveAction } from '../customActions'
 import { errorText } from '../jobs'
 import { t } from '../i18n'
 import { ACTION_UI } from './ActionControls'
 import { Icons } from './icons'
+import { SourceLine } from './SourceLine'
 
 export function ActionEditor({ initial, isNew, onClose, onError }: { initial: ActionDef; isNew: boolean; onClose: () => void; onError: (msg: string) => void }) {
   const [def, setDef] = useState(initial)
   const [info, setInfo] = useState<ObjectInfo | null>(null)
-  const [unmatched, setUnmatched] = useState<string[]>([])
-  const [keys, setKeys] = useState<Record<string, string>>({})
   const [fileProblem, setFileProblem] = useState('')
   const [saving, setSaving] = useState(false)
   const file = useRef<HTMLInputElement>(null)
@@ -34,10 +34,7 @@ export function ActionEditor({ initial, isNew, onClose, onError }: { initial: Ac
       return
     }
     setFileProblem('')
-    const next = rebind(def, read.graph)
-    setDef(next.def)
-    setKeys({ ...keys, ...next.keys })
-    setUnmatched([...next.unmatched.map((it) => it.label), ...next.unmatchedOutputs.map((o) => o.label)])
+    setDef(rebind(unlink(def), read.graph).def)
   }
 
   const save = async () => {
@@ -46,7 +43,6 @@ export function ActionEditor({ initial, isNew, onClose, onError }: { initial: Ac
       const description = def.description?.trim()
       const { description: _, ...rest } = def
       await saveAction({ ...rest, name: def.name.trim(), ...(description ? { description } : {}) })
-      renameValues(def.id, keys)
       onClose()
     } catch (e) {
       onError(errorText(e))
@@ -69,10 +65,20 @@ export function ActionEditor({ initial, isNew, onClose, onError }: { initial: Ac
         <span className="ca-menu__grow ca-chat__hint">{t(`customActions.place.${placeOf(def)}`)}</span>
         {!isNew && <button type="button" className="ca-panel__secondary ca-actions__small" onClick={() => file.current?.click()}>{t('customActions.replaceWorkflow')}</button>}
       </div>
+      {def.source && <SourceLine path={def.source.path} onUnlink={() => setDef(unlink(def))} />}
       {fileProblem && <div className="ca-workflows__warn">{fileProblem}</div>}
-      {unmatched.length > 0 && <div className="ca-workflows__warn">{t('customActions.unmatched', unmatched.join(', '))}</div>}
       {info ? (
-        <ExposePanel graph={def.workflow} objectInfo={info} io={def.io} nodes={def.nodes} onChange={(io) => setDef(withIo(def, io))} t={t} ui={ACTION_UI} />
+        <ExposePanel
+          graph={def.workflow}
+          objectInfo={info}
+          io={def.io}
+          nodes={def.nodes}
+          onChange={(io) => setDef(withIo(def, io))}
+          onRetargetInput={(i, w) => setDef(retargetInput(def, i, w))}
+          onRetargetOutput={(i, n) => setDef(retargetOutput(def, i, n))}
+          t={t}
+          ui={ACTION_UI}
+        />
       ) : (
         <div className="ca-side__empty">{t('assetPicker.loading')}</div>
       )}

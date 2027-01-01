@@ -1,14 +1,13 @@
 import { atom } from 'tldraw'
 
-import { api, deleteUserFile, readUserJson, writeUserJson, writeUserText, type PromptGraph, type RefKind } from './comfy'
-import { asApiWorkflow, checkWorkflow, CUSTOM_ACTIONS, dropEmptySlots, fillWorkflow, outputOf, parseApiWorkflow, rulesText, SLOT_MARKERS, specOf, type CustomAction, type CustomValues, type Markers } from './customMarkers'
+import type { ActionSource } from './actionkit/types'
+import { api, readUserJson, writeUserJson, type PromptGraph, type RefKind } from './comfy'
+import { asApiWorkflow, checkWorkflow, CUSTOM_ACTIONS, dropEmptySlots, fillWorkflow, outputOf, parseApiWorkflow, PICKED_ACTIONS, rulesText, SLOT_MARKERS, specOf, WORKFLOW_CONFIG, WORKFLOW_DIR, workflowFile, type CustomAction, type CustomValues, type Markers } from './customMarkers'
 import { t } from './i18n'
+import { call, send } from './projects'
+import { loadSources, sourceGraph } from './sources'
 
-const DIR = 'comfyart/workflows'
-const CONFIG = 'comfyart/workflow-config.json'
 const CUSTOM = 'custom:'
-
-export const PICKED_ACTIONS: CustomAction[] = ['generate', 'video', 'refVideo', 'motion', 'lipsync', 'model3d', 'music', 'speech']
 
 export interface CustomFile { file: string; markers: Markers; errors: string[]; warnings: string[] }
 export const customFilesAtom = atom<Partial<Record<CustomAction, CustomFile[]>>>('custom workflows', {})
@@ -28,9 +27,9 @@ export function customOf(id: string): { action: CustomAction; file: string } | n
 }
 
 async function loadFiles(action: CustomAction): Promise<CustomFile[]> {
-  const res = await api(`/userdata?dir=${encodeURIComponent(`${DIR}/${action}`)}&full_info=true`)
+  const res = await api(`/userdata?dir=${encodeURIComponent(`${WORKFLOW_DIR}/${action}`)}&full_info=true`)
   if (res.status === 404) return []
-  if (!res.ok) throw new Error(`list ${DIR}/${action} failed: ${res.status}`)
+  if (!res.ok) throw new Error(`list ${WORKFLOW_DIR}/${action} failed: ${res.status}`)
   const infos = ((await res.json()) as { path: string; modified: number }[]).filter((f) => f.path.endsWith('.json')).sort((a, b) => b.modified - a.modified)
   const files = await Promise.all(infos.map(async ({ path }) => {
     const graph = await readCustomWorkflow(action, path)
@@ -45,7 +44,7 @@ export async function loadCustomWorkflows(only?: CustomAction) {
   const actions = only ? [only] : CUSTOM_ACTIONS.map((a) => a.id)
   const [rows, picked] = await Promise.all([
     Promise.all(actions.map(async (action) => [action, await loadFiles(action)] as const)),
-    readUserJson<Partial<Record<CustomAction, string>>>(CONFIG, {}),
+    readUserJson<Partial<Record<CustomAction, string>>>(WORKFLOW_CONFIG, {}),
   ])
   const files = { ...customFilesAtom.get(), ...Object.fromEntries(rows) }
   customFilesAtom.set(files)
@@ -57,7 +56,7 @@ export async function setToolWorkflow(action: CustomAction, file: string | null)
   if (file) next[action] = file
   else delete next[action]
   toolWorkflowsAtom.set(next)
-  await writeUserJson(CONFIG, next)
+  await writeUserJson(WORKFLOW_CONFIG, next)
 }
 
 export function refVideoSlots(file: string): Record<RefKind, number> {
@@ -65,19 +64,38 @@ export function refVideoSlots(file: string): Record<RefKind, number> {
   return { image: SLOT_MARKERS.image.filter((m) => markers[m]).length, video: SLOT_MARKERS.video.filter((m) => markers[m]).length, audio: SLOT_MARKERS.audio.filter((m) => markers[m]).length }
 }
 
-export const readCustomWorkflow = (action: CustomAction, file: string) => readUserJson<PromptGraph | null>(`${DIR}/${action}/${file}`, null)
+export const readCustomWorkflow = (action: CustomAction, file: string) => readUserJson<PromptGraph | null>(`${WORKFLOW_DIR}/${action}/${file}`, null)
+
+const workflowUrl = (action: CustomAction, file: string) => `/comfyart/custom-workflows/${action}/${encodeURIComponent(file)}`
+
+async function storeWorkflow(action: CustomAction, file: string, graph: PromptGraph, source?: ActionSource) {
+  await call(workflowUrl(action, file) + (source ? `?${new URLSearchParams({ ...source })}` : ''), send('PUT', graph))
+  await Promise.all([loadCustomWorkflows(action), loadSources()])
+}
+
+export async function relinkCustomWorkflow(action: CustomAction, file: string, source: ActionSource) {
+  const graph = await sourceGraph(source.path)
+  if (!graph) return
+  const { errors } = checkWorkflow(graph, action)
+  if (errors.length) throw new Error(`${customLabel(file)}: ${errors.join(' ')}`)
+  await storeWorkflow(action, file, graph, source)
+}
+
+export async function unlinkCustomWorkflow(action: CustomAction, file: string) {
+  const graph = await readCustomWorkflow(action, file)
+  if (graph) await storeWorkflow(action, file, graph)
+}
 
 export async function addCustomWorkflow(action: CustomAction, name: string, graph: PromptGraph): Promise<string> {
-  const file = name.replace(/[\\/:*?"<>|]/g, '_').replace(/(\.api)?\.json$/i, '') + '.json'
-  await writeUserText(`${DIR}/${action}/${file}`, JSON.stringify(graph, null, 2))
-  await loadCustomWorkflows(action)
+  const file = workflowFile(name)
+  await storeWorkflow(action, file, graph)
   if (!PICKED_ACTIONS.includes(action)) await setToolWorkflow(action, file)
   return file
 }
 
 export async function deleteCustomWorkflow(action: CustomAction, file: string) {
   if (toolWorkflowsAtom.get()[action] === file) await setToolWorkflow(action, null)
-  await deleteUserFile(`${DIR}/${action}/${file}`)
+  await call(workflowUrl(action, file), { method: 'DELETE' })
   await loadCustomWorkflows(action)
 }
 
